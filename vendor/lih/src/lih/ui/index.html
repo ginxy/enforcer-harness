@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>LiH - Executable project contract</title>
+  <style>__STYLE__</style>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#overview"><span class="brand-mark">L</span><span>LiH<small>LOGIC IN HARNESS</small></span></a>
+    <p class="nav-label">UNDERSTAND THE SYSTEM</p>
+    <nav aria-label="Dashboard">
+      <button data-page="overview" aria-current="page"><span>01</span> Overview</button>
+      <button data-page="map"><span>02</span> Contract map</button>
+      <button data-page="bindings"><span>03</span> Real observers</button>
+      <button data-page="workflow"><span>04</span> Workflow</button>
+      <button data-page="context"><span>05</span> Agent context</button>
+      <button data-page="adopt"><span>06</span> Use it yourself</button>
+      <button data-page="sources" id="source-nav" hidden><span>07</span> YORA sources</button>
+    </nav>
+    <div class="sidebar-note"><span class="dot"></span> Evidence, not promises.<p>Deterministic acceptance.<br>Implementation freedom.</p></div>
+    <p class="sidebar-version">LOCAL FRAMEWORK / v0.1</p>
+  </aside>
+  <main>
+    <header>
+      <div><p class="eyebrow">EXECUTABLE CONTRACT EXPLORER</p><p id="project-name"></p></div>
+      <span class="mode" id="report-mode">Offline report / local demonstration</span>
+    </header>
+    <section class="intro">
+      <div><p class="eyebrow">BUILD FREELY. FINISH PRECISELY.</p><h1 id="hero-title">The contract is<br>the finish line.</h1><p class="lede" id="hero-description">An agent chooses the implementation.<br>Independent observations decide whether it counts.</p></div>
+      <div class="contract-symbol" aria-hidden="true"><div class="orbit"></div><div class="orbit inner"></div><div class="symbol-core">A <span>&amp;</span> B</div><span class="orb one"></span><span class="orb two"></span><span class="orb three"></span><p>ALL REQUIRED GATES<br>NOT A WEIGHTED SCORE</p></div>
+    </section>
+    <section class="scenario-bar" aria-label="Observed candidate runs">
+      <div><p class="eyebrow">EXPLORE REAL RUNS</p><p id="scenario-description">Same contract. Different candidates.</p></div>
+      <div id="scenarios" class="scenario-buttons"></div>
+    </section>
+    <div class="decision-bar" id="decision-bar" role="status" aria-live="polite"></div>
+
+    <section id="page-overview" class="page">
+      <div id="yora-overview" hidden>
+        <div class="section-heading"><div><p class="eyebrow">YOUR CONTROL PLANE. ITS ACTUAL REFEREE.</p><h2>YORA, not a stand-in application.</h2></div><span class="pill" id="yora-revision"></span></div>
+        <div class="yora-metrics" id="yora-metrics"></div>
+        <article class="boundary"><strong>Why the overall verdict can stay blocked</strong><p>The cockpit scripts are really executed. Product-service evidence, authenticated Review and live remote freshness are separate obligations: a local control-plane pass cannot substitute for them. UNKNOWN is a visible integration gap, not an accusation that the product is broken.</p></article>
+        <article class="panel"><div class="panel-title"><h3>The canonical gate, stage by stage</h3><span class="pill" id="canonical-exit"></span></div><p class="subtle">One unchanged, unfiltered <code>scripts/ci/hook-checks.sh</code> invocation. Separate shell tracing attributes its own errors; no replacement checker or success inferred from silence.</p><div id="yora-stages" class="table-scroll"></div><div id="yora-failed-suites"></div><details><summary>Original exclusions and observation limits</summary><pre id="scope-notices"></pre></details></article>
+        <article class="panel"><div class="panel-title"><h3>The observations still missing</h3><span class="pill">FAIL CLOSED</span></div><div id="yora-gaps"></div></article>
+      </div>
+      <div class="section-heading"><div><p class="eyebrow">THE TWO-LAYER ARCHITECTURE</p><h2>Meaning stays. Mechanisms can change.</h2></div><span class="subtle">Follow the path from intent to decision.</span></div>
+      <div class="pipeline">
+        <article class="stage"><span class="stage-number">A</span><p class="eyebrow">LAYER A / CONTRACT</p><h3>What must be true</h3><p>Behavior, forbidden outcomes, and prerequisites. No framework-specific instructions.</p><code id="contract-location">contracts/chat.json</code></article>
+        <span class="arrow" aria-hidden="true">&rarr;</span>
+        <article class="stage"><span class="stage-number violet">B</span><p class="eyebrow">LAYER B / BINDINGS</p><h3>How we observe it</h3><p id="binding-description">Real tests, HTTP, persistent storage, controlled failures, and transition traces.</p><code id="binding-location">bindings/local.json</code></article>
+        <span class="arrow" aria-hidden="true">&rarr;</span>
+        <article class="stage"><span class="stage-number dark">E</span><p class="eyebrow">TRUSTED COLLECTION</p><h3>Evidence about this code</h3><p>Snapshot identity, raw artifacts, and the intended failure. Not an agent's assertion.</p><code>input.json + artifacts</code></article>
+        <span class="arrow" aria-hidden="true">&rarr;</span>
+        <article class="stage"><span class="stage-number green">G</span><p class="eyebrow">REGO / DECISION</p><h3>Every gate must pass</h3><p>PASS, FAIL, UNKNOWN, ERROR. Anything other than complete success blocks acceptance.</p><code>policies/*.rego</code></article>
+      </div>
+      <div class="overview-grid" id="demo-overview">
+        <article class="panel"><div class="panel-title"><h3>Same behavior. Different languages.</h3><span class="pill">LIVE API OBSERVATIONS</span></div><p class="subtle">Both services read a real SQLite database. The observer changes that database independently and reads again.</p><div id="portability"></div></article>
+        <article class="panel"><div class="panel-title"><h3>Tests must earn the right to count.</h3></div><div id="test-summary"></div><p class="fineprint">A successful runner exit is a raw fact, not an acceptance decision. A required skip, missing measurement, or stale subject still blocks.</p></article>
+      </div>
+      <article class="boundary"><strong>Honest boundary</strong><p>These are real local executions, not a production sandbox. A protected runner and externally pinned authority are needed to keep an implementation agent from changing the referee. The dashboard cannot authorize an action.</p></article>
+    </section>
+
+    <section id="page-map" class="page" hidden>
+      <div class="section-heading"><div><p class="eyebrow">LAYER A / DEPENDENCY GRAPH</p><h2>Every element has a job.</h2></div><span class="subtle">Select a node to inspect its observer and evidence.</span></div>
+      <div class="legend"><span><i class="legend-dot pass"></i>PASS</span><span><i class="legend-dot fail"></i>FAIL</span><span><i class="legend-dot unknown"></i>UNKNOWN / ERROR</span><span><i class="legend-dot blocked"></i>Prerequisite blocked</span></div>
+      <div class="map-layout"><div class="panel graph-scroll"><svg id="graph" role="group" aria-label="Contract dependency graph"></svg></div><aside class="panel inspector" id="inspector"><p>Select a contract element.</p></aside></div>
+      <div class="panel"><div class="panel-title"><h3>All mandatory obligations</h3><label>Filter <select id="category-filter"><option value="all">All categories</option><option value="engineering">Engineering</option><option value="product">Product</option><option value="workflow">Workflow</option></select></label></div><div id="rule-table" class="table-scroll"></div></div>
+    </section>
+
+    <section id="page-bindings" class="page" hidden>
+      <div class="section-heading"><div><p class="eyebrow">LAYER B / ACTUAL MEASUREMENTS</p><h2>No observer, no green.</h2></div><span class="subtle">Raw artifacts remain inspectable.</span></div>
+      <div id="observer-grid" class="observer-grid"></div>
+      <article class="panel"><div class="panel-title"><h3>Selected observer</h3><span id="observer-name" class="pill"></span></div><p id="observer-summary"></p><div class="artifact-links" id="artifacts"></div><details><summary>Inspect normalized facts</summary><pre id="observer-facts"></pre></details></article>
+      <article class="panel"><div class="panel-title"><h3 id="red-proof-title">Controlled failure: remove the ownership guard</h3><span class="pill">RED PROOF</span></div><p class="subtle" id="red-proof-description">Disposable source variants, never the original files. The expected foreign-owner assertion must fail while the owner path still works.</p><div id="red-proofs" class="table-scroll"></div></article>
+    </section>
+
+    <section id="page-workflow" class="page" hidden>
+      <div class="section-heading"><div><p class="eyebrow">PERMITTED SEQUENCES</p><h2>Correct order is part of correctness.</h2></div></div>
+      <div class="workflow-strip" id="workflow-lanes"><span>Spec</span><b>&rarr;</b><span>Build</span><b>&rarr;</b><span>Review</span><b>&rarr;</b><span>Done</span></div>
+      <p class="subtle" id="workflow-description">Independent approval is bound to the reviewed revision. A change returns to Build; a refusal leaves state unchanged.</p>
+      <article class="panel"><div class="panel-title"><h3>Observed transition trace</h3><select id="trace-select" aria-label="Select workflow trace"></select></div><div id="trace"></div></article>
+      <article class="boundary"><strong>Model versus implementation</strong><p id="workflow-boundary">The trace above calls the concrete transition boundary. <code>models/review.qnt</code> separately models its core approval invariant. A bounded model check is not an unlimited proof or a GitLab integration. Actor roles here are synthetic fixtures, not authenticated production identities.</p></article>
+    </section>
+
+    <section id="page-context" class="page" hidden>
+      <div class="section-heading"><div><p class="eyebrow">SMALL ENTRY POINT. FOCUSED CONTEXT.</p><h2>Give agents the slice they need.</h2></div></div>
+      <article class="panel"><p>Generate this view from the executable contract. Dependencies are included; hidden rules are never waived at the gate. If a character budget is exceeded, the CLI refuses instead of silently cutting requirements.</p><div class="context-toolbar"><label>Focus <select id="focus-select" aria-label="Focus agent context"></select></label><span id="context-size" class="pill"></span><button class="primary" id="copy-context">Copy context</button></div><pre id="agent-context"></pre><p class="fineprint" id="copy-status" role="status"></p></article>
+      <div class="command-card"><span>ASK FOR ONE ELEMENT + ITS PREREQUISITES</span><code id="context-command">./lih context --focus CHAT-NO-DISCLOSURE --max-chars 1000</code></div>
+    </section>
+
+    <section id="page-sources" class="page" hidden>
+      <div class="section-heading"><div><p class="eyebrow">PINNED TO THE REAL COCKPIT REVISION</p><h2>Every rule has a home.</h2></div><span class="pill" id="source-count"></span></div>
+      <article class="boundary"><strong>ADR does not mean enforced</strong><p>The cockpit's ADR index says records explain why; operative rules live in the target packs, engineering guides and skills. This catalogue preserves the current index and its partial-supersession notes. Importing a record does not invent an executable check for it.</p></article>
+      <article class="panel"><div class="panel-title"><h3>Search the actual source</h3><input id="source-search" type="search" aria-label="Search YORA sources" placeholder="Privacy, 0057, transactions..."><select id="source-role" aria-label="Source authority"><option value="all">All authority types</option><option value="operative">Operative rules</option><option value="rationale">ADR rationale</option><option value="executable">Executable contracts</option><option value="authority index">Authority index</option></select></div><div id="source-list" class="table-scroll source-list"></div></article>
+      <article class="panel"><div class="panel-title"><h3 id="source-name"></h3><span class="pill" id="source-kind"></span></div><p id="source-status" class="subtle"></p><p id="source-digest" class="source-digest"></p><pre id="source-text" class="source-text"></pre></article>
+      <article class="panel"><div class="panel-title"><h3>The actual golden rules and their enforcement boundary</h3><span class="pill">FROM AGENTS.md</span></div><p class="subtle">Script-backed means the tagged check has its declared scope, not that every sentence of the rule is mechanically enforced.</p><div id="golden-rules"></div></article>
+    </section>
+
+    <section id="page-adopt" class="page" hidden>
+      <div class="section-heading"><div><p class="eyebrow">GROW BY ENFORCED ELEMENTS, NOT DOCUMENT VOLUME</p><h2>Start small. Make it real.</h2></div></div>
+      <div class="adoption-grid">
+        <article class="panel"><span class="stage-number">1</span><h3>Describe the contract</h3><p>Give each requirement a stable ID, category, statement, and dependencies. Keep rationale in your ADRs.</p><code>contracts/*.json</code></article>
+        <article class="panel"><span class="stage-number violet">2</span><h3>Bind a real observer</h3><p>Declare the exact source inventory, command, required cases, and observation channel. Unbound rules are rejected.</p><code>bindings/*.json</code></article>
+        <article class="panel"><span class="stage-number green">3</span><h3>Freeze the referee</h3><p>Seal an authority snapshot after review. Keep its digest and runtime outside the implementation agent's write authority.</p><code>./lih seal --output build/authority-v1</code></article>
+        <article class="panel"><span class="stage-number dark">4</span><h3>Enforce the decision</h3><p>The gate recollects evidence and exits nonzero on any failure. A required CI job enforces that exit; branch protection is configured separately.</p><code>scripts/ci-gate.sh</code></article>
+      </div>
+      <article class="boundary"><strong>What this framework does not pretend</strong><p>It does not prove complete requirements, pixel identity, unrestricted program equivalence, or containment of an agent sharing your operating-system identity. It makes the chosen acceptance surface explicit and testable.</p></article>
+    </section>
+    <footer><span>LiH / deterministic acceptance, not deterministic generation</span><span id="report-date"></span></footer>
+  </main>
+  <script id="lih-data" type="application/json">__DATA__</script>
+  <script>__SCRIPT__</script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+# Enforcer Harness
+
+A local CLI harness whose rules are programs. The agent can draft configuration. It cannot declare a rule satisfied, and it cannot turn a rule off. Orchestrator (Neon), `agy --model gemini-pro-orchestrator-neon`, plans. Gemini 4 Neon (`gemini-4-neon-high`) implements when the Google quota should pay. Opus and Codex work as workers. A small CPU decision model consults. It does not judge acceptance.
+
+Read `WORK.md` for the session ledger. Read `docs/decisions/001-host.md` for why the host is split. The law engine is the unpacked Logic in Harness tree at `vendor/lih`. Do not redesign what the source reports and that tree already fixed.
+
+## Principles
+
+- A sentence in a skill is not a rule. A rule names the program that refuses, or the teeth table says the program does not exist yet.
+- Laws say what must be true. The enforcer says which job is next. The agent does not pick the transition.
+- An LLM never judges acceptance. PASS, FAIL, UNKNOWN, and ERROR stay distinct. Missing evidence is not green.
+- Enforced rules steer the agents. When the enforcer has no row, the harness drafts a row and stops the free action. It does not let the agent improvise.
+- One orchestrator per effort. Workers are short and widely equipped. Managers stay narrow. One writer per file.
+- The candidate, the authority, and the runner are three different things. A digest pin lives outside the agent's write rights.
+- Secrets stay in the OS credential store and the CLIs' own logins. Nothing in the repo, the GUI's saved state, or logs.
+
+## Sources
+
+- `Dreissig_Tage_Nachtschicht.md` and `ultra-long-running-project/BERICHT_3.md`: teeth, the job-life states, two-speed memory capped at five lines, one MCP entry with `call` and `run_pipeline`, few orchestrators.
+- `vendor/lih`: Layer A meaning, Layer B observers, pinned Rego, fresh evidence, the step enforcer, the cockpit. An agent may draft a law. A human seals meaning. Windows process management is not implemented in that tree. Porting it is session S2.
+- The world-state model in the Nacht report (a local model over a Markov scene) is a different machine. This project's decision model is the harness consultant below. Do not merge them.
+
+## Host
+
+Hermes Agent is the portable host. The official Antigravity CLI (`agy`) is the Neon process. The Antigravity Python SDK is not the base: it wants `GEMINI_API_KEY`. Detail and the lane table are in `docs/decisions/001-host.md`.
+
+The harness the user starts launches the official CLIs. Community plugins that drive `agy` from inside Hermes stay off.
+
+## Architecture
+
+One sidecar, `eh`, local, no cloud. Hermes, `agy`, `codex`, and `claude` are front ends. They do not own the rules.
+
+```
+user  --->  GUI cockpit  --->  drafts  --->  seal  --->  authority (read-only to agents)
+                ^                              |
+agent prompt ---+  (draft tools only)         v
+                                          eh sidecar
+                         +----------------+------------------+
+                         |                |                  |
+                    LiH gate         enforcer tick      decision model
+                    laws + map       transition table   CPU, categorical
+                         |                |                  |
+                         +--------+-------+------------------+
+                                  |
+                    MCP entry (call, run_pipeline)
+                                  |
+                    lean-ctx engine (reads, recall, handoff bytes)
+                                  |
+                    lane processes: agy | claude | codex | hermes
+```
+
+## Components
+
+### LiH
+
+`vendor/lih` is the foundation, unchanged in meaning. Do not change the gate so an agent can talk it into PASS. First Windows milestone (S2): `lih check`, `lih context`, `lih gate` on the portable chat example, and `lih enforcer demo` with the intact candidate DONE and the defective candidate BLOCKED. Java and Quint stay optional.
+
+### Enforcer
+
+Two tables, one ticker, one SQLite state directory per run.
+
+- Step table, from LiH: `BUILDING → VERIFY_PENDING → RECEIPT_PENDING → DONE`, plus `BLOCKED` and `ERROR`. Agent events may only say `implementation.finished`. That event has no evidence-path field. It only schedules verify. Only the gate worker may emit `verification.passed`. A false green claim schedules verify and stays BLOCKED when the gate fails. No receipt.
+- Job-life table, from the reports: `ENDED → READING → READ → STAMPED → MERGED → CLOSED`. A red main line stops the train. A red car is uncoupled. A claim of done without a path to a file that exists does not enter READING. This path check is not a LiH step-event field.
+
+A tick consumes an append-only JSONL prefix, commits at most one job, and is safe to rerun. The OS scheduler wakes it (five minutes) and an event wakes it immediately. The clock does not decide the transition.
+
+When no row matches, the only legal outcomes are: wait, schedule a job the table already names, or draft a new row and stop.
+
+The teeth table is a file the GUI shows. Every rule row has a program column. An empty program column is an honest gap, not a silent pass.
+
+### MCP entry
+
+Always on. The model sees one server, not a bag of MCP servers.
+
+- `call` — intent in, result out. A sealed route runs. An unknown intent is a structured miss, not a guess.
+- `run_pipeline` — a named, sealed pipeline id.
+
+Routes are data, sealed like laws. After the same chain is requested 3 times, a maintainer may draft a pipeline. The draft is not callable until sealed. Downstream tool names stay inside the entry process. `agy mcp` and `hermes mcp` both point at this server only.
+
+### Memory
+
+The lean-ctx OSS engine (Apache-2.0, Windows via `lean-ctx-bin`) does compaction, the content-addressed read cache, and the transcript store. Do not reimplement those. Do not depend on the LeanCTX Cockpit binary (separate EULA). Install with onboarding disabled so it does not write hooks into other agents. That install is session S5, not before.
+
+Policy this harness owns, and the GUI configures:
+
+- Decay: `instruction` never, `decision` and `lesson` slowly, `state` in hours.
+- Startup injection is at most five lines, and it must fit the LiH character budget when a contract is in force. Overflow fails the inject. It does not drop lines quietly.
+- Recall returns candidates. The agent checks them against current source. A stale fact is not PASS.
+- A handoff packet carries phase, open obligations, evidence paths, next permitted job id, and authority digest. An incomplete packet does not start the next worker. The enforcer stays in the previous phase.
+- Admission (which decay class, or drop) is a decision-model question. A keeper job writes the store. The model does not write it.
+
+Contract text comes from `lih context`, not from the compressor. Do not turn on a second memory product beside lean-ctx unless a session records a concrete gap.
+
+### Decision model
+
+A Jev-style model: one forward pass, a probability for each option in a list we wrote, no free text. It runs on CPU. It is a consultant the sidecar calls. It is not a personality in the agent's prompt.
+
+Recipes to follow, and not to invent past:
+
+- Frozen instruction models already answer this way. Read the choice from last-token probabilities over bracketed option ids (Li and Wagle, arXiv 2610.02076, LLM-as-Jev / LLM2Jev).
+- Letter-logit readout, then supervised LoRA only if the frozen model fails (arXiv 2610.17205).
+- Do not hand the model tool choice. Unthresholded tool delegation dropped success by 19 points (arXiv 2610.21412, JevAgentHarness). Tools stay with the worker. Authorization stays with Rego. Below the confidence threshold the harness does not act. It escalates to the Neon orchestrator or holds the current enforcer row.
+
+Base weights: an open 0.6B-class instruction model (Qwen3-0.6B or the closest Apache or MIT model that runs on this CPU). Measure latency before anything larger. Do not start from StartLux-Decision or AgentDecision-0.8B (CC BY-NC).
+
+Bias is config, shown in the GUI:
+
+- Every catalog has at least one option tagged `enforce`.
+- A prior is added to the log-probability of `enforce` options.
+- If the top option is not tagged `enforce`, it must beat the best `enforce` option by a configured margin. Otherwise the harness takes the `enforce` option.
+- When the enforcer has no row, or the work is leaving the table, the preferred option is draft the missing row and stop.
+
+The model never emits PASS. There is no acceptance catalog.
+
+Catalogs for v1. Each option is a struct the sidecar can execute.
+
+1. Stuck. Wait, schedule an existing job, draft a transition, stop. No matching row biases to draft-and-stop.
+2. Off-table action. Refuse, draft a row, ask the orchestrator. Bias to refuse plus draft.
+3. Handover packet. Complete, or incomplete with the missing field (phase, obligations, evidence path, next job, digest).
+4. Memory admission. Instruction, decision, lesson, state, drop.
+5. MCP miss. Refuse, bind a sealed route, draft a pipeline. A draft is not executed.
+6. Rego UNKNOWN. Block and draft a law, or block and escalate. No allow option.
+7. Completion claim ("done", "works", "fertig"). Reject until an evidence path exists, or accept the path and schedule verify. No accept without a path.
+8. Session rotate. Continue, or rotate. Inputs are age, compaction count, and whether the five-line inject still matches the phase.
+9. Split the orchestrator. Deny, or allow only because a sealed law names a second orchestrator. Bias to deny.
+10. Lane pick. Configured lanes whose quota window is open. The only routing decision. Not a tool decision.
+11. Draft seal. Seal when the draft only adds a check or a verifying transition. Hold for the user when it removes or weakens anything. Auto-seal exists only for the first. The user can override in the GUI. The model cannot. LiH has no auto-seal: a human approves meaning, and automatic adoption does not exist. Auto-seal of a tighten-only draft is this harness's rule on top of LiH, not a change to LiH.
+
+Fine-tune only after the frozen readout is measured (S6 go/no-go, default no-go if the bias fixtures pass). Labels come from gate results, enforcer transitions, and user corrections in the GUI. An agent's "I finished" is not a label. Rows are structured state features plus option ids, not raw transcripts. Recipe if training happens: LoRA, listwise loss, KL anchor to the frozen model.
+
+### GUI
+
+One local cockpit. Extend `vendor/lih/src/lih/ui` and `cockpit.py`. A Hermes dashboard tab opens the same origin. No CDN.
+
+Pages: laws and map (draft beside sealed), enforcer (live phase, teeth table), MCP (routes, pipelines, misses), memory (decay, the exact five lines, handoff status), decision model (catalogs, prior, margin, threshold, last distribution, latency, auto-seal switch).
+
+Draft tools only: `draft_law`, `draft_map_feature`, `draft_transition`, `draft_route`, `draft_pipeline`, `draft_memory_item`. The orchestrator may propose a map from the repo. Proposals land in the draft column. Removing a gate, widening a worker's rights, or emptying a teeth-table program cell requires the user.
+
+## Out of scope
+
+- The 3D scene, the Markov world model, and VaM.
+- A general multi-agent platform, a new orchestrator hierarchy, or account rotation.
+- Replacing Rego with the decision model.
+- A model larger than the S6 CPU latency budget.
+- Publishing, force-pushing, or sealing a weakening change without the user at the GUI.
+
+## Risks
+
+- A new failure gets a teeth-table row or a fixture. It does not get a new role.
+- Until S2 passes, nothing claims the enforcer runs on Windows.
+- If `agy` has no pre-tool hook, refusal for that lane is the OS guard (git push, rebase, reset --hard, archive writes) plus the single MCP entry and the sandbox.
+- Nested `agy` inside Hermes stays off.
+- Pin the Hermes version tested in S1. Do not fork Hermes unless a hook gap cannot be patched from a plugin.

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["version", "name", "contract", "bindings"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"const": 1},
+    "name": {"type": "string", "minLength": 1},
+    "contract": {"type": "string", "minLength": 1},
+    "bindings": {"type": "string", "minLength": 1},
+    "catalog": {"type": "string", "minLength": 1}
+  }
+}

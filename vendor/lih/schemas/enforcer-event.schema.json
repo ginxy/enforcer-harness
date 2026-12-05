@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LiH enforcer completion request (not acceptance evidence)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "event_id", "run_id", "type", "authority_sha256", "candidate_sha256", "claims"],
+  "properties": {
+    "version": {"const": 1},
+    "event_id": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,100}$"},
+    "run_id": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,100}$"},
+    "type": {"const": "implementation.finished"},
+    "authority_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "candidate_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "claims": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["finished", "tested", "all_green"],
+      "properties": {
+        "finished": {"const": true},
+        "tested": {"const": true},
+        "all_green": {"const": true}
+      }
+    }
+  }
+}

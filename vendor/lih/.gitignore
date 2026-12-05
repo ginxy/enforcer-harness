@@ -1,0 +1,12 @@
+.venv/
+.tools/
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+*.pyc
+node_modules/
+build/
+dist/
+_apalache-out/
+.DS_Store
+pilot/taskboard/

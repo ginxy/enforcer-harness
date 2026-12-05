@@ -1,0 +1,16 @@
+# Include from protected CI configuration, NOT from agent-editable candidate YAML.
+# The tagged runner must already provide the reviewed, read-only LiH installation,
+# authority snapshot, Python 3.12 environment, Node >=22.13, and pinned OPA.
+lih-acceptance:
+  stage: test
+  tags: [lih-trusted]
+  allow_failure: false
+  variables:
+    LIH_CANDIDATE_DIR: "$CI_PROJECT_DIR"
+    LIH_OUTPUT_DIR: "$CI_PROJECT_DIR/build/lih"
+  script:
+    - 'test -n "$LIH_TRUSTED_HOME"'
+    - '"$LIH_TRUSTED_HOME/scripts/ci-gate.sh"'
+  artifacts:
+    when: always
+    paths: [build/lih/]

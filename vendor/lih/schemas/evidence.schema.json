@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["version", "context", "contract", "bindings", "observations"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"const": 1},
+    "context": {
+      "type": "object",
+      "required": ["candidate_digest", "authority_digest", "mode", "source_files"],
+      "additionalProperties": false,
+      "properties": {
+        "candidate_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "authority_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "mode": {"enum": ["local-demonstration", "externally-pinned"]},
+        "source_files": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}}
+      }
+    },
+    "catalog": {"type": "object"},
+    "contract": {"type": "object"},
+    "bindings": {"type": "object"},
+    "observations": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object", "required": ["state", "summary", "facts", "artifacts"], "additionalProperties": false,
+        "properties": {
+          "state": {"enum": ["OBSERVED", "UNKNOWN", "ERROR"]},
+          "summary": {"type": "string"},
+          "facts": {"type": "object"},
+          "artifacts": {"type": "array", "items": {
+            "type": "object", "required": ["path", "sha256"], "additionalProperties": false,
+            "properties": {"path": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}
+          }}
+        }
+      }
+    }
+  }
+}

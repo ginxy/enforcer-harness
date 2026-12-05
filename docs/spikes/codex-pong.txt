@@ -1,0 +1,19 @@
+Reading additional input from stdin...
+OpenAI Codex v0.174.0
+--------
+workdir: C:\Users\espos\Documents\enforcer-harness
+model: gpt-6.2-astra
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 01a24623-4d40-7f11-816f-153cc28f3e92
+--------
+user
+Reply with the single word pong.
+codex
+pong
+tokens used
+2,950
+pong

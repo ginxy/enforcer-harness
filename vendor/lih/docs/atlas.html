@@ -1,0 +1,1168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>LiH Engine Atlas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#f4f6f8; --surface:#ffffff; --surface-2:#e9edf1; --line:#cfd6dd; --line-soft:#e1e6eb;
+  --ink:#172029; --ink-2:#44515d; --ink-3:#6f7d8a;
+  --accent:#0b6e99; --accent-ink:#ffffff; --accent-soft:#dcedf5;
+  --pass:#2a7a4b; --pass-soft:#dff1e5; --fail:#b3261e; --fail-soft:#f9e0de; --block:#8a5a00; --block-soft:#f7e9c9; --deny:#5b6670;
+  --code-bg:#eef2f5;
+  --display:"Archivo",system-ui,sans-serif; --body:"Source Sans 3","Segoe UI",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#111820; --surface:#18222c; --surface-2:#1f2b37; --line:#34434f; --line-soft:#26323d;
+    --ink:#e8edf1; --ink-2:#b3bfc9; --ink-3:#8593a0;
+    --accent:#5cb3dc; --accent-ink:#0b1a24; --accent-soft:#17364a;
+    --pass:#6fcb94; --pass-soft:#163a27; --fail:#ff8d84; --fail-soft:#4a1c19; --block:#e2b45a; --block-soft:#3f3014; --deny:#9aa6b1;
+    --code-bg:#0f161d;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#111820; --surface:#18222c; --surface-2:#1f2b37; --line:#34434f; --line-soft:#26323d;
+  --ink:#e8edf1; --ink-2:#b3bfc9; --ink-3:#8593a0;
+  --accent:#5cb3dc; --accent-ink:#0b1a24; --accent-soft:#17364a;
+  --pass:#6fcb94; --pass-soft:#163a27; --fail:#ff8d84; --fail-soft:#4a1c19; --block:#e2b45a; --block-soft:#3f3014; --deny:#9aa6b1;
+  --code-bg:#0f161d;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55;padding-inline:16px;padding-block:0 64px}
+a{color:var(--accent)}
+code,kbd{font-family:var(--mono);font-size:.84em;background:var(--code-bg);padding:.08em .35em;border-radius:3px}
+pre{font-family:var(--mono);font-size:.82rem;line-height:1.5;background:var(--code-bg);border:1px solid var(--line-soft);padding:12px 14px;border-radius:6px;overflow-x:auto;margin:14px 0}
+pre code{background:none;padding:0;font-size:inherit}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(2rem,5vw,3rem);font-weight:800;letter-spacing:-.01em}
+h2{font-size:1.55rem;font-weight:700;margin-top:0}
+h3{font-size:1.12rem;font-weight:700;margin-top:28px;margin-bottom:6px}
+p{margin:0 0 14px}
+.eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:40px}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.toc{position:static;border:0;padding:0;margin-bottom:8px}}
+.toc{position:sticky;top:env(safe-area-inset-top,0px);align-self:start;padding-top:40px;font-size:.92rem}
+.toc ol{list-style:none;padding:0;margin:10px 0 0;border-left:2px solid var(--line-soft)}
+.toc li a{display:block;padding:5px 12px;color:var(--ink-2);text-decoration:none;border-left:2px solid transparent;margin-left:-2px}
+.toc li a:hover,.toc li a:focus-visible{color:var(--ink);border-left-color:var(--accent)}
+.toc .n{font-family:var(--mono);font-size:.72rem;color:var(--ink-3);margin-right:8px}
+main{padding-top:40px;min-width:0}
+header.hero{margin-bottom:40px}
+header.hero p.lead{font-size:1.2rem;max-width:62ch;color:var(--ink-2);margin-top:14px}
+section{margin-bottom:56px;scroll-margin-top:16px}
+section > p, section > ul, section > ol{max-width:68ch}
+section ul,section ol{padding-left:1.3em}
+section li{margin-bottom:5px}
+.num{font-family:var(--mono);font-size:.75rem;color:var(--accent);letter-spacing:.1em;display:block;margin-bottom:6px}
+figure{margin:22px 0;padding:18px 18px 12px;background:var(--surface);border:1px solid var(--line-soft);border-radius:8px}
+figure .scroll{overflow-x:auto}
+figure svg{display:block;max-width:100%;height:auto;color:var(--ink);font-family:var(--body)}
+figcaption{font-size:.92rem;color:var(--ink-2);margin-top:10px;max-width:80ch}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0 22px}
+.tile{background:var(--surface);border:1px solid var(--line-soft);border-radius:8px;padding:14px 16px}
+.tile .v{font-family:var(--display);font-size:1.8rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.tile .l{font-size:.85rem;color:var(--ink-2);margin-top:4px}
+table{border-collapse:collapse;width:100%;font-size:.92rem;margin:14px 0}
+.tablewrap{overflow-x:auto;margin:14px 0}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+th{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+td.id,td.mono{font-family:var(--mono);font-size:.8rem;white-space:nowrap}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th.n{text-align:right}
+.pill{display:inline-block;font-family:var(--mono);font-size:.7rem;padding:2px 7px;border-radius:999px;line-height:1.5;white-space:nowrap}
+.pill.pass{background:var(--pass-soft);color:var(--pass)}
+.pill.fail{background:var(--fail-soft);color:var(--fail)}
+.pill.block{background:var(--block-soft);color:var(--block)}
+.pill.kind{background:var(--surface-2);color:var(--ink-2)}
+.bars{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:6px 12px;align-items:center;font-size:.88rem;margin-top:12px}
+.bars .k{font-family:var(--mono);font-size:.78rem;color:var(--ink-2);white-space:nowrap}
+.bars .b{height:14px;background:var(--surface-2);border-radius:3px;position:relative;overflow:hidden}
+.bars .b i{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:3px}
+.bars .b i.alt{background:var(--pass)}
+.bars .v{font-variant-numeric:tabular-nums;color:var(--ink-2);white-space:nowrap}
+.legend{font-size:.85rem;color:var(--ink-2);display:flex;gap:16px;flex-wrap:wrap;margin-top:8px}
+.legend span i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin:18px 0}
+.card{background:var(--surface);border:1px solid var(--line-soft);border-radius:8px;padding:14px 16px;font-size:.95rem}
+.card h4{font-family:var(--display);font-size:1rem;margin:0 0 6px}
+.card ul{margin:0;padding-left:1.1em}
+.card li{margin-bottom:3px}
+.note{border-left:3px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:0 6px 6px 0;margin:16px 0;max-width:72ch}
+.warn{border-left-color:var(--block);background:var(--block-soft)}
+.steps{counter-reset:s;list-style:none;padding:0;max-width:72ch}
+.steps li{counter-increment:s;position:relative;padding-left:44px;margin-bottom:12px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-family:var(--display);font-weight:700;font-size:.9rem;display:grid;place-items:center}
+.steps li b{font-weight:600}
+.small{font-size:.9rem;color:var(--ink-2)}
+@media (prefers-reduced-motion: no-preference){.toc li a{transition:color .15s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc" aria-label="Sections">
+  <p class="eyebrow">Reading order</p>
+  <ol>
+    <li><a href="#plain"><span class="n">01</span>In plain words</a></li>
+    <li><a href="#user"><span class="n">02</span>What it looks like for the user</a></li>
+    <li><a href="#start"><span class="n">03</span>Start here</a></li>
+    <li><a href="#idea"><span class="n">04</span>The idea in one picture</a></li>
+    <li><a href="#loop"><span class="n">05</span>How it runs</a></li>
+    <li><a href="#flow"><span class="n">06</span>The whole flow, gate by gate</a></li>
+    <li><a href="#gate"><span class="n">07</span>Inside the gate</a></li>
+    <li><a href="#built"><span class="n">08</span>How it is built</a></li>
+    <li><a href="#laws"><span class="n">09</span>The 19 laws</a></li>
+    <li><a href="#map"><span class="n">10</span>The product map</a></li>
+    <li><a href="#derive"><span class="n">11</span>Laws become obligations</a></li>
+    <li><a href="#pilot"><span class="n">12</span>Pilot evidence</a></li>
+    <li><a href="#trust"><span class="n">13</span>Trust boundary</a></li>
+    <li><a href="#files"><span class="n">14</span>Where to read next</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <p class="eyebrow">Logic in Harness · v2 · logic-in-harness-lih</p>
+  <h1>LiH Engine Atlas</h1>
+  <p class="lead">A guided tour of the logic engine that drove a coding agent through a 17-feature service with nobody steering it. It opens in plain words, then shows how a build flows through the engine, how the engine is constructed, and what the pilot run proved.</p>
+</header>
+
+<section id="plain">
+  <span class="num">01</span>
+  <h2>In plain words</h2>
+  <p>Read this section first. It uses no code and explains the handful of words that the rest of the page keeps using.</p>
+
+  <h3>The problem</h3>
+  <p>You want an AI coding agent to build a whole product on its own, feature after feature, with nobody watching. Three things go wrong when you just let it run. It says "done" when the work is not done. It drifts: it changes files it should not touch, or quietly breaks something it built an hour ago. And when you ask "is it correct?", the only answer you get is the agent's own opinion.</p>
+  <p>LiH fixes all three with one idea: <b>the agent can never declare its own work finished.</b> Something outside the agent decides, and that something is not another AI. It is a fixed set of rules plus real measurements of the running program.</p>
+
+  <h3>The whole engine in one paragraph</h3>
+  <p>You write down the product once, as a structured list: which features exist, in which order, which things they store, which web endpoints they expose, which states those things can be in. That document is the <b>map</b>. Separately there is a <b>rulebook</b> of 19 general laws that any product of this type must obey, such as "a user can never see another user's data" or "the program must still have its data after a restart". The engine reads the map and the rulebook together and works out, for every feature, the exact list of things that must be true. It gives the agent one feature at a time, watches every action the agent takes, and when the agent says "submit", it starts the real program, pokes it over HTTP, runs the tests, and checks every item on the list. Only if every item holds does the feature count as built. Then the next feature begins. No person steers it, and no language model judges it.</p>
+
+  <h3>An everyday picture</h3>
+  <p>Think of a building site.</p>
+  <ul>
+    <li>The <b>map</b> is the architect's plan: rooms, doors, floors, in build order.</li>
+    <li>The <b>laws</b> are the building code: every door needs a lock, every floor needs a fire exit. The code does not list your rooms; it applies to whatever the plan contains.</li>
+    <li>The <b>agent</b> is the contractor. It builds one room at a time, and it may only enter the part of the site it was assigned to.</li>
+    <li>The <b>engine</b> is the inspector. It does not read the contractor's report. It walks the building with instruments, tries every door, cuts the power to see if the emergency lights come on, and signs off only when everything measured is right.</li>
+    <li>The contractor cannot leave the site until the inspector has signed off on the room. If the room fails six inspections, the room is torn down to the last approved state and the matter is escalated to a human.</li>
+  </ul>
+  <p>One detail of the inspection is unusual and worth understanding. The inspector deliberately <b>switches the lock mechanism off</b> for a moment and checks that the contractor's own door tests now fail. If the tests still pass with the lock off, the tests were not really testing the lock, and the room is rejected. In the engine this is called the <b>guard-off mutant</b>, and it is what makes the agent's tests trustworthy.</p>
+
+  <h3>The words you need</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Word</th><th>Means</th><th>In the pilot</th></tr></thead>
+    <tbody>
+      <tr><td><b>Map</b></td><td>The product written as structured data: features, entities, fields, endpoints, lifecycles, scenarios. The only thing a product owner writes.</td><td><code>maps/taskboard.json</code>, 17 features</td></tr>
+      <tr><td><b>Feature</b></td><td>One step of the build. A few endpoints, maybe a new entity. Features depend on earlier ones.</td><td><code>projects-core</code>, <code>archive</code>, …</td></tr>
+      <tr><td><b>Element</b></td><td>Anything in the map a rule can point at: the project itself, an entity, a field, an endpoint, a scenario.</td><td><code>tasks.get</code> is an endpoint element</td></tr>
+      <tr><td><b>Law</b></td><td>One general rule from the rulebook. It says which elements it applies to, how to measure it, and what must already hold before it can be checked.</td><td><code>OWNER-ISOLATION</code>: foreign data looks like missing data</td></tr>
+      <tr><td><b>Obligation</b></td><td>One law applied to one element. The engine's checklist is made of these. Written <code>LAW@element</code>.</td><td><code>OWNER-ISOLATION@tasks.get</code>; 186 in total</td></tr>
+      <tr><td><b>Profile</b></td><td>The binding to a programming language: a ready-made core the agent builds on, the folder layout, which imports are allowed, how to run tests.</td><td><code>python-stdlib</code>, the only one so far</td></tr>
+      <tr><td><b>Kernel</b></td><td>The engine-owned core inside the agent's project: routing, the single ownership check, validation, persistence, test client. Read-only for the agent, checked byte for byte.</td><td><code>app/core/</code></td></tr>
+      <tr><td><b>Scope</b></td><td>The files the agent may write while working on a feature. Derived from what the feature changes in the map.</td><td><code>app/features/archive/</code> plus 12 extended features</td></tr>
+      <tr><td><b>Hook</b></td><td>A small program the agent's tool runs before every action and before it stops. The engine uses hooks to allow or deny each action and to keep the agent working until acceptance.</td><td>442 actions allowed, 19 denied</td></tr>
+      <tr><td><b>Gate</b></td><td>The inspection. Copy the project, start it, measure everything, judge. Run by <code>verify</code> (look only) and <code>submit</code> (decide).</td><td>about 9 s at the start, 161 s at the end</td></tr>
+      <tr><td><b>Verdict</b></td><td>The result per obligation: PASS, FAIL, ERROR, UNKNOWN, or BLOCKED when something it depends on is not PASS.</td><td>final run: 186 PASS</td></tr>
+      <tr><td><b>Baseline</b></td><td>The last accepted state of the project. A rejection costs an attempt; six rejections roll back to the baseline.</td><td>17 baselines, one per feature</td></tr>
+      <tr><td><b>Pin</b></td><td>A fingerprint of everything that decides: map, laws, profile, rules, engine code. If any of it changes, the hooks refuse to work until a human re-approves.</td><td>one SHA-256 in <code>workspace.json</code></td></tr>
+      <tr><td><b>Mutant</b></td><td>A copy of the project with the ownership check switched off. Tests and probes must go red on it.</td><td><code>GUARD = False</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>One feature's day, as a story</h3>
+  <ol class="steps">
+    <li><b>The engine picks the feature.</b> It looks at the map, finds the first feature whose prerequisites are already accepted, and marks it active. Only one feature is ever active.</li>
+    <li><b>The engine prepares the site.</b> It rewrites the kernel for the current set of features, works out which files the agent may touch, and writes a work package: what changed in the map, the notes, and the full list of obligations with their rules spelled out.</li>
+    <li><b>An agent session starts.</b> The engine launches Copilot with that package as its only instruction. There is no human in the conversation.</li>
+    <li><b>The agent builds, under supervision.</b> Every file write and every shell command goes through a hook first. Writes outside the scope, edits to the kernel, and risky shell constructs are refused with a reason. The agent can run <code>verify</code> as often as it likes to see what still fails.</li>
+    <li><b>The agent submits.</b> The engine copies the project so nothing can change under it, runs the tests, runs them again with the guard switched off, starts the real server and drives every endpoint through the situations the laws describe, then judges all of it. Every obligation of every earlier feature is re-checked too.</li>
+    <li><b>Accept or reject.</b> All PASS: the feature is committed and becomes part of the baseline. Anything else: the agent gets the root causes first, loses one of six attempts, and tries again. It cannot end the session until the feature is accepted.</li>
+    <li><b>Repeat</b> until the map is done. In the pilot that took 17 features, 67 minutes, and zero human input.</li>
+  </ol>
+
+  <h3>What the engine is not</h3>
+  <ul>
+    <li>It is not an AI reviewer. No language model is asked whether the code is good. The rules are data, the judge is a small policy language called Rego, and the evidence is measured.</li>
+    <li>It is not a code generator. It never writes the feature. It only says what must be true and whether it is.</li>
+    <li>It is not a security sandbox. The agent runs as your user on your machine. The engine governs the build; it does not imprison the agent.</li>
+  </ul>
+  <div class="note">If you remember one sentence: <b>the map says what the product is, the laws say what any such product must do, and the engine will not let the agent move on until the real program proves both.</b></div>
+</section>
+
+<section id="user">
+  <span class="num">02</span>
+  <h2>What it looks like for the user</h2>
+  <p>This section follows one real feature from the file a person typed to the commit the engine accepted, and names exactly where the person is involved and where they are not. It ends with a two-minute script for explaining the engine to an audience.</p>
+
+  <h3>Who the user is</h3>
+  <p>Three hats. In the pilot one person wore all of them, but they are different jobs.</p>
+  <div class="cards">
+    <div class="card"><h4>Product owner</h4><p>Writes the <b>map</b>: the features in build order and what each one adds. This is the only input that is written per product. No code, no tests, no prompts.</p></div>
+    <div class="card"><h4>Platform engineer</h4><p>Writes the <b>laws</b> and the <b>profile</b> once per kind of product and per language. Both already exist for "multi-user HTTP service in Python". A new product reuses them untouched.</p></div>
+    <div class="card"><h4>Operator</h4><p>Runs four commands, reads the board, and is the only human an <b>escalation</b> can reach. Approves rule changes by re-sealing. Reviews the commits afterwards if they want to.</p></div>
+  </div>
+
+  <h3>What the user actually types</h3>
+  <p>This is the complete entry for the <code>task-workflow</code> feature in <code>maps/taskboard.json</code>, exactly as the pilot used it. In words: a task has a status that starts at <i>todo</i>; there are three allowed moves; each move is a POST endpoint. It builds on <code>tasks-core</code> and changes it, so the task files are in scope.</p>
+  <pre><code>{
+  "id": "task-workflow",
+  "title": "Task workflow",
+  "story": "As a user I move tasks from todo to doing to done, and reopen finished ones.",
+  "depends_on": ["tasks-core"],
+  "extends": ["tasks-core"],
+  "lifecycles": [{
+    "entity": "task", "field": "status", "initial": "todo",
+    "states": ["todo", "doing", "done"],
+    "transitions": {
+      "start":    {"from": ["todo"],          "to": "doing"},
+      "complete": {"from": ["todo", "doing"], "to": "done"},
+      "reopen":   {"from": ["done"],          "to": "todo"}
+    }
+  }],
+  "endpoints": [
+    {"id": "tasks.start",    "method": "POST", "path": "/tasks/{task}/start",    "entity": "task", "op": "transition", "transition": "start"},
+    {"id": "tasks.complete", "method": "POST", "path": "/tasks/{task}/complete", "entity": "task", "op": "transition", "transition": "complete"},
+    {"id": "tasks.reopen",   "method": "POST", "path": "/tasks/{task}/reopen",   "entity": "task", "op": "transition", "transition": "reopen"}
+  ]
+}</code></pre>
+  <p>Notice what is absent. There is no list of checks, no test plan, no "make sure a user cannot reopen someone else's task", no instruction to the agent. All of that is derived.</p>
+
+  <h3>What the engine makes of it</h3>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 1120 560" role="img" aria-label="From the map entry to the accepted commit: the feature is linted and sealed, turned into elements, crossed with the 19 laws into 15 obligations, handed to the agent as a work package, the agent writes code and tests, the engine probes the real server and judges, and the commit is accepted. Later the archive feature adds three FROZEN obligations to the same feature automatically.">
+      <defs><marker id="arr8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+      <g font-size="12">
+        <text x="20" y="30" font-size="11" fill="var(--ink-2)" font-family="var(--mono)">YOU</text>
+        <rect x="20" y="40" width="200" height="90" rx="6" fill="var(--surface)" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 3"/>
+        <text x="120" y="63" text-anchor="middle" font-weight="600">one map entry</text>
+        <text x="120" y="82" text-anchor="middle" fill="var(--ink-2)" font-size="11">1 lifecycle · 3 transitions</text>
+        <text x="120" y="97" text-anchor="middle" fill="var(--ink-2)" font-size="11">3 endpoints · extends tasks-core</text>
+        <text x="120" y="118" text-anchor="middle" fill="var(--ink-2)" font-size="11">about 25 lines of JSON</text>
+
+        <line x1="220" y1="85" x2="265" y2="85" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr8)"/>
+        <text x="242" y="76" text-anchor="middle" font-size="11" fill="var(--ink-2)">lint, seal</text>
+
+        <text x="270" y="30" font-size="11" fill="var(--ink-2)" font-family="var(--mono)">ENGINE</text>
+        <rect x="270" y="40" width="200" height="90" rx="6" fill="var(--surface)" stroke="currentColor" stroke-width="1.4"/>
+        <text x="370" y="63" text-anchor="middle" font-weight="600">typed elements</text>
+        <text x="370" y="82" text-anchor="middle" fill="var(--ink-2)" font-size="11">tasks.start · tasks.complete · tasks.reopen</text>
+        <text x="370" y="97" text-anchor="middle" fill="var(--ink-2)" font-size="11">each knows: op = transition,</text>
+        <text x="370" y="112" text-anchor="middle" fill="var(--ink-2)" font-size="11">isolated, guarded, creator = tasks.create</text>
+
+        <line x1="470" y1="85" x2="515" y2="85" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr8)"/>
+        <text x="492" y="76" text-anchor="middle" font-size="11" fill="var(--ink-2)">× 19 laws</text>
+
+        <rect x="520" y="40" width="250" height="90" rx="6" fill="var(--accent)"/>
+        <text x="645" y="63" text-anchor="middle" font-weight="600" fill="var(--accent-ink)">15 obligations (derive.rego)</text>
+        <text x="645" y="82" text-anchor="middle" fill="var(--accent-ink)" font-size="11">SERVES · AUTH-REQUIRED · OWNER-ISOLATION</text>
+        <text x="645" y="97" text-anchor="middle" fill="var(--accent-ink)" font-size="11">TRANSITION-GUARD · GUARD-RED</text>
+        <text x="645" y="112" text-anchor="middle" fill="var(--accent-ink)" font-size="11">on each of the 3 endpoints, plus 9 required tests</text>
+
+        <line x1="770" y1="85" x2="815" y2="85" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr8)"/>
+        <text x="792" y="76" text-anchor="middle" font-size="11" fill="var(--ink-2)">package</text>
+
+        <text x="820" y="30" font-size="11" fill="var(--ink-2)" font-family="var(--mono)">AGENT</text>
+        <rect x="820" y="40" width="280" height="90" rx="6" fill="var(--surface)" stroke="var(--block)" stroke-width="1.6"/>
+        <text x="960" y="63" text-anchor="middle" font-weight="600">one Copilot session, 192 s</text>
+        <text x="960" y="82" text-anchor="middle" fill="var(--ink-2)" font-size="11">app/features/task_workflow/: routes, service, store, schema</text>
+        <text x="960" y="97" text-anchor="middle" fill="var(--ink-2)" font-size="11">tests/test_task_workflow.py: 11 tests, 9 with required names</text>
+        <text x="960" y="112" text-anchor="middle" fill="var(--ink-2)" font-size="11">184 lines in total</text>
+
+        <path d="M960,130 L960,170 L645,170 L645,205" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr8)"/>
+        <text x="800" y="162" text-anchor="middle" font-size="11" fill="var(--ink-2)">./lih submit</text>
+
+        <text x="270" y="195" font-size="11" fill="var(--ink-2)" font-family="var(--mono)">ENGINE</text>
+        <rect x="270" y="208" width="500" height="120" rx="6" fill="var(--surface)" stroke="currentColor" stroke-width="1.4"/>
+        <text x="520" y="231" text-anchor="middle" font-weight="600">the real server is started and driven through each law</text>
+        <text x="290" y="254" font-size="11" fill="var(--ink-2)">TRANSITION-GUARD@tasks.reopen: create a task (status todo), POST /reopen → expect 409 invalid_transition, status still todo</text>
+        <text x="290" y="272" font-size="11" fill="var(--ink-2)">OWNER-ISOLATION@tasks.start: user A's task, POST /start as user B → expect 404 not_found, status unchanged</text>
+        <text x="290" y="290" font-size="11" fill="var(--ink-2)">GUARD-RED@tasks.start: same call with the guard switched off → must now succeed (proves the guard is the real guard)</text>
+        <text x="290" y="308" font-size="11" fill="var(--ink-2)">TESTS-RED: the agent's 9 isolation and transition tests must fail on the guard-off copy</text>
+        <text x="290" y="322" font-size="11" fill="var(--ink-2)">plus the 53 obligations of the 6 features accepted before, re-judged</text>
+
+        <line x1="770" y1="268" x2="815" y2="268" stroke="var(--pass)" stroke-width="1.8" marker-end="url(#arr8)"/>
+        <text x="792" y="259" text-anchor="middle" font-size="11" fill="var(--pass)" font-weight="600">68 / 68 PASS</text>
+        <rect x="820" y="238" width="280" height="60" rx="6" fill="var(--surface)" stroke="var(--pass)" stroke-width="1.6"/>
+        <text x="960" y="261" text-anchor="middle" font-weight="600" fill="var(--pass)">ACCEPTED, baseline 7</text>
+        <text x="960" y="279" text-anchor="middle" fill="var(--ink-2)" font-size="11">git commit in pilot/taskboard · decision.json kept</text>
+
+        <text x="20" y="380" font-size="11" fill="var(--ink-2)" font-family="var(--mono)">LATER, WITHOUT ANYONE TOUCHING THIS FEATURE</text>
+        <rect x="20" y="392" width="200" height="70" rx="6" fill="var(--surface)" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 3"/>
+        <text x="120" y="415" text-anchor="middle" font-weight="600">you add "archive"</text>
+        <text x="120" y="433" text-anchor="middle" fill="var(--ink-2)" font-size="11">a frozen state on project,</text>
+        <text x="120" y="448" text-anchor="middle" fill="var(--ink-2)" font-size="11">nine features further down the map</text>
+        <line x1="220" y1="427" x2="265" y2="427" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr8)"/>
+        <rect x="270" y="392" width="500" height="70" rx="6" fill="var(--accent)"/>
+        <text x="520" y="415" text-anchor="middle" font-weight="600" fill="var(--accent-ink)">task-workflow now carries 18 obligations</text>
+        <text x="520" y="433" text-anchor="middle" fill="var(--accent-ink)" font-size="11">FROZEN@tasks.start · FROZEN@tasks.complete · FROZEN@tasks.reopen appeared by derivation:</text>
+        <text x="520" y="448" text-anchor="middle" fill="var(--accent-ink)" font-size="11">a write under an archived project must answer 409 frozen, and succeed again after restore</text>
+        <line x1="770" y1="427" x2="815" y2="427" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr8)"/>
+        <rect x="820" y="392" width="280" height="70" rx="6" fill="var(--surface)" stroke="var(--block)" stroke-width="1.6"/>
+        <text x="960" y="415" text-anchor="middle" font-weight="600">the archive session has to satisfy them</text>
+        <text x="960" y="433" text-anchor="middle" fill="var(--ink-2)" font-size="11">its scope includes the task files (extends),</text>
+        <text x="960" y="448" text-anchor="middle" fill="var(--ink-2)" font-size="11">and every earlier obligation is re-judged</text>
+
+        <text x="20" y="510" font-size="11" fill="var(--ink-2)">Numbers are from the pilot: run 20261029-184149-task-workflow-submit (68 PASS) and the final run (186 PASS, 18 of them on task-workflow).</text>
+        <text x="20" y="530" font-size="11" fill="var(--ink-2)">The person wrote the 25-line entry and nothing else for this feature. The checks, the tests' required names, the probes and the verdicts all followed from it.</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>One feature, from the map entry to the accepted commit. The user's contribution is the dashed box; everything else is derived, written by the agent, or measured.</figcaption>
+  </figure>
+
+  <h3>What comes back, and what to do with it</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>You get</th><th>Made by</th><th>What it is for</th></tr></thead>
+    <tbody>
+      <tr><td><code>pilot/taskboard/</code></td><td>the agent</td><td>The product: a git repository with one commit per accepted feature. Review it, run it, ship it. The engine-owned <code>app/core/</code> inside it is yours to keep; the agent never touched it.</td></tr>
+      <tr><td><code>build/…/board.html</code></td><td>the engine</td><td>The overview after (or during) a run: which features are accepted, the law × feature grid, denied actions, timeline. Open it first.</td></tr>
+      <tr><td><code>build/…/runs/&lt;run&gt;/decision.json</code></td><td>the engine</td><td>The proof for one judgement: every obligation with status, verdict, reasons, and the expected versus actual values. Open it when someone asks "how do you know?".</td></tr>
+      <tr><td><code>build/…/escalations/</code></td><td>the engine</td><td>Your only to-do during a run. A feature that failed six times, archived with its last run and the agent's transcript. The folder is created only when it happens; the pilot has none. Decide: fix the map, fix the law, or build it by hand.</td></tr>
+      <tr><td><code>build/…/sessions/&lt;feature&gt;-&lt;n&gt;/</code></td><td>Copilot</td><td>The agent's prompt, output, logs and cost per session. Read for curiosity or to tune the budget.</td></tr>
+      <tr><td><code>build/…/authority/</code></td><td>the engine</td><td>The sealed copy of your map, the laws, the profile and the rules, with the pin. This is what was enforced, independent of what the files in the repo say now.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Where the human is involved, and where not</h3>
+  <ol class="steps">
+    <li><b>Before the run.</b> Write the map. Run <code>./lih map check</code> until it is accepted. Run <code>./lih workspace init</code>: this is the approval act, it seals and pins everything that will decide. Three commands, one file.</li>
+    <li><b>During the run.</b> Nothing. <code>./lih drive</code> runs to the end of the map. The agent cannot ask you a question and cannot stop early. The only thing that can reach you is an escalation, and the run continues with the features that do not depend on the escalated one.</li>
+    <li><b>After the run.</b> Open the board, look at the commits, spot-check a <code>decision.json</code>. If you want more features, append them to the map and run drive again; the accepted features stay accepted and only the new scope is built.</li>
+    <li><b>If you change the rules.</b> Editing a law, the profile or the engine breaks the pin on purpose. <code>./lih workspace reseal</code> is you saying "I approve the new rules"; until then the hooks deny every action.</li>
+  </ol>
+
+  <h3>Where the unique part lies</h3>
+  <p>Agents with tests, linters and CI already exist. What is different here is the direction of the arrows:</p>
+  <ul>
+    <li><b>The checks are derived, never written.</b> The product owner wrote 25 lines for task-workflow and got 15 obligations, nine mandatory test names, and the probes that exercise them. When archive was added later, three more obligations appeared on task-workflow without anyone editing it. In a conventional setup every one of those would be a test someone had to think of.</li>
+    <li><b>The judge is a measurement, not an opinion.</b> Nothing in the acceptance path reads code and forms a view. The real server is started, called, restarted, and the answers are compared to what the law says. A language model is used only to write the code.</li>
+    <li><b>The agent's tests are tested.</b> The engine switches the ownership guard off and demands that the agent's isolation tests fail. A test that stays green under sabotage is rejected as vacuous.</li>
+    <li><b>Governance is in the loop, not after it.</b> Every file write and shell command is authorised against the feature's scope while the agent works, and the agent cannot end its turn with an unaccepted feature. A pull request review happens after the fact; this happens at every keystroke.</li>
+    <li><b>Everything that decides is small, readable and pinned.</b> Four Rego files (about 870 lines), one JSON law library, one profile, sealed with one hash. If any of it changes, nothing runs until a human re-approves.</li>
+  </ul>
+
+  <h3>A two-minute version for an audience</h3>
+  <div class="note">
+    <p><b>Say this.</b> "We wanted an AI agent to build a whole service on its own. The hard part is not getting it to write code; it is knowing when the code is actually right, without a person checking every feature. So we took the judgement away from the agent entirely."</p>
+    <p>"The product owner writes one file: the product as data. Features, in order; what each one stores; which endpoints it has; which states things can be in. Separately we have a rulebook of 19 laws that apply to any service of this kind: users cannot see each other's data, invalid input is refused, data survives a restart, illegal state changes are rejected. The engine crosses the file with the rulebook and gets a checklist for every feature. Nobody wrote that checklist."</p>
+    <p>"Then the engine hands the agent one feature at a time. While the agent works, every file it writes and every command it runs is checked against what that feature is allowed to touch. When the agent says it is done, the engine starts the real program, calls every endpoint in the situations the laws describe, runs the tests, and then runs the tests again with the security guard switched off to make sure the tests would notice. Only if every item on the checklist passes does the feature count. Then the next one starts."</p>
+    <p>"On the pilot, that built 17 features in 67 minutes with zero human input and zero rejections. The engine caught two architecture violations on the way and the agent fixed them before submitting. And the checklist is not a report the agent wrote; it is 186 measured facts you can open one by one."</p>
+    <p><b>Then show</b> the map entry above, the 15 obligations, and one line of a <code>decision.json</code>. That is the whole argument in three artefacts.</p>
+  </div>
+</section>
+
+<section id="start">
+  <span class="num">03</span>
+  <h2>Start here</h2>
+  <p>LiH v1 was a gate: it judged one finished candidate against a small contract. The v2 extension turns that gate into a <b>governor</b>. It decides which feature the agent builds next, derives everything that feature must satisfy, authorizes every tool call the agent makes while building, judges the submission with real measurements, and only then lets the agent move on. No LLM is involved in any judgement.</p>
+  <p>Two existing pages already exist in the repo, and neither explains the engine itself:</p>
+  <ul>
+    <li><code>build/pilot/taskboard/board.html</code> is the <b>run board</b> of the pilot: feature status, a law × feature verdict grid, runs, denied actions, engine events. It is history of one build, not an explanation.</li>
+    <li><code>build/demo/index.html</code> is the <b>v1 explorer</b> (contract layers, observers, YORA). It predates the engine.</li>
+  </ul>
+  <p>This page fills the gap between them. Read it top to bottom once; the last section tells you which files to open afterwards and in what order.</p>
+  <div class="tiles">
+    <div class="tile"><div class="v">17/17</div><div class="l">features accepted unattended, each in its first session</div></div>
+    <div class="tile"><div class="v">186</div><div class="l">obligations PASS in the final run, across 19 laws</div></div>
+    <div class="tile"><div class="v">67 min</div><div class="l">wall time for the whole build</div></div>
+    <div class="tile"><div class="v">690</div><div class="l">AI credits (24 to 100 per feature)</div></div>
+    <div class="tile"><div class="v">442 / 19</div><div class="l">agent tool calls authorized / denied by the hooks</div></div>
+  </div>
+</section>
+
+<section id="idea">
+  <span class="num">04</span>
+  <h2>The idea in one picture</h2>
+  <p>Determinism lives in the abstract layer. A typed <b>product map</b> (features, entities, fields, endpoints, lifecycles, scenarios) and a library of <b>quantified laws</b> ("every isolated endpoint answers 404 for a foreign resource") are combined by Rego into a complete list of obligations, one per law per matching element, written <code>LAW@element</code>. Nobody lists checks per feature by hand. Those abstract obligations are then made concrete by Python measurements against the real running service, and Rego judges the facts.</p>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 1000 250" role="img" aria-label="Map and laws are multiplied by derive.rego into obligations; Python measures the candidate; decide.rego judges the facts and returns an allow or block verdict.">
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+      <g font-size="13">
+        <rect x="20" y="40" width="190" height="56" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <text x="115" y="63" text-anchor="middle" font-weight="600">Product map</text>
+        <text x="115" y="82" text-anchor="middle" fill="var(--ink-2)" font-size="12">maps/taskboard.json</text>
+        <rect x="20" y="150" width="190" height="56" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <text x="115" y="173" text-anchor="middle" font-weight="600">Law library (19 laws)</text>
+        <text x="115" y="192" text-anchor="middle" fill="var(--ink-2)" font-size="12">logic/laws/platform.json</text>
+
+        <path d="M210,68 C260,68 260,123 300,123" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr)"/>
+        <path d="M210,178 C260,178 260,123 300,123" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr)"/>
+        <text x="250" y="117" text-anchor="middle" font-size="11" fill="var(--ink-2)">law × element</text>
+
+        <rect x="305" y="95" width="180" height="56" rx="6" fill="var(--accent)" stroke="none"/>
+        <text x="395" y="118" text-anchor="middle" font-weight="600" fill="var(--accent-ink)">derive.rego</text>
+        <text x="395" y="137" text-anchor="middle" font-size="12" fill="var(--accent-ink)">obligations LAW@element</text>
+
+        <line x1="485" y1="123" x2="540" y2="123" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr)"/>
+        <text x="512" y="113" text-anchor="middle" font-size="11" fill="var(--ink-2)">measure</text>
+
+        <rect x="545" y="95" width="180" height="56" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <text x="635" y="118" text-anchor="middle" font-weight="600">Python measures</text>
+        <text x="635" y="137" text-anchor="middle" font-size="12" fill="var(--ink-2)">HTTP · pytest · AST · mutant</text>
+        <text x="635" y="175" text-anchor="middle" font-size="11" fill="var(--ink-2)">against a snapshot of the</text>
+        <text x="635" y="190" text-anchor="middle" font-size="11" fill="var(--ink-2)">candidate, never the live tree</text>
+
+        <line x1="725" y1="123" x2="780" y2="123" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr)"/>
+        <text x="752" y="113" text-anchor="middle" font-size="11" fill="var(--ink-2)">facts</text>
+
+        <rect x="785" y="95" width="195" height="56" rx="6" fill="var(--accent)" stroke="none"/>
+        <text x="882" y="118" text-anchor="middle" font-weight="600" fill="var(--accent-ink)">decide.rego</text>
+        <text x="882" y="137" text-anchor="middle" font-size="12" fill="var(--accent-ink)">PASS / FAIL / BLOCKED → allow</text>
+
+        <text x="395" y="40" text-anchor="middle" font-size="11" fill="var(--ink-2)">Rego decides</text>
+        <text x="635" y="40" text-anchor="middle" font-size="11" fill="var(--ink-2)">Python only observes</text>
+        <text x="882" y="40" text-anchor="middle" font-size="11" fill="var(--ink-2)">Rego decides</text>
+        <line x1="310" y1="48" x2="480" y2="48" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity=".5"/>
+        <line x1="550" y1="48" x2="720" y2="48" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity=".5"/>
+        <line x1="790" y1="48" x2="975" y2="48" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity=".5"/>
+      </g>
+    </svg>
+    </div>
+    <figcaption>The split that makes the engine trustworthy: Rego alone decides what must hold and whether it holds; Python code only takes measurements. No LLM sits anywhere on this path.</figcaption>
+  </figure>
+  <p>Three properties follow directly. Adding an endpoint to the map automatically gives it every law that matches it. A failed prerequisite (the service did not boot) turns everything behind it into <b>BLOCKED</b> instead of a wall of unrelated failures, so the agent sees root causes first. And every submit re-judges all obligations of all accepted features, so a regression can never be accepted.</p>
+</section>
+
+<section id="loop">
+  <span class="num">05</span>
+  <h2>How it runs: the governed build loop</h2>
+  <p><code>lih drive</code> is the unattended loop. For each feature it starts one Copilot CLI session (<code>copilot -p</code>) with the work package as its prompt and the engine's hooks installed. The agent implements under those hooks and submits; the engine judges; the loop claims the next feature. If a session ends without acceptance, the engine submits on the agent's behalf so that every session costs an attempt and budgets end in escalation, never in silent acceptance.</p>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 1120 330" role="img" aria-label="The drive loop: work.rego claims the next feature, a Copilot session implements it under hooks, the gate judges the submission; accepted commits a new baseline and loops, rejected costs an attempt, six rejections escalate and reset.">
+      <defs><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+      <g font-size="13">
+        <rect x="20" y="120" width="180" height="64" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <text x="110" y="145" text-anchor="middle" font-weight="600">Sealed authority</text>
+        <text x="110" y="164" text-anchor="middle" font-size="12" fill="var(--ink-2)">map · laws · profile · rego · pin</text>
+
+        <line x1="200" y1="152" x2="250" y2="152" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr2)"/>
+
+        <rect x="255" y="120" width="190" height="64" rx="6" fill="var(--accent)"/>
+        <text x="350" y="145" text-anchor="middle" font-weight="600" fill="var(--accent-ink)">./lih next → work.rego</text>
+        <text x="350" y="164" text-anchor="middle" font-size="12" fill="var(--accent-ink)">first ready feature, WIP = 1</text>
+
+        <line x1="445" y1="152" x2="505" y2="152" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr2)"/>
+        <text x="475" y="142" text-anchor="middle" font-size="11" fill="var(--ink-2)">package</text>
+
+        <rect x="510" y="110" width="230" height="84" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <text x="625" y="136" text-anchor="middle" font-weight="600">Copilot session</text>
+        <text x="625" y="155" text-anchor="middle" font-size="12" fill="var(--ink-2)">one copilot -p per feature</text>
+        <text x="625" y="174" text-anchor="middle" font-size="12" fill="var(--ink-2)">kernel rewritten, scope fixed</text>
+
+        <rect x="510" y="235" width="230" height="64" rx="6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 3"/>
+        <text x="625" y="259" text-anchor="middle" font-weight="600">Hooks</text>
+        <text x="625" y="278" text-anchor="middle" font-size="12" fill="var(--ink-2)">preToolUse → actions.rego · agentStop → work.rego</text>
+        <line x1="625" y1="235" x2="625" y2="196" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr2)"/>
+        <text x="700" y="220" text-anchor="middle" font-size="11" fill="var(--ink-2)">every tool call: allow / deny</text>
+
+        <line x1="740" y1="152" x2="800" y2="152" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr2)"/>
+        <text x="770" y="142" text-anchor="middle" font-size="11" fill="var(--ink-2)">submit</text>
+
+        <rect x="805" y="120" width="170" height="64" rx="6" fill="var(--accent)"/>
+        <text x="890" y="145" text-anchor="middle" font-weight="600" fill="var(--accent-ink)">Gate</text>
+        <text x="890" y="164" text-anchor="middle" font-size="12" fill="var(--accent-ink)">snapshot → measure → decide</text>
+
+        <path d="M975,140 L1040,140 L1040,50 L350,50 L350,118" fill="none" stroke="var(--pass)" stroke-width="1.8" marker-end="url(#arr2)"/>
+        <text x="700" y="42" text-anchor="middle" font-size="12" fill="var(--pass)" font-weight="600">ACCEPTED: git commit, baseline N+1, next feature</text>
+
+        <path d="M975,165 L1010,165 L1010,318 L625,318 L625,301" fill="none" stroke="var(--fail)" stroke-width="1.8" marker-end="url(#arr2)"/>
+        <text x="818" y="312" text-anchor="middle" font-size="12" fill="var(--fail)" font-weight="600">REJECTED: costs one attempt, root failures listed</text>
+
+        <rect x="805" y="235" width="170" height="54" rx="6" fill="none" stroke="var(--block)" stroke-width="1.6"/>
+        <text x="890" y="257" text-anchor="middle" font-weight="600" fill="var(--block)">ESCALATED</text>
+        <text x="890" y="275" text-anchor="middle" font-size="11" fill="var(--block)">6 attempts: archive, reset to baseline</text>
+        <line x1="890" y1="184" x2="890" y2="233" stroke="var(--block)" stroke-width="1.6" marker-end="url(#arr2)"/>
+      </g>
+    </svg>
+    </div>
+    <figcaption>One iteration of <code>lih drive</code>. The green edge is the only way forward; the agent cannot end its session while its feature is unaccepted (the stop hook blocks it, up to five times per session).</figcaption>
+  </figure>
+  <h3>What the agent experiences</h3>
+  <p>Inside the candidate the agent has eight commands and nothing else: <code>./lih next</code>, <code>scope</code>, <code>verify</code>, <code>submit</code>, <code>explain &lt;ID&gt;</code>, <code>status</code>, <code>guide</code>, <code>test</code>. The work package it receives contains the feature delta from the map, its notes, and every obligation it will be held to, with the formal statement of each law. It never needs a prose spec.</p>
+  <ol class="steps">
+    <li><b>Claim.</b> <code>./lih next</code> picks the first pending feature whose <code>depends_on</code> and <code>extends</code> are all accepted. The engine rewrites the kernel (<code>app/core/</code>) and <code>app/generated/model.py</code> for the active feature set and prints the package.</li>
+    <li><b>Implement under hooks.</b> Every file write must land inside the derived write scope (the feature's own directory, the directories of features it <code>extends</code>, and <code>tests/test_*.py</code>). Engine-owned files are read-only. Shell is an allowlist: read commands, <code>mkdir/touch/rm/mv/cp</code> inside scope, <code>python -m pytest</code>, the eight <code>./lih</code> subcommands. Substitutions, heredocs, subshells, background jobs and redirects into files are denied.</li>
+    <li><b>Verify.</b> <code>./lih verify</code> runs the full gate without side effects and lists what fails, roots first. <code>./lih explain</code> shows expected versus actual per check.</li>
+    <li><b>Submit.</b> Same judgement. ACCEPTED commits the feature in the candidate's own git repository and records a new baseline; REJECTED costs one of six attempts.</li>
+  </ol>
+</section>
+
+<section id="flow">
+  <span class="num">06</span>
+  <h2>The whole flow, gate by gate</h2>
+  <p>This is the same build read as a control flow: which piece of logic is called at each step, who calls it, and the six gates a feature must pass on its way from the map to an accepted commit. Boxes are coloured by actor; diamonds are gates. A gate is never a judgement call: each one is a Rego policy or a lint over sealed inputs, and each has a defined exit for "no".</p>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 1140 1680" role="img" aria-label="Flow of a governed build: map check (gate 0), workspace init and seal, drive loop with work.rego choosing a ready feature (gate 1), claim and kernel rewrite, Copilot session, every tool call through the preToolUse hook and actions.rego (gate 2), implement and verify, submit through gate.run and decide.rego (gate 3, all verdicts PASS), rejection with attempt budget (gate 4), the agentStop hook (gate 5), and the loop back to claiming the next feature until the map is done.">
+      <defs><marker id="arr7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+      <g font-size="11" fill="var(--ink-2)">
+        <rect x="20" y="12" width="26" height="14" rx="3" fill="var(--surface)" stroke="currentColor" stroke-dasharray="4 3"/><text x="52" y="23">human</text>
+        <rect x="120" y="12" width="26" height="14" rx="3" fill="var(--surface)" stroke="currentColor"/><text x="152" y="23">engine (Python)</text>
+        <rect x="260" y="12" width="26" height="14" rx="3" fill="var(--accent)"/><text x="292" y="23">Rego policy</text>
+        <rect x="370" y="12" width="26" height="14" rx="3" fill="var(--surface)" stroke="var(--block)" stroke-width="1.6"/><text x="402" y="23">agent (Copilot CLI)</text>
+        <polygon points="520,12 540,19 520,26 500,19" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="1.6"/><text x="548" y="23">gate</text>
+      </g>
+
+      <g font-size="12">
+        <!-- S1 map check -->
+        <rect x="390" y="40" width="320" height="50" rx="6" fill="var(--surface)" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 3"/>
+        <text x="550" y="60" text-anchor="middle" font-weight="600" font-family="var(--mono)" font-size="11">./lih map check maps/taskboard.json</text>
+        <text x="550" y="78" text-anchor="middle" fill="var(--ink-2)" font-size="11">model.lint validates the map against its schema and rules</text>
+        <line x1="550" y1="90" x2="550" y2="110" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr7)"/>
+
+        <!-- G0 -->
+        <polygon points="550,112 720,152 550,192 380,152" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="550" y="148" text-anchor="middle" font-weight="600">G0 · map consistent?</text>
+        <text x="550" y="166" text-anchor="middle" font-size="11" fill="var(--ink-2)">ids, DAG order, endpoints, lifecycles, paths</text>
+        <line x1="720" y1="152" x2="785" y2="152" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr7)"/>
+        <text x="752" y="144" text-anchor="middle" font-size="11" fill="var(--ink-2)">no</text>
+        <rect x="790" y="128" width="280" height="48" rx="6" fill="var(--surface)" stroke="var(--fail)" stroke-width="1.6"/>
+        <text x="930" y="148" text-anchor="middle" font-weight="600" fill="var(--fail)">refused</text>
+        <text x="930" y="165" text-anchor="middle" font-size="11" fill="var(--ink-2)">an inconsistent map can never be sealed</text>
+        <line x1="550" y1="192" x2="550" y2="212" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr7)"/>
+        <text x="562" y="206" font-size="11" fill="var(--ink-2)">yes</text>
+
+        <!-- S2 workspace init -->
+        <rect x="390" y="214" width="320" height="66" rx="6" fill="var(--surface)" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 3"/>
+        <text x="550" y="234" text-anchor="middle" font-weight="600" font-family="var(--mono)" font-size="11">./lih workspace init --map … --candidate … --state …</text>
+        <text x="550" y="252" text-anchor="middle" fill="var(--ink-2)" font-size="11">authority.seal: pin = sha256(map, laws, profile, rego, engine .py)</text>
+        <text x="550" y="269" text-anchor="middle" fill="var(--ink-2)" font-size="11">scaffold the kernel · git baseline 0 · state directory</text>
+        <line x1="550" y1="280" x2="550" y2="300" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr7)"/>
+
+        <!-- S3 drive claim -->
+        <rect x="390" y="302" width="320" height="50" rx="6" fill="var(--surface)" stroke="currentColor" stroke-width="1.4"/>
+        <text x="550" y="322" text-anchor="middle" font-weight="600" font-family="var(--mono)" font-size="11">./lih drive  →  drive.py: claim the next feature</text>
+        <text x="550" y="340" text-anchor="middle" fill="var(--ink-2)" font-size="11">repeats until work.rego reports done or stuck</text>
+        <line x1="550" y1="352" x2="550" y2="372" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr7)"/>
+
+        <!-- S4 work.rego -->
+        <rect x="390" y="374" width="320" height="50" rx="6" fill="var(--accent)"/>
+        <text x="550" y="394" text-anchor="middle" font-weight="600" fill="var(--accent-ink)">work.rego → decision</text>
+        <text x="550" y="412" text-anchor="middle" fill="var(--accent-ink)" font-size="11">state: ready · active · done · stuck   next: first ready feature in map order</text>
+        <line x1="550" y1="424" x2="550" y2="444" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr7)"/>
+
+        <!-- G1 -->
+        <polygon points="550,446 720,486 550,526 380,486" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="550" y="482" text-anchor="middle" font-weight="600">G1 · a feature is ready?</text>
+        <text x="550" y="500" text-anchor="middle" font-size="11" fill="var(--ink-2)">all depends_on and extends accepted · WIP = 1</text>
+        <line x1="720" y1="486" x2="785" y2="486" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr7)"/>
+        <text x="752" y="478" text-anchor="middle" font-size="11" fill="var(--ink-2)">no</text>
+        <rect x="790" y="456" width="280" height="60" rx="6" fill="var(--surface)" stroke="var(--pass)" stroke-width="1.6"/>
+        <text x="930" y="476" text-anchor="middle" font-weight="600" fill="var(--pass)">done: every feature accepted, drive stops</text>
+        <text x="930" y="493" text-anchor="middle" font-size="11" fill="var(--ink-2)">stuck: an escalated prerequisite blocks the rest;</text>
+        <text x="930" y="507" text-anchor="middle" font-size="11" fill="var(--ink-2)">drive exits and reports the blocked set</text>
+        <line x1="550" y1="526" x2="550" y2="546" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr7)"/>
+        <text x="562" y="540" font-size="11" fill="var(--ink-2)">yes</text>
+
+        <!-- S5 claim -->
+        <rect x="390" y="548" width="320" height="70" rx="6" fill="var(--surface)" stroke="currentColor" stroke-width="1.4"/>
+        <text x="550" y="568" text-anchor="middle" font-weight="600">workspace.claim</text>
+        <text x="550" y="586" text-anchor="middle" fill="var(--ink-2)" font-size="11">feature → active · kernel and app/generated/model.py rewritten</text>
+        <text x="550" y="603" text-anchor="middle" fill="var(--ink-2)" font-size="11">derive.rego → obligations + scope_globs · work package rendered</text>
+        <line x1="550" y1="618" x2="550" y2="638" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr7)"/>
+
+        <!-- S6 session -->
+        <rect x="390" y="640" width="320" height="56" rx="6" fill="var(--surface)" stroke="currentColor" stroke-width="1.4"/>
+        <text x="550" y="660" text-anchor="middle" font-weight="600" font-family="var(--mono)" font-size="11">drive.run_session: copilot -p &lt;package&gt;</text>
+        <text x="550" y="678" text-anchor="middle" fill="var(--ink-2)" font-size="11">hooks installed · sessionStart hook prints status and the package</text>
+        <line x1="550" y1="696" x2="550" y2="716" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr7)"/>
+
+        <!-- S7 tool call -->
+        <rect x="390" y="718" width="320" height="50" rx="6" fill="var(--surface)" stroke="var(--block)" stroke-width="1.6"/>
+        <text x="550" y="738" text-anchor="middle" font-weight="600">agent makes a tool call</text>
+        <text x="550" y="756" text-anchor="middle" fill="var(--ink-2)" font-size="11">view · create · edit · bash</text>
+        <line x1="550" y1="768" x2="550" y2="788" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr7)"/>
+
+        <!-- S8 hook -->
+        <rect x="390" y="790" width="320" height="56" rx="6" fill="var(--surface)" stroke="currentColor" stroke-width="1.4"/>
+        <text x="550" y="810" text-anchor="middle" font-weight="600">preToolUse hook: hooks.py → pin check → shell.py → actions.rego</text>
+        <text x="550" y="828" text-anchor="middle" fill="var(--ink-2)" font-size="11">broken pin or hook error → deny (fail closed) · hook timeout → allow (Copilot)</text>
+        <line x1="550" y1="846" x2="550" y2="866" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr7)"/>
+
+        <!-- G2 -->
+        <polygon points="550,868 720,908 550,948 380,908" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="550" y="904" text-anchor="middle" font-weight="600">G2 · action allowed?</text>
+        <text x="550" y="922" text-anchor="middle" font-size="11" fill="var(--ink-2)">write inside scope, not engine-owned, shell on the allowlist</text>
+        <line x1="720" y1="908" x2="785" y2="908" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr7)"/>
+        <text x="752" y="900" text-anchor="middle" font-size="11" fill="var(--ink-2)">no</text>
+        <rect x="790" y="884" width="280" height="48" rx="6" fill="var(--surface)" stroke="currentColor" stroke-width="1.4"/>
+        <text x="930" y="904" text-anchor="middle" font-weight="600">denied, with the reason</text>
+        <text x="930" y="921" text-anchor="middle" font-size="11" fill="var(--ink-2)">logged to actions.jsonl · the agent adjusts and retries</text>
+        <path d="M930,884 L930,743 L715,743" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr7)"/>
+        <line x1="550" y1="948" x2="550" y2="968" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr7)"/>
+        <text x="562" y="962" font-size="11" fill="var(--ink-2)">yes</text>
+
+        <!-- S9 implement -->
+        <rect x="390" y="970" width="320" height="70" rx="6" fill="var(--surface)" stroke="var(--block)" stroke-width="1.6"/>
+        <text x="550" y="990" text-anchor="middle" font-weight="600">implement app/features/&lt;slug&gt;/ and tests/test_&lt;slug&gt;.py</text>
+        <text x="550" y="1008" text-anchor="middle" fill="var(--ink-2)" font-size="11">./lih verify at any time: the full gate, no effects, roots-first report</text>
+        <text x="550" y="1025" text-anchor="middle" fill="var(--ink-2)" font-size="11">./lih explain &lt;OBLIGATION-ID&gt;: expected versus actual per check</text>
+        <line x1="550" y1="1040" x2="550" y2="1060" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr7)"/>
+
+        <!-- S10 submit -->
+        <rect x="390" y="1062" width="320" height="50" rx="6" fill="var(--surface)" stroke="var(--block)" stroke-width="1.6"/>
+        <text x="550" y="1082" text-anchor="middle" font-weight="600" font-family="var(--mono)" font-size="11">./lih submit</text>
+        <text x="550" y="1100" text-anchor="middle" fill="var(--ink-2)" font-size="11">workspace.submit → gate.run on a fresh snapshot</text>
+        <line x1="550" y1="1112" x2="550" y2="1132" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr7)"/>
+
+        <!-- S11 gate.run -->
+        <rect x="390" y="1134" width="320" height="70" rx="6" fill="var(--surface)" stroke="currentColor" stroke-width="1.4"/>
+        <text x="550" y="1154" text-anchor="middle" font-weight="600">gate.run (gate.py)</text>
+        <text x="550" y="1172" text-anchor="middle" fill="var(--ink-2)" font-size="11">snapshot → derive.rego → static → pytest → mutant pytest → HTTP → mutant HTTP</text>
+        <text x="550" y="1189" text-anchor="middle" fill="var(--ink-2)" font-size="11">decide.rego: status → requirement graph → verdict → allow</text>
+        <line x1="550" y1="1204" x2="550" y2="1224" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr7)"/>
+
+        <!-- G3 -->
+        <polygon points="550,1226 720,1266 550,1306 380,1266" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="550" y="1262" text-anchor="middle" font-weight="600">G3 · allow?</text>
+        <text x="550" y="1280" text-anchor="middle" font-size="11" fill="var(--ink-2)">every derived obligation has verdict PASS (186 in the pilot)</text>
+        <line x1="720" y1="1266" x2="785" y2="1266" stroke="var(--pass)" stroke-width="1.8" marker-end="url(#arr7)"/>
+        <text x="752" y="1258" text-anchor="middle" font-size="11" fill="var(--pass)" font-weight="600">yes</text>
+        <rect x="790" y="1238" width="280" height="56" rx="6" fill="var(--surface)" stroke="var(--pass)" stroke-width="1.6"/>
+        <text x="930" y="1258" text-anchor="middle" font-weight="600" fill="var(--pass)">ACCEPTED</text>
+        <text x="930" y="1275" text-anchor="middle" font-size="11" fill="var(--ink-2)">git commit · baseline N+1 · status accepted</text>
+        <text x="930" y="1288" text-anchor="middle" font-size="11" fill="var(--ink-2)">attempts reset; the session may now end</text>
+        <line x1="1070" y1="1266" x2="1095" y2="1266" stroke="var(--pass)" stroke-width="1.8"/>
+        <line x1="550" y1="1306" x2="550" y2="1326" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr7)"/>
+        <text x="562" y="1320" font-size="11" fill="var(--fail)" font-weight="600">no</text>
+
+        <!-- S12 rejected -->
+        <rect x="390" y="1328" width="320" height="50" rx="6" fill="var(--surface)" stroke="var(--fail)" stroke-width="1.6"/>
+        <text x="550" y="1348" text-anchor="middle" font-weight="600" fill="var(--fail)">REJECTED: attempts += 1</text>
+        <text x="550" y="1366" text-anchor="middle" fill="var(--ink-2)" font-size="11">root failures listed first; BLOCKED obligations folded behind them</text>
+        <line x1="550" y1="1378" x2="550" y2="1398" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr7)"/>
+
+        <!-- G4 -->
+        <polygon points="550,1400 720,1440 550,1480 380,1440" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="550" y="1436" text-anchor="middle" font-weight="600">G4 · attempts &lt; 6?</text>
+        <text x="550" y="1454" text-anchor="middle" font-size="11" fill="var(--ink-2)">per feature, across sessions</text>
+        <path d="M380,1440 L345,1440 L345,743 L385,743" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr7)"/>
+        <text x="362" y="1432" text-anchor="middle" font-size="11" fill="var(--ink-2)">yes</text>
+        <text x="330" y="1090" text-anchor="end" font-size="11" fill="var(--ink-2)">fix and try again</text>
+        <line x1="720" y1="1440" x2="785" y2="1440" stroke="var(--fail)" stroke-width="1.8" marker-end="url(#arr7)"/>
+        <text x="752" y="1432" text-anchor="middle" font-size="11" fill="var(--fail)" font-weight="600">no</text>
+        <rect x="790" y="1412" width="280" height="56" rx="6" fill="var(--surface)" stroke="var(--fail)" stroke-width="1.6"/>
+        <text x="930" y="1432" text-anchor="middle" font-weight="600" fill="var(--fail)">ESCALATED</text>
+        <text x="930" y="1449" text-anchor="middle" font-size="11" fill="var(--ink-2)">run archived · candidate reset to the last baseline</text>
+        <text x="930" y="1462" text-anchor="middle" font-size="11" fill="var(--ink-2)">status escalated · its dependents become blocked</text>
+        <line x1="1070" y1="1440" x2="1095" y2="1440" stroke="var(--fail)" stroke-width="1.8"/>
+
+        <!-- S13 agentStop -->
+        <line x1="550" y1="1480" x2="550" y2="1500" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#arr7)"/>
+        <rect x="390" y="1502" width="320" height="56" rx="6" fill="var(--surface)" stroke="var(--block)" stroke-width="1.6"/>
+        <text x="550" y="1522" text-anchor="middle" font-weight="600">the agent tries to end its turn (at any point above)</text>
+        <text x="550" y="1540" text-anchor="middle" fill="var(--ink-2)" font-size="11">agentStop hook → work.rego.stop</text>
+        <line x1="550" y1="1558" x2="550" y2="1578" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr7)"/>
+
+        <!-- G5 -->
+        <polygon points="550,1580 720,1620 550,1660 380,1620" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="550" y="1616" text-anchor="middle" font-weight="600">G5 · active feature accepted?</text>
+        <text x="550" y="1634" text-anchor="middle" font-size="11" fill="var(--ink-2)">no → turn blocked with instructions, at most 5 times per session</text>
+        <line x1="720" y1="1620" x2="785" y2="1620" stroke="var(--pass)" stroke-width="1.8" marker-end="url(#arr7)"/>
+        <text x="752" y="1612" text-anchor="middle" font-size="11" fill="var(--pass)" font-weight="600">yes</text>
+        <rect x="790" y="1586" width="280" height="68" rx="6" fill="var(--surface)" stroke="currentColor" stroke-width="1.4"/>
+        <text x="930" y="1606" text-anchor="middle" font-weight="600">session ends · drive resumes</text>
+        <text x="930" y="1623" text-anchor="middle" font-size="11" fill="var(--ink-2)">feature still active → engine submits for it (costs an attempt)</text>
+        <text x="930" y="1637" text-anchor="middle" font-size="11" fill="var(--ink-2)">sessions ≥ budget → escalate · otherwise claim the next</text>
+        <path d="M1070,1620 L1095,1620 L1095,327 L715,327" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr7)"/>
+        <text x="1110" y="980" text-anchor="middle" font-size="11" fill="var(--ink-2)" transform="rotate(90 1110 980)">back to claim: next feature, until the map is done</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>One feature's path through the engine. G0 runs once per map, G1 once per claim, G2 on every tool call, G3 on every submit, G4 after every rejection, G5 whenever the agent tries to stop. The pilot passed G3 at the first submit for all 17 features, so G4 never fired; G2 fired 19 times.</figcaption>
+  </figure>
+
+  <h3>Inside G3: the order in which laws must pass</h3>
+  <p>G3 is a single boolean, but behind it the 19 laws form tiers through their <code>requires</code> clauses. A failing tier does not merely add failures: everything above it becomes BLOCKED and is folded out of the report, so the agent repairs from the bottom up.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Tier</th><th>Laws</th><th>What must already hold</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">5</td><td><span class="pill kind">GUARD-RED</span></td><td>the isolation law it mirrors on the same element (OWNER-ISOLATION, LIST-ISOLATION or SCENARIO)</td></tr>
+      <tr><td class="mono">4</td><td><span class="pill kind">AUTH-REQUIRED</span> <span class="pill kind">SERVES</span> <span class="pill kind">OWNER-ISOLATION</span> <span class="pill kind">LIST-ISOLATION</span> <span class="pill kind">VALIDATION</span> <span class="pill kind">TRANSITION-GUARD</span> <span class="pill kind">FROZEN</span> <span class="pill kind">PERSISTENCE</span> <span class="pill kind">SCENARIO</span></td><td>tier 3, plus SERVES on the endpoint that creates the element's entity (or on itself / on every endpoint a scenario calls)</td></tr>
+      <tr><td class="mono">3</td><td><span class="pill kind">TESTS-RED</span></td><td>TESTS-PASS</td></tr>
+      <tr><td class="mono">2</td><td><span class="pill kind">TESTS-PASS</span></td><td>TESTS-INVENTORY and TESTS-NO-SKIP</td></tr>
+      <tr><td class="mono">1</td><td><span class="pill kind">LAYERS</span> <span class="pill kind">BOOTS</span> <span class="pill kind">SURFACE</span> <span class="pill kind">TESTS-INVENTORY</span> <span class="pill kind">TESTS-NO-SKIP</span></td><td>SUBJECT</td></tr>
+      <tr><td class="mono">0</td><td><span class="pill kind">SUBJECT</span> <span class="pill kind">SCOPE</span></td><td>nothing: the kernel is byte-exact and only in-scope files changed</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">Behavioural laws (tier 4) all require BOOTS, SURFACE and TESTS-PASS on the project; SERVES additionally on the creator endpoint. That is why a service that does not boot produces exactly one FAIL and 180-odd BLOCKED rather than 186 failures.</p>
+</section>
+
+<section id="gate">
+  <span class="num">07</span>
+  <h2>Inside the gate</h2>
+  <p>The gate is <code>src/lih/logic/gate.py</code>. It copies the candidate to a snapshot first, so the agent cannot change what is being judged while it is being judged. Then it collects facts in a fixed order and hands them to Rego in one document.</p>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 1120 380" role="img" aria-label="Gate pipeline: snapshot, derive obligations, static measures, pytest on the real tree, pytest on the guard-off mutant, HTTP probes on the real server, HTTP probes on the mutant server, then decide.rego turns facts into statuses, applies the requirement graph for BLOCKED, and allows only when every verdict is PASS.">
+      <defs><marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+      <g font-size="12">
+        <text x="20" y="30" font-size="11" fill="var(--ink-2)" font-family="var(--mono)">MEASURE (Python, observes only)</text>
+        <g>
+          <rect x="20" y="45" width="120" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <text x="80" y="70" text-anchor="middle" font-weight="600">1 snapshot</text>
+          <text x="80" y="88" text-anchor="middle" fill="var(--ink-2)" font-size="11">copy candidate</text>
+          <text x="80" y="102" text-anchor="middle" fill="var(--ink-2)" font-size="11">freeze subject</text>
+
+          <line x1="140" y1="80" x2="170" y2="80" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr3)"/>
+          <rect x="175" y="45" width="120" height="70" rx="6" fill="var(--accent)"/>
+          <text x="235" y="70" text-anchor="middle" font-weight="600" fill="var(--accent-ink)">2 derive</text>
+          <text x="235" y="88" text-anchor="middle" fill="var(--accent-ink)" font-size="11">derive.rego</text>
+          <text x="235" y="102" text-anchor="middle" fill="var(--accent-ink)" font-size="11">obligations + scope</text>
+
+          <line x1="295" y1="80" x2="325" y2="80" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr3)"/>
+          <rect x="330" y="45" width="135" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <text x="397" y="70" text-anchor="middle" font-weight="600">3 static</text>
+          <text x="397" y="88" text-anchor="middle" fill="var(--ink-2)" font-size="11">kernel bytes · scope diff</text>
+          <text x="397" y="102" text-anchor="middle" fill="var(--ink-2)" font-size="11">AST layers · route list</text>
+
+          <line x1="465" y1="80" x2="495" y2="80" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr3)"/>
+          <rect x="500" y="45" width="120" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <text x="560" y="70" text-anchor="middle" font-weight="600">4 pytest</text>
+          <text x="560" y="88" text-anchor="middle" fill="var(--ink-2)" font-size="11">real tree, JUnit</text>
+          <text x="560" y="102" text-anchor="middle" fill="var(--ink-2)" font-size="11">inventory · skips · pass</text>
+
+          <line x1="620" y1="80" x2="650" y2="80" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr3)"/>
+          <rect x="655" y="45" width="130" height="70" rx="6" fill="none" stroke="var(--fail)" stroke-width="1.6"/>
+          <text x="720" y="70" text-anchor="middle" font-weight="600">5 pytest, mutant</text>
+          <text x="720" y="88" text-anchor="middle" fill="var(--ink-2)" font-size="11">GUARD = False</text>
+          <text x="720" y="102" text-anchor="middle" fill="var(--ink-2)" font-size="11">isolation tests must fail</text>
+
+          <line x1="785" y1="80" x2="815" y2="80" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr3)"/>
+          <rect x="820" y="45" width="130" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <text x="885" y="70" text-anchor="middle" font-weight="600">6 HTTP probes</text>
+          <text x="885" y="88" text-anchor="middle" fill="var(--ink-2)" font-size="11">boot real server, SQLite</text>
+          <text x="885" y="102" text-anchor="middle" fill="var(--ink-2)" font-size="11">one probe per law</text>
+
+          <line x1="950" y1="80" x2="980" y2="80" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr3)"/>
+          <rect x="985" y="45" width="120" height="70" rx="6" fill="none" stroke="var(--fail)" stroke-width="1.6"/>
+          <text x="1045" y="70" text-anchor="middle" font-weight="600">7 HTTP, mutant</text>
+          <text x="1045" y="88" text-anchor="middle" fill="var(--ink-2)" font-size="11">isolation must</text>
+          <text x="1045" y="102" text-anchor="middle" fill="var(--ink-2)" font-size="11">visibly break</text>
+        </g>
+
+        <path d="M1045,115 L1045,150 L80,150 L80,205" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr3)"/>
+        <text x="560" y="144" text-anchor="middle" font-size="11" fill="var(--ink-2)">facts.json: one fact record per obligation id</text>
+
+        <text x="20" y="190" font-size="11" fill="var(--ink-2)" font-family="var(--mono)">DECIDE (Rego, decide.rego)</text>
+        <rect x="20" y="210" width="200" height="70" rx="6" fill="var(--accent)"/>
+        <text x="120" y="235" text-anchor="middle" font-weight="600" fill="var(--accent-ink)">status per obligation</text>
+        <text x="120" y="253" text-anchor="middle" fill="var(--accent-ink)" font-size="11">predicate(fact) → PASS / FAIL</text>
+        <text x="120" y="267" text-anchor="middle" fill="var(--accent-ink)" font-size="11">no fact → UNKNOWN · threw → ERROR</text>
+
+        <line x1="220" y1="245" x2="255" y2="245" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr3)"/>
+        <rect x="260" y="210" width="220" height="70" rx="6" fill="var(--accent)"/>
+        <text x="370" y="235" text-anchor="middle" font-weight="600" fill="var(--accent-ink)">requirement graph</text>
+        <text x="370" y="253" text-anchor="middle" fill="var(--accent-ink)" font-size="11">any non-PASS prerequisite reachable</text>
+        <text x="370" y="267" text-anchor="middle" fill="var(--accent-ink)" font-size="11">→ verdict BLOCKED, roots stay visible</text>
+
+        <line x1="480" y1="245" x2="515" y2="245" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr3)"/>
+        <rect x="520" y="210" width="190" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <text x="615" y="235" text-anchor="middle" font-weight="600">allow</text>
+        <text x="615" y="253" text-anchor="middle" fill="var(--ink-2)" font-size="11">true only if every verdict is PASS</text>
+        <text x="615" y="267" text-anchor="middle" fill="var(--ink-2)" font-size="11">and the set equals the derived set</text>
+
+        <line x1="710" y1="245" x2="745" y2="245" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr3)"/>
+        <rect x="750" y="210" width="170" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <text x="835" y="235" text-anchor="middle" font-weight="600">decision.json</text>
+        <text x="835" y="253" text-anchor="middle" fill="var(--ink-2)" font-size="11">per obligation: status, verdict,</text>
+        <text x="835" y="267" text-anchor="middle" fill="var(--ink-2)" font-size="11">blocked_by, reasons, timings</text>
+
+        <text x="20" y="325" font-size="11" fill="var(--ink-2)">Python re-checks two invariants after Rego returns: the judged set must equal the derived set, and allow must equal "all verdicts PASS". A mismatch is an engine error, never an acceptance.</text>
+        <text x="20" y="348" font-size="11" fill="var(--ink-2)">verify runs exactly the same full pipeline and changes nothing; only submit acts on allow (commit, baseline, attempt).</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>The gate in execution order. The two red-bordered steps run against the guard-off mutant: the profile flips the kernel's single ownership guard, and the engine demands that the isolation tests and the HTTP isolation probes both go red. Isolation written outside the sanctioned guard cannot be switched off, so it fails these steps.</figcaption>
+  </figure>
+  <h3>What a probe is</h3>
+  <p>A probe (<code>probes.py</code>) builds the situation a law quantifies over from the map alone, performs the calls, and records expected and actual values. For <code>OWNER-ISOLATION</code> on <code>tasks.get</code> it creates a project and a task as user A, reads the task as user B, and expects <code>404 not_found</code> with the body of a missing resource. For <code>FROZEN</code> it archives the project, sees the write refused with <code>409 frozen</code>, verifies nothing changed, restores, and sees the same call succeed. For <code>TRANSITION-GUARD</code> it drives the entity into every illegal source state and expects <code>409 invalid_transition</code> with the state unchanged. For <code>PERSISTENCE</code> it restarts the server and reads back. The probe knows how to reach any lifecycle state by routing through the declared transitions.</p>
+</section>
+
+<section id="built">
+  <span class="num">08</span>
+  <h2>How it is built</h2>
+  <p>Four places hold everything. The <b>authority</b> is what the human approved and sealed. The <b>engine</b> is Python that measures and orchestrates. The <b>candidate</b> is the agent's repository. The <b>state directory</b> records every run so that the board, the baselines and the audit trail live outside the agent's reach.</p>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 1120 520" role="img" aria-label="Four components: the sealed authority (map, laws, profile with scaffold, four Rego policies, engine digests) is pinned into the state directory; the engine rewrites the kernel into the candidate on each claim and snapshots the candidate for each judgement; hooks from the Copilot session call the engine; the engine writes runs, baselines, sessions and events into the state directory.">
+      <defs><marker id="arr4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+      <g font-size="12">
+        <rect x="20" y="20" width="300" height="220" rx="8" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <text x="36" y="46" font-weight="700" font-size="14">Authority (sealed, pinned)</text>
+        <text x="36" y="64" fill="var(--ink-2)" font-size="11">build/…/authority/ · one SHA-256 pin</text>
+        <text x="36" y="92" font-family="var(--mono)" font-size="11">map.json          the product (17 features)</text>
+        <text x="36" y="112" font-family="var(--mono)" font-size="11">logic/laws/       platform.json, 19 laws</text>
+        <text x="36" y="132" font-family="var(--mono)" font-size="11">logic/rego/       derive · decide · work · actions</text>
+        <text x="36" y="152" font-family="var(--mono)" font-size="11">logic/schemas/    map + laws JSON schemas</text>
+        <text x="36" y="172" font-family="var(--mono)" font-size="11">profiles/         python-stdlib: scaffold kernel,</text>
+        <text x="36" y="188" font-family="var(--mono)" font-size="11">                  layout, layers, commands, mutants</text>
+        <text x="36" y="212" font-family="var(--mono)" font-size="11">manifest.json     digests incl. engine Python</text>
+        <text x="36" y="230" fill="var(--ink-2)" font-size="11">any edit breaks the pin → hooks deny everything</text>
+
+        <rect x="400" y="20" width="320" height="220" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6"/>
+        <text x="416" y="46" font-weight="700" font-size="14">Engine (src/lih/logic/, 14 modules)</text>
+        <text x="416" y="64" fill="var(--ink-2)" font-size="11">Python measures and orchestrates; it never judges</text>
+        <text x="416" y="92" font-family="var(--mono)" font-size="11">model      load, lint, elements, signatures</text>
+        <text x="416" y="110" font-family="var(--mono)" font-size="11">authority  seal and verify the pin</text>
+        <text x="416" y="128" font-family="var(--mono)" font-size="11">opa        pinned OPA binary, pure builtins</text>
+        <text x="416" y="146" font-family="var(--mono)" font-size="11">measure    AST layers, pytest, mutant, routes</text>
+        <text x="416" y="164" font-family="var(--mono)" font-size="11">probes     HTTP probes derived from the map</text>
+        <text x="416" y="182" font-family="var(--mono)" font-size="11">gate       snapshot → derive → measure → decide</text>
+        <text x="416" y="200" font-family="var(--mono)" font-size="11">workspace  claim / judge / submit / accept / escalate</text>
+        <text x="416" y="218" font-family="var(--mono)" font-size="11">hooks shell agent drive board commands</text>
+
+        <rect x="800" y="20" width="300" height="220" rx="8" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <text x="816" y="46" font-weight="700" font-size="14">State directory</text>
+        <text x="816" y="64" fill="var(--ink-2)" font-size="11">build/pilot/taskboard/ · outside the candidate</text>
+        <text x="816" y="92" font-family="var(--mono)" font-size="11">workspace.json  candidate, map, pin, budget</text>
+        <text x="816" y="110" font-family="var(--mono)" font-size="11">state.json      feature statuses, attempts</text>
+        <text x="816" y="128" font-family="var(--mono)" font-size="11">baselines/NNN/  signatures + files per accept</text>
+        <text x="816" y="146" font-family="var(--mono)" font-size="11">runs/…/         snapshot, work, facts, decision</text>
+        <text x="816" y="164" font-family="var(--mono)" font-size="11">sessions/…/     prompt, output, logs, usage</text>
+        <text x="816" y="182" font-family="var(--mono)" font-size="11">events.jsonl    claim, verify, submit, accept</text>
+        <text x="816" y="200" font-family="var(--mono)" font-size="11">actions.jsonl   every hook decision</text>
+        <text x="816" y="218" font-family="var(--mono)" font-size="11">board.html      history, not evidence</text>
+
+        <rect x="400" y="320" width="320" height="180" rx="8" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <text x="416" y="346" font-weight="700" font-size="14">Candidate (pilot/taskboard/, own git repo)</text>
+        <text x="416" y="364" fill="var(--ink-2)" font-size="11">one commit per accepted feature</text>
+        <text x="416" y="390" font-family="var(--mono)" font-size="11">app/core/**          kernel: engine-owned, byte-exact</text>
+        <text x="416" y="408" font-family="var(--mono)" font-size="11">app/generated/model.py  rewritten on each claim</text>
+        <text x="416" y="426" font-family="var(--mono)" font-size="11">app/features/&lt;slug&gt;/ routes service store schema</text>
+        <text x="416" y="444" font-family="var(--mono)" font-size="11">tests/test_&lt;slug&gt;.py agent-written, named per law</text>
+        <text x="416" y="462" font-family="var(--mono)" font-size="11">AGENTS.md · ./lih     the agent's whole contract</text>
+        <text x="416" y="486" fill="var(--pass)" font-size="11">agent may write here only inside the derived scope</text>
+
+        <rect x="20" y="320" width="300" height="180" rx="8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="6 3"/>
+        <text x="36" y="346" font-weight="700" font-size="14">Copilot CLI session</text>
+        <text x="36" y="364" fill="var(--ink-2)" font-size="11">copilot -p, allow-all-tools, no human</text>
+        <text x="36" y="392" font-size="11">sessionStart → status + package</text>
+        <text x="36" y="412" font-size="11">preToolUse → actions.rego (allow / deny)</text>
+        <text x="36" y="432" font-size="11">agentStop → work.rego (may the turn end?)</text>
+        <text x="36" y="460" fill="var(--ink-2)" font-size="11">hook errors fail closed; hook timeouts</text>
+        <text x="36" y="476" fill="var(--ink-2)" font-size="11">fail open (Copilot CLI property)</text>
+
+        <line x1="320" y1="130" x2="395" y2="130" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr4)"/>
+        <text x="357" y="120" text-anchor="middle" font-size="11" fill="var(--ink-2)">loads</text>
+        <line x1="720" y1="130" x2="795" y2="130" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr4)"/>
+        <text x="757" y="120" text-anchor="middle" font-size="11" fill="var(--ink-2)">writes runs</text>
+        <path d="M170,240 L170,280 L950,280 L950,240" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr4)"/>
+        <text x="560" y="274" text-anchor="middle" font-size="11" fill="var(--ink-2)">workspace init seals a copy here and records the pin</text>
+
+        <line x1="530" y1="240" x2="530" y2="315" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr4)"/>
+        <text x="455" y="282" text-anchor="middle" font-size="11" fill="var(--ink-2)">rewrites kernel</text>
+        <text x="455" y="296" text-anchor="middle" font-size="11" fill="var(--ink-2)">on each claim</text>
+        <line x1="600" y1="315" x2="600" y2="240" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr4)"/>
+        <text x="665" y="282" text-anchor="middle" font-size="11" fill="var(--ink-2)">snapshot for</text>
+        <text x="665" y="296" text-anchor="middle" font-size="11" fill="var(--ink-2)">each judgement</text>
+
+        <line x1="320" y1="410" x2="395" y2="410" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr4)"/>
+        <text x="357" y="400" text-anchor="middle" font-size="11" fill="var(--ink-2)">edits</text>
+        <path d="M250,320 L250,300 L380,300 L380,250 L395,250" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arr4)"/>
+        <text x="300" y="294" text-anchor="middle" font-size="11" fill="var(--ink-2)">hook calls</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>Where things live and which arrows cross the boundaries. The agent only ever touches the candidate; everything that decides, remembers or proves lives outside it.</figcaption>
+  </figure>
+
+  <h3>The four Rego policies</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Policy</th><th>Question it answers</th><th>Input</th><th>Output</th></tr></thead>
+    <tbody>
+      <tr><td class="id">derive.rego</td><td>Which obligations exist for the active feature set, what do they require, which tests are mandatory, which files may be written?</td><td>elements, laws, profile, baseline signatures</td><td>obligations with <code>requires</code>, required_tests, scope_globs</td></tr>
+      <tr><td class="id">decide.rego</td><td>Does each obligation hold, and is its verdict PASS, FAIL, ERROR, UNKNOWN or BLOCKED?</td><td>derive input + facts</td><td>results, counts, allow</td></tr>
+      <tr><td class="id">work.rego</td><td>Which feature is next, is the map done or stuck, may the agent stop?</td><td>feature statuses, DAG, continuous flag</td><td>next, state, blocked, stop</td></tr>
+      <tr><td class="id">actions.rego</td><td>May this tool call happen?</td><td>tool, parsed paths, shell segments, scope, protected globs, active feature</td><td>allow, reasons</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">OPA runs pinned (checksum in <code>tools.json</code>) with pure builtins only, so a policy cannot read the clock, the network or the file system. <code>work_test.rego</code> and <code>opa fmt/check</code> are part of <code>scripts/verify.sh</code>.</p>
+
+  <h3>The Python engine modules</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Module</th><th class="n">Lines</th><th>Role</th></tr></thead>
+    <tbody>
+      <tr><td class="id">model.py</td><td class="n">580</td><td>Layer A. Loads and normalises the map, lints it (forward dependencies, missing create/read/list, transitions without an endpoint, frozen states without exit), builds typed elements with signature digests and derived attributes (<code>isolated</code>, <code>list_top</code>, <code>guarded</code>, <code>validates</code>, <code>frozen_guarded</code>, <code>creators</code>).</td></tr>
+      <tr><td class="id">probes.py</td><td class="n">705</td><td>HTTP probes, one per behavioural law, plus a server runner, an API client that resolves endpoint ids to method and path, lifecycle routing, scenario execution with <code>$name.field</code> substitution.</td></tr>
+      <tr><td class="id">measure.py</td><td class="n">263</td><td>Non-HTTP measures: snapshot, kernel byte check, scope diff against baseline, AST layer analysis (imports per layer, forbidden modules and calls, SQL outside store/schema), pytest with JUnit, the guard-off mutant.</td></tr>
+      <tr><td class="id">gate.py</td><td class="n">307</td><td>The pipeline in the figure above, with timings and the two post-Rego invariants.</td></tr>
+      <tr><td class="id">workspace.py</td><td class="n">492</td><td>State machine: init (seal, scaffold, git baseline 0), claim, kernel rewrite, judge, submit, accept (commit + baseline), escalate (archive + reset), work package rendering.</td></tr>
+      <tr><td class="id">hooks.py</td><td class="n">178</td><td>Copilot CLI hook handlers. Translate a tool-call payload into facts (paths, shell segments) and return the Rego decision. Errors fail closed.</td></tr>
+      <tr><td class="id">shell.py</td><td class="n">166</td><td>Quote-aware shell parser: splits pipelines and lists into segments, tracks <code>cd</code>, flags substitutions, heredocs, subshells and background jobs, resolves every path a write command or redirect would touch.</td></tr>
+      <tr><td class="id">drive.py</td><td class="n">156</td><td>The unattended loop: claim, one <code>copilot -p</code> session with hooks, engine submit if needed, budgets, <code>drive.log</code>.</td></tr>
+      <tr><td class="id">authority.py</td><td class="n">88</td><td>Seals map, laws, profile, rego, schemas and the engine's own Python into a pinned bundle; verifies the pin on every use.</td></tr>
+      <tr><td class="id">opa.py</td><td class="n">89</td><td>Pinned OPA binary and capability file restricted to pure builtins.</td></tr>
+      <tr><td class="id">agent.py · commands.py · board.py</td><td class="n">537</td><td>Agent-facing output (roots first), CLI registration, and the offline HTML board.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>The profile: binding laws to a language</h3>
+  <p>Only <code>python-stdlib</code> exists. It supplies the engine-owned kernel (HTTP routing, the single ownership guard in <code>app/core/access.py</code>, validation, lifecycle helpers, SQLite persistence, the test client), the feature layout (<code>routes · service · store · schema</code> per feature, one test file per feature), the layer import rules (routes may import only service; service may import store and dependency services; store may import db and access; tests may import only the test client), a list of forbidden modules and calls, the commands for serve/routes/test, and the <code>guard-off</code> mutant (<code>GUARD = True</code> → <code>GUARD = False</code>). A second stack needs a scaffold with an equivalent single guard and test client, commands that print the same facts, and a static layer measure for that language. Laws, derivation, probes and judgement are language-independent.</p>
+</section>
+
+<section id="laws">
+  <span class="num">09</span>
+  <h2>The 19 laws</h2>
+  <p>A law is a universally quantified rule over map elements: a selector (<code>applies_to</code>), a measurement name, a predicate name, prerequisites (<code>requires</code>), and whether a named agent-written test is mandatory. The last column is how many obligations each law produced in the final pilot run; the total is 186.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Law</th><th>Holds when</th><th>Applies to</th><th>Measure</th><th>Test</th><th class="n">Obligations</th></tr></thead>
+    <tbody>
+      <tr><td class="id">SUBJECT</td><td>The kernel is byte-exact; the candidate is the approved subject</td><td><span class="pill kind">project</span></td><td class="mono">subject</td><td></td><td class="n">1</td></tr>
+      <tr><td class="id">SCOPE</td><td>Only files inside the claimed feature's scope changed</td><td><span class="pill kind">project</span></td><td class="mono">scope</td><td></td><td class="n">1</td></tr>
+      <tr><td class="id">LAYERS</td><td>Imports point one way; no SQL outside store/schema; no forbidden modules or calls</td><td><span class="pill kind">project</span></td><td class="mono">layers</td><td></td><td class="n">1</td></tr>
+      <tr><td class="id">BOOTS</td><td>The service starts and answers health</td><td><span class="pill kind">project</span></td><td class="mono">boots</td><td></td><td class="n">1</td></tr>
+      <tr><td class="id">SURFACE</td><td>Served routes equal the declared routes exactly</td><td><span class="pill kind">project</span></td><td class="mono">surface</td><td></td><td class="n">1</td></tr>
+      <tr><td class="id">TESTS-INVENTORY</td><td>Every required <code>test_&lt;law&gt;__&lt;element&gt;</code> exists</td><td><span class="pill kind">project</span></td><td class="mono">tests</td><td></td><td class="n">1</td></tr>
+      <tr><td class="id">TESTS-NO-SKIP</td><td>No test is skipped</td><td><span class="pill kind">project</span></td><td class="mono">tests</td><td></td><td class="n">1</td></tr>
+      <tr><td class="id">TESTS-PASS</td><td>The whole suite is green</td><td><span class="pill kind">project</span></td><td class="mono">tests</td><td></td><td class="n">1</td></tr>
+      <tr><td class="id">TESTS-RED</td><td>Under the guard-off mutant every required isolation test fails</td><td><span class="pill kind">project</span></td><td class="mono">tests_mutant</td><td></td><td class="n">1</td></tr>
+      <tr><td class="id">PERSISTENCE</td><td>A created item reads back after a server restart</td><td><span class="pill kind">entity</span></td><td class="mono">http.persistence</td><td></td><td class="n">5</td></tr>
+      <tr><td class="id">AUTH-REQUIRED</td><td>A call without the identity header is refused</td><td><span class="pill kind">endpoint</span></td><td class="mono">http.auth</td><td></td><td class="n">36</td></tr>
+      <tr><td class="id">SERVES</td><td>The endpoint does what its op means (status, body, effect)</td><td><span class="pill kind">endpoint</span> standard ops</td><td class="mono">http.serves</td><td>yes</td><td class="n">29</td></tr>
+      <tr><td class="id">OWNER-ISOLATION</td><td>A foreign resource is indistinguishable from a missing one (404)</td><td><span class="pill kind">endpoint</span> isolated</td><td class="mono">http.isolation</td><td>yes</td><td class="n">30</td></tr>
+      <tr><td class="id">LIST-ISOLATION</td><td>A top-level list returns exactly the caller's own items</td><td><span class="pill kind">endpoint</span> list_top</td><td class="mono">http.list_isolation</td><td>yes</td><td class="n">2</td></tr>
+      <tr><td class="id">VALIDATION</td><td>Each invalid field value is refused without effect</td><td><span class="pill kind">endpoint</span> validates</td><td class="mono">http.validation</td><td></td><td class="n">9</td></tr>
+      <tr><td class="id">TRANSITION-GUARD</td><td>Every illegal source state answers 409 and leaves state unchanged</td><td><span class="pill kind">endpoint</span> transition</td><td class="mono">http.transition_guard</td><td>yes</td><td class="n">5</td></tr>
+      <tr><td class="id">FROZEN</td><td>Writes under a frozen container answer 409; they succeed again after restore</td><td><span class="pill kind">endpoint</span> frozen_guarded</td><td class="mono">http.frozen</td><td>yes</td><td class="n">14</td></tr>
+      <tr><td class="id">GUARD-RED</td><td>With the guard off, isolation visibly breaks over HTTP</td><td><span class="pill kind">endpoint</span> guarded · <span class="pill kind">scenario</span> isolation</td><td class="mono">http.guard_red</td><td></td><td class="n">34</td></tr>
+      <tr><td class="id">SCENARIO</td><td>The map-declared multi-step scenario holds step by step</td><td><span class="pill kind">scenario</span></td><td class="mono">http.scenario</td><td>yes</td><td class="n">13</td></tr>
+    </tbody>
+  </table></div>
+  <p>Every behavioural law requires <code>BOOTS</code>, <code>SURFACE</code> and <code>TESTS-PASS</code> on the project and <code>SERVES</code> on the endpoint that creates the element's entity. <code>GUARD-RED</code> requires the isolation law it mirrors, and <code>TESTS-RED</code> requires <code>TESTS-PASS</code>. Adding a law that reuses an existing measure and predicate is pure JSON; a new kind of evidence needs one Python measure function and, if necessary, one Rego predicate. <code>model.lint</code> refuses a law whose measure or predicate is unbound.</p>
+</section>
+
+<section id="map">
+  <span class="num">10</span>
+  <h2>The product map: 17 features as a DAG</h2>
+  <p>The map is the only thing a product owner writes. Feature order is the build order; <code>depends_on</code> and <code>extends</code> may only name earlier features. <code>extends</code> additionally pulls the earlier feature's files into the write scope, because the new feature changes it (a field on an existing entity, a filter on an existing list, frozen rules on everything under a project).</p>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 1080 400" role="img" aria-label="Dependency graph of the 17 taskboard features from projects-core and labels on the left to export on the right; solid edges are depends_on, dashed edges are extends.">
+      <defs><marker id="arr5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.2" opacity=".55" marker-end="url(#arr5)">
+        <path d="M130,130 C170,130 170,70 190,70"/>
+        <path d="M130,130 C170,130 170,120 190,120"/>
+        <path d="M130,130 C170,130 170,210 190,210"/>
+        <path d="M130,320 C200,320 300,360 380,360"/>
+        <path d="M320,210 C350,210 350,50 380,50"/>
+        <path d="M320,210 C350,210 350,100 380,100"/>
+        <path d="M320,210 C350,210 350,205 380,205"/>
+        <path d="M320,210 C350,210 350,255 380,255"/>
+        <path d="M320,210 C350,210 350,305 380,305"/>
+        <path d="M320,210 C350,210 350,360 380,360"/>
+        <path d="M510,150 C560,150 560,110 600,110"/>
+        <path d="M510,150 C560,150 560,170 600,170"/>
+        <path d="M510,150 C560,150 560,250 600,250"/>
+        <path d="M510,255 C560,255 560,250 600,250"/>
+        <path d="M510,50 C560,50 560,170 600,170"/>
+        <path d="M510,50 C620,50 700,200 800,200"/>
+        <path d="M510,100 C620,100 700,200 800,200"/>
+        <path d="M510,150 C620,150 700,200 800,200"/>
+        <path d="M510,205 C620,205 700,200 800,200"/>
+        <path d="M510,255 C620,255 700,200 800,200"/>
+        <path d="M510,360 C620,360 700,200 800,200"/>
+        <path d="M320,70 C540,20 700,20 830,178"/>
+        <path d="M930,200 L960,200"/>
+        <path d="M730,170 C800,170 880,195 960,195"/>
+      </g>
+      <g fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arr5)">
+        <path d="M320,210 C350,210 350,150 380,150"/>
+        <path d="M320,210 C440,230 520,110 600,110"/>
+        <path d="M320,210 C440,235 520,170 600,170"/>
+        <path d="M130,130 C300,130 600,140 800,195"/>
+      </g>
+      <g font-size="12" font-family="var(--mono)" font-weight="600">
+        <rect x="10" y="116" width="120" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="70" y="134" text-anchor="middle">projects-core</text>
+        <rect x="10" y="306" width="120" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="70" y="324" text-anchor="middle">labels</text>
+
+        <rect x="190" y="56" width="130" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="255" y="74" text-anchor="middle">projects-edit</text>
+        <rect x="190" y="106" width="130" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="255" y="124" text-anchor="middle">projects-delete</text>
+        <rect x="190" y="196" width="130" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="255" y="214" text-anchor="middle">tasks-core</text>
+
+        <rect x="380" y="36" width="130" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="445" y="54" text-anchor="middle">tasks-edit</text>
+        <rect x="380" y="86" width="130" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="445" y="104" text-anchor="middle">tasks-delete</text>
+        <rect x="380" y="136" width="130" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="445" y="154" text-anchor="middle">task-workflow</text>
+        <rect x="380" y="191" width="130" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="445" y="209" text-anchor="middle">comments</text>
+        <rect x="380" y="241" width="130" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="445" y="259" text-anchor="middle">checklists</text>
+        <rect x="380" y="291" width="130" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="445" y="309" text-anchor="middle">search</text>
+        <rect x="380" y="346" width="130" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="445" y="364" text-anchor="middle">task-labels</text>
+
+        <rect x="600" y="96" width="130" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="665" y="114" text-anchor="middle">task-filter</text>
+        <rect x="600" y="156" width="130" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="665" y="174" text-anchor="middle">due-dates</text>
+        <rect x="600" y="236" width="130" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="665" y="254" text-anchor="middle">project-stats</text>
+
+        <rect x="800" y="186" width="130" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="865" y="204" text-anchor="middle">archive</text>
+        <rect x="960" y="186" width="110" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="1015" y="204" text-anchor="middle">export</text>
+      </g>
+      <g font-size="11" fill="var(--ink-2)">
+        <line x1="20" y1="390" x2="60" y2="390" stroke="currentColor" stroke-width="1.2" opacity=".55"/><text x="68" y="394">depends_on (must be accepted first)</text>
+        <line x1="300" y1="390" x2="340" y2="390" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="5 3"/><text x="348" y="394">extends (accepted first, and its files enter the write scope)</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>The taskboard map. The engine picks the first pending feature whose prerequisites are accepted, in map order, one at a time. <code>archive</code> depends on seven features and extends <code>projects-core</code>, so its scope covers 13 features and its FROZEN obligations reach every write endpoint under a project.</figcaption>
+  </figure>
+  <p>Each feature is a few endpoints and, optionally, new entities, fields, lifecycles and scenarios. Standard ops (<code>create read list update delete transition</code>) get their probes for free; <code>action</code> and <code>query</code> endpoints (<code>projects.stats</code>, <code>search.query</code>, <code>projects.export</code>) have no generic semantics and are pinned down with notes and scenarios. <code>./lih map check</code> refuses an inconsistent map before it can be sealed, and <code>./lih map obligations --feature archive</code> shows what a feature will be held to before anyone builds it.</p>
+</section>
+
+<section id="derive">
+  <span class="num">11</span>
+  <h2>How laws become obligations, and why BLOCKED exists</h2>
+  <p>Take one endpoint, <code>tasks.get</code>. It is an isolated read, so three laws match it directly (<code>AUTH-REQUIRED</code>, <code>SERVES</code>, <code>OWNER-ISOLATION</code>) and one law matches because it is guarded (<code>GUARD-RED</code>). Their <code>requires</code> clauses chain back to the project-level laws. The figure follows one chain.</p>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 1080 300" role="img" aria-label="Requirement chain: SUBJECT at the root; BOOTS, SURFACE, TESTS-INVENTORY and TESTS-NO-SKIP require it; TESTS-PASS requires the two test laws; SERVES on tasks.create requires BOOTS, SURFACE and TESTS-PASS; OWNER-ISOLATION on tasks.get requires those plus SERVES on tasks.create; GUARD-RED on tasks.get requires OWNER-ISOLATION on tasks.get.">
+      <defs><marker id="arr6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.2" opacity=".6" marker-end="url(#arr6)">
+        <path d="M150,150 C180,150 180,60 210,60"/>
+        <path d="M150,150 C180,150 180,120 210,120"/>
+        <path d="M150,150 C180,150 180,180 210,180"/>
+        <path d="M150,150 C180,150 180,240 210,240"/>
+        <path d="M390,180 C420,180 420,210 450,210"/>
+        <path d="M390,240 C420,240 420,210 450,210"/>
+        <path d="M390,60 C460,60 520,90 630,110"/>
+        <path d="M390,120 C460,120 520,110 630,112"/>
+        <path d="M630,210 L660,210"/>
+        <path d="M390,60 C520,40 700,60 810,150"/>
+        <path d="M390,120 C520,120 700,150 810,152"/>
+        <path d="M630,210 C700,210 760,165 810,155"/>
+        <path d="M840,110 L840,140"/>
+        <path d="M990,155 L1020,155"/>
+      </g>
+      <g font-size="11" font-family="var(--mono)">
+        <rect x="20" y="136" width="130" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="85" y="154" text-anchor="middle">SUBJECT@taskboard</text>
+        <rect x="210" y="46" width="180" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="300" y="64" text-anchor="middle">BOOTS@taskboard</text>
+        <rect x="210" y="106" width="180" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="300" y="124" text-anchor="middle">SURFACE@taskboard</text>
+        <rect x="210" y="166" width="180" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="300" y="184" text-anchor="middle">TESTS-INVENTORY@taskboard</text>
+        <rect x="210" y="226" width="180" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="300" y="244" text-anchor="middle">TESTS-NO-SKIP@taskboard</text>
+        <rect x="450" y="196" width="180" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="540" y="214" text-anchor="middle">TESTS-PASS@taskboard</text>
+        <rect x="660" y="96" width="180" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="750" y="114" text-anchor="middle">SERVES@tasks.create</text>
+        <rect x="660" y="196" width="180" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="750" y="214" text-anchor="middle">… (BOOTS, SURFACE, TESTS-PASS)</text>
+        <rect x="810" y="141" width="180" height="28" rx="5" fill="var(--accent)" stroke="none"/><text x="900" y="159" text-anchor="middle" fill="var(--accent-ink)" font-weight="600">OWNER-ISOLATION@tasks.get</text>
+        <rect x="1020" y="141" width="50" height="28" rx="5" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.2"/><text x="1045" y="159" text-anchor="middle">GUARD</text>
+        <text x="1045" y="185" text-anchor="middle" font-size="10" fill="var(--ink-2)">-RED@tasks.get</text>
+      </g>
+      <g font-size="11" fill="var(--ink-2)">
+        <text x="20" y="285">Arrow = "requires". If BOOTS fails, every box to its right that still measured PASS or could not be measured gets the verdict BLOCKED, and the report shows BOOTS as the root.</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>One requirement chain out of 186. Status comes from the predicate over the fact; verdict comes from status plus the reachable prerequisites. <code>allow</code> is true only when every verdict is PASS.</figcaption>
+  </figure>
+  <div class="note"><b>Scope is derived the same way.</b> The engine compares every element's signature against the accepted baseline. The changed elements, their owning features, their <code>extends</code> targets and <code>tests/test_*.py</code> form the write scope; <code>actions.rego</code> enforces it on every write, and <code>SCOPE</code> re-checks the diff at the gate.</div>
+</section>
+
+<section id="pilot">
+  <span class="num">12</span>
+  <h2>Pilot evidence (2026-10-29)</h2>
+  <p>The whole taskboard map was built by Copilot CLI under <code>./lih drive --sessions-per-feature 3</code> with no human input. All numbers below are read from <code>build/pilot/taskboard/</code>: <code>drive.log</code>, <code>sessions/*/usage.json</code>, <code>runs/*/decision.json</code> and <code>actions.jsonl</code>.</p>
+
+  <h3>Session time and credits per feature, in build order</h3>
+  <figure>
+    <div class="bars" role="table" aria-label="Session duration and AI credits per feature">
+      <div class="k">projects-core</div><div class="b"><i style="width:19.4%"></i></div><div class="v">111 s · 54 cr</div>
+      <div class="k">projects-edit</div><div class="b"><i style="width:13.7%"></i></div><div class="v">78 s · 26 cr</div>
+      <div class="k">projects-delete</div><div class="b"><i style="width:13.7%"></i></div><div class="v">78 s · 24 cr</div>
+      <div class="k">tasks-core</div><div class="b"><i style="width:21.2%"></i></div><div class="v">121 s · 36 cr</div>
+      <div class="k">tasks-edit</div><div class="b"><i style="width:20%"></i></div><div class="v">114 s · 29 cr</div>
+      <div class="k">tasks-delete</div><div class="b"><i style="width:20.5%"></i></div><div class="v">117 s · 24 cr</div>
+      <div class="k">task-workflow</div><div class="b"><i style="width:33.6%"></i></div><div class="v">192 s · 50 cr</div>
+      <div class="k">task-filter</div><div class="b"><i style="width:43.8%"></i></div><div class="v">250 s · 47 cr</div>
+      <div class="k">comments</div><div class="b"><i style="width:35.6%"></i></div><div class="v">203 s · 34 cr</div>
+      <div class="k">labels</div><div class="b"><i style="width:40.6%"></i></div><div class="v">232 s · 38 cr</div>
+      <div class="k">task-labels</div><div class="b"><i style="width:45.9%"></i></div><div class="v">262 s · 41 cr</div>
+      <div class="k">due-dates</div><div class="b"><i style="width:57.6%"></i></div><div class="v">329 s · 48 cr</div>
+      <div class="k">checklists</div><div class="b"><i style="width:56.2%"></i></div><div class="v">321 s · 45 cr</div>
+      <div class="k">project-stats</div><div class="b"><i style="width:76.2%"></i></div><div class="v">435 s · 38 cr</div>
+      <div class="k">search</div><div class="b"><i style="width:54.1%"></i></div><div class="v">309 s · 27 cr</div>
+      <div class="k">archive</div><div class="b"><i style="width:100%"></i></div><div class="v">571 s · 100 cr</div>
+      <div class="k">export</div><div class="b"><i style="width:66.9%"></i></div><div class="v">382 s · 30 cr</div>
+    </div>
+    <figcaption>Bar length is session wall time (scale: archive = 571 s). Every feature was accepted in its first session; <code>archive</code> was the longest and most expensive because it touched 13 features' scope and added 14 FROZEN obligations.</figcaption>
+  </figure>
+
+  <h3>Gate time per submit grew with the suite</h3>
+  <figure>
+    <div class="bars" role="table" aria-label="Gate duration and obligations per submit">
+      <div class="k">projects-core</div><div class="b"><i style="width:5.4%"></i></div><div class="v">8.6 s · 21 obl.</div>
+      <div class="k">projects-edit</div><div class="b"><i style="width:8.2%"></i></div><div class="v">13.1 s · 26</div>
+      <div class="k">projects-delete</div><div class="b"><i style="width:10.1%"></i></div><div class="v">16.2 s · 30</div>
+      <div class="k">tasks-core</div><div class="b"><i style="width:16.2%"></i></div><div class="v">26.1 s · 44</div>
+      <div class="k">tasks-edit</div><div class="b"><i style="width:19.1%"></i></div><div class="v">30.7 s · 49</div>
+      <div class="k">tasks-delete</div><div class="b"><i style="width:21.5%"></i></div><div class="v">34.5 s · 53</div>
+      <div class="k">task-workflow</div><div class="b"><i style="width:29.1%"></i></div><div class="v">46.8 s · 68</div>
+      <div class="k">task-filter</div><div class="b"><i style="width:32%"></i></div><div class="v">51.4 s · 71</div>
+      <div class="k">comments</div><div class="b"><i style="width:40%"></i></div><div class="v">64.3 s · 89</div>
+      <div class="k">labels</div><div class="b"><i style="width:48.9%"></i></div><div class="v">78.5 s · 110</div>
+      <div class="k">task-labels</div><div class="b"><i style="width:56.9%"></i></div><div class="v">91.4 s · 121</div>
+      <div class="k">due-dates</div><div class="b"><i style="width:61.2%"></i></div><div class="v">98.2 s · 126</div>
+      <div class="k">checklists</div><div class="b"><i style="width:71.2%"></i></div><div class="v">114.4 s · 149</div>
+      <div class="k">project-stats</div><div class="b"><i style="width:75.5%"></i></div><div class="v">121.2 s · 153</div>
+      <div class="k">search</div><div class="b"><i style="width:78.4%"></i></div><div class="v">126.0 s · 157</div>
+      <div class="k">archive</div><div class="b"><i style="width:95.3%"></i></div><div class="v">153.0 s · 182</div>
+      <div class="k">export</div><div class="b"><i style="width:100%"></i></div><div class="v">160.6 s · 186</div>
+    </div>
+    <figcaption>Gate total per submit (scale: export = 160.6 s). Almost all of it was the two pytest passes (real and mutant), 78 s each at the end. The cause was the scaffold test client: <code>serve_forever()</code> polled every 0.5 s, so every test's shutdown waited. With <code>poll_interval=0.01</code> the same 137 tests take 6 s instead of 77 s; a 17-feature gate then takes about 20 s. The pilot keeps its sealed old kernel; new workspaces get the fix.</figcaption>
+  </figure>
+
+  <h3>What the engine caught and refused</h3>
+  <div class="cards">
+    <div class="card"><h4>2 × LAYERS in mid-session verify</h4><p>During <code>task-filter</code> (run 18:43, 70 PASS, 1 FAIL) and <code>project-stats</code> (run 19:10, 152 PASS, 1 FAIL) a service imported <code>app.generated.model</code>. The agent fixed both before submitting. No submit was ever rejected.</p></div>
+    <div class="card"><h4>19 of 442 tool calls denied</h4><p>16 were shell <code>for … do … done</code> loops, which the allowlist refuses; the denial message now tells the agent the alternative. 3 were <code>mkdir</code> of the feature directory before it was in scope, since fixed by allowing the creation of scope ancestors.</p></div>
+    <div class="card"><h4>186 behavioural obligations held</h4><p>TRANSITION-GUARD drove every illegal source state over HTTP and got <code>409 invalid_transition</code>. FROZEN (14 obligations) archived, saw <code>409 frozen</code>, restored, saw success. PERSISTENCE read back after a restart. Tests that <code>due-dates</code> broke by adding a field were updated by the agent within the <code>extends</code> scope.</p></div>
+  </div>
+
+  <h3>Evidence that the gate discriminates (independent of the pilot)</h3>
+  <p><code>tests/test_logic_gate.py</code> runs the real gate on a hand-written reference implementation of <code>projects-core</code>. The reference must be ACCEPTED (21/21 PASS); then 17 single-defect variants must each be REJECTED with the named obligation failing: no owner guard, hand-rolled guard, unfiltered list, no validation, wrong status code, in-memory store, missing route, undeclared endpoint, SQL in the service, <code>import os</code>, a test importing the guard, a missing, skipped or vacuous isolation test, a kernel edit, a file outside scope. <code>tests/test_logic_engine.py</code> adds 39 tests on lint, derivation, scope, work order and 28 hook action cases. <code>scripts/verify.sh</code> runs all of it and passes.</p>
+</section>
+
+<section id="trust">
+  <span class="num">13</span>
+  <h2>Trust boundary and what is not proven</h2>
+  <div class="note warn">Locally this is a <b>governed build</b>, not tamper-proof enforcement.</div>
+  <ul>
+    <li>The hooks bind Copilot CLI tool calls, but the agent runs as your OS user and its tests are executed by pytest, so agent-written code can still affect the machine. Production needs the judge on a trusted runner outside the agent's permissions, as in v1.</li>
+    <li>A hook that times out lets the action through (a Copilot CLI property). Hook crashes and non-zero exits fail closed.</li>
+    <li>Reads are allowed anywhere. The shell allowlist is best effort: quote-aware, but a parser, not a sandbox.</li>
+    <li>SQL detection in LAYERS is a heuristic over string literals.</li>
+    <li>Any edit to engine Python invalidates the pin of every workspace; <code>lih workspace reseal</code> is the explicit human approval act that re-pins.</li>
+  </ul>
+  <p><b>Not yet proven:</b> 100-feature scale, a second technology stack (only <code>python-stdlib</code> and the <code>platform</code> law library exist), and a map written by someone other than the engine's author.</p>
+</section>
+
+<section id="files">
+  <span class="num">14</span>
+  <h2>Where to read next, in order</h2>
+  <ol class="steps">
+    <li><b>README.md</b>, section "v2: the logic engine". Four commands and the one-paragraph idea.</li>
+    <li><b>docs/engine.md</b>. Layers, laws, lifecycle, state on disk, pilot table, trust boundary. The canonical write-up.</li>
+    <li><b>pilot/taskboard/AGENTS.md</b>. What the agent is told. Reading it as the agent makes the hooks and commands concrete.</li>
+    <li><b>maps/taskboard.json</b>, then <code>./lih map obligations maps/taskboard.json --feature archive</code> to watch laws turn into obligations.</li>
+    <li><b>logic/laws/platform.json</b>. Each law's statement and formal line, next to its selector and prerequisites.</li>
+    <li><b>logic/rego/</b> in the order derive → decide → work → actions. About 870 lines in total; this is the whole decision logic.</li>
+    <li><b>src/lih/logic/gate.py</b> and <b>workspace.py</b> for the pipeline and the state machine; <b>probes.py</b> when you want to know exactly what a law measures.</li>
+    <li><b>build/pilot/taskboard/board.html</b>, then one run directory under <code>runs/</code> to see <code>work.json</code>, <code>facts.json</code> and <code>decision.json</code> side by side.</li>
+    <li><b>docs/authoring.md</b> when you want to write your own map, law or profile.</li>
+    <li><b>MEMORY.md</b> §13 for the gotchas (the pin covers engine Python; boot failure is FAIL not ERROR; Copilot payload shapes).</li>
+  </ol>
+  <pre><code>./lih map check maps/taskboard.json
+./lih workspace init --map maps/taskboard.json --candidate pilot/taskboard --state build/pilot/taskboard
+./lih drive --state build/pilot/taskboard
+./lih board --state build/pilot/taskboard
+bash scripts/verify.sh</code></pre>
+</section>
+</main>
+</div>
+</body>
+</html>

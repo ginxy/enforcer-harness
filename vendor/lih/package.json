@@ -1,0 +1,17 @@
+{
+  "name": "logic-in-harness-tools",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pinned specification tools; the dashboard has no JavaScript dependencies.",
+  "scripts": {
+    "model:typecheck": "quint typecheck models/review.qnt",
+    "model:test": "quint test models/review.qnt --backend=typescript --max-samples=1 --seed=1",
+    "model:verify": "quint verify models/review.qnt --invariant=mergeIsAuthorized --max-steps=10"
+  },
+  "devDependencies": {
+    "@informalsystems/quint": "0.33.1"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

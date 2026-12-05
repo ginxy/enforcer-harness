@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lih.local/logic/laws.schema.json",
+  "title": "LiH law library (quantified laws over map elements)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "version", "title", "laws"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+    "version": {"type": "integer", "minimum": 1},
+    "title": {"type": "string"},
+    "laws": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id", "title", "statement", "formal", "applies_to", "measure", "predicate",
+          "requires", "test", "source"
+        ],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$"},
+          "title": {"type": "string", "minLength": 1},
+          "statement": {"type": "string", "minLength": 1},
+          "formal": {"type": "string", "minLength": 1},
+          "applies_to": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind"],
+              "properties": {
+                "kind": {"enum": ["project", "feature", "entity", "field", "endpoint", "scenario"]},
+                "where": {"type": "object", "additionalProperties": {"type": "array", "minItems": 1}}
+              }
+            }
+          },
+          "measure": {"type": "string", "pattern": "^[a-z][a-z_.]*$"},
+          "predicate": {"type": "string", "pattern": "^[a-z][a-z_]*$"},
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["law", "on"],
+              "properties": {
+                "law": {"type": "string"},
+                "on": {"enum": ["self", "project", "feature", "creator", "calls"]},
+                "optional": {"type": "boolean"}
+              }
+            }
+          },
+          "test": {"type": "boolean"},
+          "tags": {"type": "array", "items": {"type": "string"}},
+          "source": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}
