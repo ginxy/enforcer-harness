@@ -151,3 +151,31 @@ Draft tools only: `draft_law`, `draft_map_feature`, `draft_transition`, `draft_r
 - If `agy` has no pre-tool hook, refusal for that lane is the OS guard (git push, rebase, reset --hard, archive writes) plus the single MCP entry and the sandbox.
 - Nested `agy` inside Hermes stays off.
 - Pin the Hermes version tested in S1. Do not fork Hermes unless a hook gap cannot be patched from a plugin.
+
+## Local operator cockpit
+
+See [README.md](README.md) for the portable Windows ZIP, installation, model selection, the guided repair exercise and custom-authority builds.
+
+Bare `ehar` opens the Enforcer terminal built from Hermes and the browser Project page. Choose the orchestrator, describe a task, review its file scope and check, then enter `/execute`. Both clients show the same worker, messages and verification activity. See [Hermes project sessions](documentation/19-hermes-project-sessions.md).
+
+`ehar chat` opens the dedicated Hermes draft assistant. The first chat launch creates the profile and registers its connector. Use `hermes -p ehar setup` for Hermes model selection or login. Give a second workspace its own profile with `ehar chat --workspace <directory> --profile <name>`. Check registration with `hermes -p ehar mcp test enforcer_harness`.
+
+The default cockpit address is `http://127.0.0.1:8765/`. The first launch runs the intact and false-green LiH experiments if `%LOCALAPPDATA%\EnforcerHarness\cockpit\demo` is missing. Use `--demo <existing-enforcer-demo>` to use evidence produced by the compatible pinned collector. Keep the demo and its authority together.
+
+Choose a run, then open **Logic** to inspect a failed obligation, its observer, predicate and measured artifacts. **Contract map** opens the same evidence through the dependency graph. The feature selector also offers a separately pinned taskboard design preview. Its matrix counts derived obligations. A measured chat verdict belongs to the chat contract. **Enforcer** reads the producing controller and its jobs. A colocated `state/eh.sqlite3` with the same run ID supplies the separate job-life track.
+
+**Configuration** saves immutable proposals and displays the base item beside the proposed item. Preview a saved draft to validate the change and inspect affected obligations, jobs and rights. The preview rejudges recorded chat observations, derives taskboard work with pinned Rego, or exercises job-life transitions in temporary state. A new chat authority version requires a validated prerequisite addition with the rest of the rule preserved. Review holds and successful seals are recorded. The automatic tightening switch is off initially. Sealing advances the editing workspace pin. Historical evidence keeps its original digest.
+
+The CLI reads the same workspace. For example, list the selected run and reopen or preview a saved draft using its exact ID and base from the listing.
+
+```powershell
+ehar inspect --run false-green
+ehar reopen --run false-green --input draft-id.json
+ehar preview --run false-green --input review.json
+```
+
+The reopen request contains `{"id":"<draft-id>"}`. Preview and approval use `{"id":"<draft-id>","base":"<base-pin>"}`. The `save` command accepts `kind`, `key`, `after` and `base`. Inspect returns the current authority path and pin for a subsequent LiH gate. Pass the same workspace and demo options to the CLI when the GUI uses custom paths.
+
+**MCP** records operator probes for the selected run. To capture agent traffic for that same run, start `scripts/eh_mcp.py --stdio --workspace <workspace> --demo <demo> --run <run>` with the project Python. Its advertised tools are `call` and `run_pipeline`. Unbound stdio sessions have no run attribution. **Memory** preserves the last accepted startup injection and records rejected attempts. **Decision** can exercise an empty-score abstention or measure the local model?s probabilities over the selected catalog.
+
+The Hermes dashboard plugin is in `integrations/hermes/eh-cockpit`. It adds an **Enforcer Harness** tab linking to the local launcher on port 8765. To use a disposable test profile, copy this directory under that profile's `plugins` directory and include `eh-cockpit` in its enabled plugins. Start the cockpit separately. Existing LiH historical HTML reports remain viewable offline with their linked evidence tree.

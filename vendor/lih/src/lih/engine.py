@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import platform
 import subprocess
 import sys
@@ -49,9 +50,10 @@ BUILTINS = {
 
 
 def opa_path(project: Project) -> Path:
-    path = ROOT / ".tools/opa"
+    path = ROOT / ".tools" / ("opa.exe" if os.name == "nt" else "opa")
     spec = read_json(project.root / "tools.json")["opa"]
-    machine = {"aarch64": "arm64", "x86_64": "amd64"}.get(platform.machine(), platform.machine())
+    machine = platform.machine().lower()
+    machine = {"aarch64": "arm64", "x86_64": "amd64", "amd64": "amd64"}.get(machine, machine)
     asset = spec["assets"].get(f"{platform.system().lower()}-{machine}")
     if not path.is_file() or asset is None or digest(path) != asset["sha256"]:
         raise ContractError("Missing or untrusted OPA binary. Run bash scripts/setup.sh.")

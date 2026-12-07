@@ -5,7 +5,8 @@
       "darwin-arm64": {"name": "opa_darwin_arm64", "sha256": "4c105208a9282f590385bccbe600875c011f0894ccf9431782dfe855e1f99aa6"},
       "darwin-amd64": {"name": "opa_darwin_amd64", "sha256": "8802bd39bc14b58a705e6b3d4f4dd14f7f24ee657f0362c737338be243190c7e"},
       "linux-amd64": {"name": "opa_linux_amd64_static", "sha256": "2ab571f367f293bb19523b76f92f1945bbf245003392c7f392903f95c2b9b630"},
-      "linux-arm64": {"name": "opa_linux_arm64_static", "sha256": "810aa96e44f1f852d044888cf830324e44eafd0f510345339011347ab4deaab1"}
+      "linux-arm64": {"name": "opa_linux_arm64_static", "sha256": "810aa96e44f1f852d044888cf830324e44eafd0f510345339011347ab4deaab1"},
+      "windows-amd64": {"name": "opa_windows_amd64.exe", "sha256": "efad1c0ee4e3150d213f7babdaff3440b18b93c7368b465fca42cda392947f7c"}
     }
   }
 }

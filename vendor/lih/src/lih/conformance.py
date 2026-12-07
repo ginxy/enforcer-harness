@@ -8,7 +8,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from lih.process import stop
+from lih.process import spawn, stop
 from lih.project import (
     ContractError,
     copy_candidate,
@@ -63,13 +63,7 @@ def exercise(
     stderr = directory / "server.stderr.log"
     argv = [*expand(command, candidate, directory, python), "--db", str(database)]
     with stdout.open("wb") as out, stderr.open("wb") as err:
-        process = subprocess.Popen(
-            argv,
-            cwd=candidate,
-            stdout=out,
-            stderr=err,
-            start_new_session=True,
-        )
+        process = spawn(argv, cwd=candidate, stdout=out, stderr=err)
         try:
             deadline = time.monotonic() + timeout
             port = None

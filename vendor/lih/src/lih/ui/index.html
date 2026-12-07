@@ -19,6 +19,11 @@
       <button data-page="context"><span>05</span> Agent context</button>
       <button data-page="adopt"><span>06</span> Use it yourself</button>
       <button data-page="sources" id="source-nav" hidden><span>07</span> YORA sources</button>
+      <button data-page="laws"><span>08</span> Laws and drafts</button>
+      <button data-page="enforcer"><span>09</span> Enforcer</button>
+      <button data-page="mcp"><span>10</span> MCP</button>
+      <button data-page="memory"><span>11</span> Memory</button>
+      <button data-page="decision"><span>12</span> Decision</button>
     </nav>
     <div class="sidebar-note"><span class="dot"></span> Evidence, not promises.<p>Deterministic acceptance.<br>Implementation freedom.</p></div>
     <p class="sidebar-version">LOCAL FRAMEWORK / v0.1</p>
@@ -67,7 +72,7 @@
       <div class="section-heading"><div><p class="eyebrow">LAYER A / DEPENDENCY GRAPH</p><h2>Every element has a job.</h2></div><span class="subtle">Select a node to inspect its observer and evidence.</span></div>
       <div class="legend"><span><i class="legend-dot pass"></i>PASS</span><span><i class="legend-dot fail"></i>FAIL</span><span><i class="legend-dot unknown"></i>UNKNOWN / ERROR</span><span><i class="legend-dot blocked"></i>Prerequisite blocked</span></div>
       <div class="map-layout"><div class="panel graph-scroll"><svg id="graph" role="group" aria-label="Contract dependency graph"></svg></div><aside class="panel inspector" id="inspector"><p>Select a contract element.</p></aside></div>
-      <div class="panel"><div class="panel-title"><h3>All mandatory obligations</h3><label>Filter <select id="category-filter"><option value="all">All categories</option><option value="engineering">Engineering</option><option value="product">Product</option><option value="workflow">Workflow</option></select></label></div><div id="rule-table" class="table-scroll"></div></div>
+      <div class="panel"><div class="panel-title"><h3>All mandatory obligations</h3><label>Search <input id="rule-search" type="search"></label><label>Filter <select id="category-filter"><option value="all">All categories</option><option value="engineering">Engineering</option><option value="product">Product</option><option value="workflow">Workflow</option></select></label></div><div id="rule-table" class="table-scroll"></div></div>
     </section>
 
     <section id="page-bindings" class="page" hidden>
@@ -108,6 +113,30 @@
         <article class="panel"><span class="stage-number dark">4</span><h3>Enforce the decision</h3><p>The gate recollects evidence and exits nonzero on any failure. A required CI job enforces that exit; branch protection is configured separately.</p><code>scripts/ci-gate.sh</code></article>
       </div>
       <article class="boundary"><strong>What this framework does not pretend</strong><p>It does not prove complete requirements, pixel identity, unrestricted program equivalence, or containment of an agent sharing your operating-system identity. It makes the chosen acceptance surface explicit and testable.</p></article>
+    </section>
+    <section id="page-laws" class="page" hidden>
+      <div class="section-heading"><div><p class="eyebrow">DRAFT BESIDE SEALED</p><h2>Laws and the map.</h2></div></div>
+      <article class="panel"><div class="panel-title"><h3>Sealed</h3><span class="pill" id="sealed-gate"></span></div><div id="laws-sealed"></div></article>
+      <article class="panel"><div class="panel-title"><h3>Drafts</h3></div><div id="laws-drafts"></div></article>
+    </section>
+    <section id="page-enforcer" class="page" hidden>
+      <div class="section-heading"><div><p class="eyebrow">STEP PHASE AND JOB LIFE</p><h2>Enforcer.</h2></div></div>
+      <p id="enforcer-phase"></p>
+      <article class="panel"><div class="panel-title"><h3>Teeth</h3><span class="pill">EMPTY PROGRAM IS A GAP</span></div><div id="teeth-table"></div></article>
+    </section>
+    <section id="page-mcp" class="page" hidden>
+      <div class="section-heading"><div><p class="eyebrow">ONE ENTRY</p><h2>MCP routes.</h2></div></div>
+      <article class="panel"><div class="panel-title"><h3>Advertised tools</h3></div><p id="mcp-tools"></p><div id="mcp-routes"></div></article>
+    </section>
+    <section id="page-memory" class="page" hidden>
+      <div class="section-heading"><div><p class="eyebrow">FIVE LINES AND A HANDOFF</p><h2>Memory.</h2></div></div>
+      <article class="panel"><div class="panel-title"><h3>Startup inject</h3></div><div id="inject-lines"></div></article>
+      <article class="panel"><div class="panel-title"><h3>Handoff</h3></div><p id="handoff-status"></p></article>
+    </section>
+    <section id="page-decision" class="page" hidden>
+      <div class="section-heading"><div><p class="eyebrow">CATALOGS, PRIOR, MARGIN</p><h2>Decision.</h2></div></div>
+      <article class="panel"><div class="panel-title"><h3>Catalogs</h3></div><div id="decision-catalogs"></div></article>
+      <article class="panel"><div class="panel-title"><h3>Seal</h3></div><p id="seal-refusal"></p></article>
     </section>
     <footer><span>LiH / deterministic acceptance, not deterministic generation</span><span id="report-date"></span></footer>
   </main>

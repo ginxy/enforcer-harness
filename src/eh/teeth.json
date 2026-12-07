@@ -1,0 +1,47 @@
+[
+  {
+    "id": "claim-has-file",
+    "rule": "A done or fertig claim enters READING only when path is a file that exists.",
+    "program": "eh.teeth.claim_needs_file"
+  },
+  {
+    "id": "red-main-stops",
+    "rule": "A red main line never reaches MERGED or CLOSED.",
+    "program": "eh.teeth.red_main_stops"
+  },
+  {
+    "id": "agent-cannot-pass",
+    "rule": "An agent event cannot emit verification.passed.",
+    "program": "eh.teeth.agent_cannot_pass"
+  },
+  {
+    "id": "unsealed-does-not-run",
+    "rule": "An unknown intent is a miss. An unsealed route, pipeline or drafted chain does not run.",
+    "program": "eh.teeth.unsealed_does_not_run"
+  },
+  {
+    "id": "memory-holds",
+    "rule": "A startup inject over five physical lines fails. An incomplete handoff keeps the previous phase.",
+    "program": "eh.teeth.memory_holds"
+  },
+  {
+    "id": "consultant-holds",
+    "rule": "The consultant never accepts, never allows UNKNOWN, and never seals a weakening draft.",
+    "program": "eh.teeth.consultant_holds"
+  },
+  {
+    "id": "os-guard",
+    "rule": "A lane without a pre-tool hook cannot run git push, rebase, reset --hard or archive writes.",
+    "program": ""
+  },
+  {
+    "id": "one-orchestrator",
+    "rule": "One orchestrator per effort. A second one needs a sealed law that names it.",
+    "program": ""
+  },
+  {
+    "id": "secrets-stay-out",
+    "rule": "No secret reaches the repo, the saved GUI state or a log.",
+    "program": ""
+  }
+]

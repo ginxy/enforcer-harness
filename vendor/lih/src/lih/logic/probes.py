@@ -18,7 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from lih.logic.model import ancestors, frozen_anchor
-from lih.process import stop
+from lih.process import spawn, stop
 
 MISSING_ID = "0" * 32
 VARIABLE = re.compile(r"^\$([a-z][a-z0-9_]*)((?:\.[A-Za-z0-9_]+)*)$")
@@ -41,12 +41,11 @@ class Server:
             if key.lower() not in {"http_proxy", "https_proxy", "all_proxy", "pythonpath"}
         }
         env["PYTHONDONTWRITEBYTECODE"] = "1"
-        self.process = subprocess.Popen(
+        self.process = spawn(
             self.command,
             cwd=self.cwd,
             stdout=subprocess.PIPE,
             stderr=self.log.open("ab"),
-            start_new_session=True,
             env=env,
         )
         selector = selectors.DefaultSelector()

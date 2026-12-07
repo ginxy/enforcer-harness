@@ -1,0 +1,7 @@
+{
+  "chat.read": {"sealed": true, "child": "fixture_child", "result": {"messages": ["hello"]}},
+  "draft.route": {"sealed": false, "child": "fixture_child", "result": {"messages": []}},
+  "contract.context": {"sealed": true, "reader": "contract"},
+  "candidate.sources": {"sealed": true, "reader": "lean-ctx"},
+  "project.plan": {"sealed": true, "reader": "project-plan"}
+}

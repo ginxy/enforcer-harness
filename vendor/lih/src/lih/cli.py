@@ -192,6 +192,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0 if result["allow"] else 1
         if args.command == "report":
             result = read_json(args.run / "decision.json")
+            result["run"] = str(args.run.resolve())
             evidence = read_json(args.run / "input.json")
             project = Project(
                 args.run,

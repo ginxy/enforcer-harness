@@ -1,0 +1,106 @@
+# Trust boundaries and limits
+
+The harness is strict about a few boundaries and explicit about the ones it does not close. This file lists both, so a green receipt is not read as a production merge approval.
+
+## Boundaries the code enforces
+
+**The agent channel cannot pass.** LiH schema allows only `implementation.finished`. Ingest rejects any other type. The harness step channel raises on `verification.passed`. The consultant raises if its JSON contains `PASS`.
+
+**Allow is the conjunction of measured obligations.** OPA must return every contract id, a legal status, and an `allow` bit that matches "all PASS and none blocked". The build does not have a flag to skip an obligation.
+
+**A receipt checks the decision again.** The file hash and `allow is true` are re-read before rename. A conflicting receipt is an error. An orphaned file is not treated as DONE by `controller_record`.
+
+**The candidate digest is sticky.** `check_context` runs at the start of every LiH tick and after the gate. A changed declared file refuses the run. The fix is a new bound run, which is what `ehar build` allocates.
+
+**Authority and state sit outside the candidate.** `enforcer.init` checks relative paths. `collect_and_gate` with `require_pin` does it again.
+
+**Edits are a pure function of declared text.** Paths outside the contract, a non-unique `old`, extra keys, or more than 40 edits fail the batch before any write.
+
+**Unsealed routes and pipelines do not run.** A draft created after three identical chains is refused when called.
+
+**Draft seal is monotone and narrow.** Only an added law prerequisite on an otherwise identical rule, and only when a human approves or the operator switch is on for a local save. Agent proposals skip the switch. Weakenings get a reason string and no new version directory.
+
+**Injection overflow fails closed.** More than five physical lines, or more than the character budget, raises. Lines are not dropped.
+
+**Historical evidence is re-hashed on read.** A changed artifact or a decision that no longer matches its authority aborts the inspect.
+
+**The cockpit is loopback, with Host and Origin checks.** It is not an authenticated remote API. It is also not exposed by the launcher on `0.0.0.0`.
+
+**One model call at a time per cockpit process.** The lock is in `TaskDesk`.
+
+## Boundaries the code does not enforce
+
+These are stated because `PROJECT.md`, the host decision, or the LiH adoption doc mention them, and a reader can otherwise assume they are running.
+
+**No five-minute scheduler.** Ticks run when `build()`, `enforcer.demo`, the preview simulator, or a person runs them. A crashed build does not resume. There is no service that wakes `eh.sqlite3` every five minutes.
+
+**No OS filter on git verbs.** `agy --sandbox` and a temp working directory are what the task desk sets. `logic/hooks.py` is not wrapped around the CLIs. An `agy` binary that ignores `--sandbox` would be outside what this Python can see, except that the harness still only applies the JSON edit list.
+
+**Observers run as the launching user.** Pytest and the chat servers are real processes. A candidate that is not the tiny chat example can do what that user can do, within the 18 KB declared-source cap of this runner. The cap limits how much source is copied. It does not filter imports of the standard library. Use a trusted tree or a separate Windows account, as `README.md` says.
+
+**Digests are not authentication.** LiH's enforcer doc says digests identify inputs and do not authenticate writers. Anyone who can write `controller.sqlite3` can confuse a later reader. The cockpit's re-hash catches changed evidence files. It does not catch a writer who replaces the database and the files together with a consistent lie, because that writer is the same OS user.
+
+**Job-life READING is not a pass.** The build records a claim whenever the decision file exists, including a blocked decision. The LiH phase is the verdict.
+
+**The life train does not reach MERGED.** The build never emits `advance`. Red-main protection is real in the ticker and unused by the build log. There is no merge function in `src/eh`.
+
+**Teeth gaps are honest and incomplete.** Six rules name a program that tests the refusal in temporary state. Three rules (`os-guard`, `one-orchestrator`, `secrets-stay-out`) have an empty cell because no program refuses yet. A rule nobody has written is not covered.
+
+**Decay applies to the keeper's store only.** `eh.memory.Keeper` deletes a `state` item after 8 hours and a `decision` or `lesson` after 30 days (both adjustable on the Memory page). `instruction` never expires. Project sessions still take their startup lines from the approved plan, not from this store.
+
+**The consultant's option ids are not actuators.** `rotate`, `schedule`, `bind-route`, and `drop` are returned and stored. No module performs them, except `draft-stop` being written onto the build record and `seal` inside draft review.
+
+**`apply_prompt` is not the live model.** Disabling the gate in that fixture is a substring check used by the static view.
+
+**Auto-seal does not cover observers, map laws, features, transitions, or teeth.** Preview simulates them. An observer or a weakened law can be sealed only by the operator override on the Configuration page. Map laws, features, transitions and teeth have no seal.
+
+**v2 drive is not the build.** Unattended feature sessions, `actions.rego` on every tool call, and TESTS-RED at map scale are in the vendor tree. S11 has not run. The chat `TEST-RED-PROOF` observer does run inside a chat-contract build, because that is v1.
+
+**MCP registration is partial.** The Hermes profile gets the draft server. The installer does not remove other MCP servers from `agy`. S4 left `unity-mcp` in place on the development machine. A model on that CLI can still see whatever else the user configured.
+
+**Claude tools during plan mode.** The Claude lane passes `--tools Read,Grep,Glob` and a project directory for plan and draft. That is a read capability the prompt also describes. The build worker is told not to use tools and is pointed at a temp directory, but the same flags are used. A model that reads the temp directory learns nothing about the candidate except what the prompt contains. A model that ignores the instruction still cannot make the harness apply a non-JSON edit.
+
+**Codex `--skip-git-repo-check`.** S1 needed it because the directory was not trusted. The flag is still passed. It lets Codex run outside a trusted repo. The sandbox flag on that invocation is `read-only`.
+
+**No account rotation, no quota client.** A failed login is an error string.
+
+**The prefix hash does not sign the log.** It detects a changed prefix on the next tick in the same database. It does not stop a process that truncates the database first.
+
+**Content-Length and newline JSON are both accepted on MCP stdin.** Writes are newline JSON only. A client that only speaks framed responses will not parse this server. That was a measured choice, noted in the source comment.
+
+**First-launch demo mutates a copy, not the vendor example.** `false-green` is created under the workspace demo. `vendor/lih/examples/chat` stays as shipped. Re-running the demo requires a new output directory because `demo()` uses `mkdir(exist_ok=False)`.
+
+**Sealing a tightening rejudges recorded observations.** It does not re-run the servers. A law change that would have failed a fresh HTTP probe can still look eligible if the stored facts happen to satisfy the new prerequisite structure. The only eligible shape is "same rule, more prerequisites", so the new gate is stricter on paper. A prerequisite that the old facts do not mention becomes a Rego question against those facts. If that makes `allow` flip, the preview shows the flip. It still will not have executed the candidate.
+
+**Any local program can talk to the cockpit.** POST requests are accepted from the cockpit's own origin, which stops web pages. A local process that sets the same headers is not stopped. An agent with unrestricted shell or network access on this account could approve a plan or a draft. The protection today is each lane's plan mode or sandbox and the Hermes tool allow-list.
+
+**Human review of a weakening is a recorded hold, not a lockout of the filesystem.** The operator can edit `teeth.json` or the vendor policies with a text editor. The harness does not run as a mandatory file-system filter. The protection is on the paths the cockpit and the build use.
+
+## LiH's own adoption limits
+
+`vendor/lih/README.md` and `docs/adoption.md` say production needs a reviewed read-only runtime and authority, an external digest, isolated candidate execution, and a protected CI job. `scripts/ci-gate.sh` and `ci/gitlab.yml` show the invocation shape. They are not installed in a remote project by `ehar`. No production merge protection is claimed.
+
+A receipt's `kind` is `local-experiment-receipt`. The enforcer doc says it is not permission to merge or deploy.
+
+## Failure modes worth recognizing
+
+| Symptom | Likely cause |
+|---|---|
+| Cockpit still starting after a minute | First demo is running both chat stacks. Read `launcher.log`. |
+| Port in use by another workspace | Health body did not match. Pass `--port` or the same `--workspace` and `--demo`. |
+| `agy` status is not SUCCESS | Login, quota, or a model id the account cannot see. |
+| Worker stage fails at JSON | The model returned prose. The candidate copy has no edits if parsing failed first. If `apply_edits` failed, it also has no edits. |
+| Phase BLOCKED, directory kept | The gate ran. Open the decision under `state/evidence`. `recovery.option` should be `draft-stop`. |
+| Phase ERROR | Observer crash, attempt budget, or receipt conflict. The job result's `error` field has the exception type. |
+| Inject refused | Six physical lines or the character budget. The previous accepted text is unchanged. |
+| Draft preview says stale | The editing pin moved, or the base item changed, or the draft id does not match the body. |
+| Teeth row shows gap | Program cell empty or not importable. Not a silent pass. |
+| Memory page and build disagree about startup text | The build uses the last accepted row for that run identity. A rejection in between does not replace it. |
+| `lean-ctx is not installed` | `lean-ctx` or `lean-ctx.cmd` not on `PATH`, and `runtime\bin` not prepended. Portable mode depends on the launcher. |
+| CPU readout refuses | `llama-server.exe` or the GGUF is missing, a label tokenized to more than one token, or the server did not become ready in 30 seconds. |
+
+## Out of scope, restated from PROJECT.md
+
+The 3D scene, the Markov world model, and VaM. A general multi-agent platform. Replacing Rego with the decision model. A model larger than the S6 budget. Publishing, force-pushing, or sealing a weakening without the user at the GUI.
+
+A new failure is supposed to become a teeth row or a fixture, not a new agent role. That is a process rule for later sessions. The current teeth file has three rows.

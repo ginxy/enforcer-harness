@@ -10,11 +10,12 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 spec = json.loads((root / "tools.json").read_text())["opa"]
-machine = {"aarch64": "arm64", "x86_64": "amd64"}.get(platform.machine(), platform.machine())
+machine = platform.machine().lower()
+machine = {"aarch64": "arm64", "x86_64": "amd64", "amd64": "amd64"}.get(machine, machine)
 asset = spec["assets"].get(f"{platform.system().lower()}-{machine}")
 if asset is None:
     raise SystemExit("Unsupported platform; supply a reviewed OPA asset in tools.json.")
-target = root / ".tools" / "opa"
+target = root / ".tools" / ("opa.exe" if os.name == "nt" else "opa")
 target.parent.mkdir(exist_ok=True)
 if not target.exists() or hashlib.sha256(target.read_bytes()).hexdigest() != asset["sha256"]:
     partial = target.with_suffix(".download")

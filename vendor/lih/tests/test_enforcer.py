@@ -262,9 +262,11 @@ def test_receipt_recovery_does_not_repeat_the_local_effect(controller, observed_
 def test_interrupted_verification_has_bounded_retries(controller, observed_gate, monkeypatch):
     _, state, log = controller
     apply = enforcer.apply_event
+    seen: list[str] = []
 
     def crash(db, config, key, event, payload):
         if event == "verification.passed":
+            seen.append(db.execute("SELECT id FROM jobs WHERE kind = 'verify'").fetchone()["id"])
             raise KeyboardInterrupt("simulated worker loss")
         return apply(db, config, key, event, payload)
 
@@ -276,6 +278,9 @@ def test_interrupted_verification_has_bounded_retries(controller, observed_gate,
     assert result["phase"] == "ERROR"
     assert len(observed_gate) == enforcer.MAX_ATTEMPTS
     assert len(result["jobs"]) == 1
+    assert len(set(seen)) == 1
+    assert result["jobs"][0]["id"] == seen[0]
+    assert result["jobs"][0]["attempts"] == enforcer.MAX_ATTEMPTS
     assert "budget exhausted" in result["jobs"][0]["result"]["error"]
 
 
@@ -286,7 +291,10 @@ def test_concurrent_tick_is_refused(controller, observed_gate):
     assert not observed_gate
 
 
-@pytest.mark.skipif(not (ROOT / ".tools/opa").is_file(), reason="needs .tools/opa")
+@pytest.mark.skipif(
+    not any((ROOT / ".tools" / name).is_file() for name in ("opa", "opa.exe")),
+    reason="needs .tools/opa",
+)
 def test_real_enforcer_experiment(tmp_path):
     output = tmp_path / "experiment"
     result = enforcer.demo(output)

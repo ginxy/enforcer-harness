@@ -1,0 +1,144 @@
+# Source map
+
+Paths are relative to the repository root. Generated caches (`__pycache__`, `.pytest_cache`) and the virtualenv are omitted. `vendor/lih` is summarized by responsibility rather than every file.
+
+## Product entry
+
+| Path | Responsibility |
+|---|---|
+| `launcher/Program.cs` | Find the checkout and Python. Quote argv. Set portable `PATH` and `PYTHONNOUSERSITE`. Wait and return the child exit code. |
+| `scripts/project_job.py`, `src/eh/project_runs.py` | Hermes project turns, approved worker handoffs, independent checks and durable task history. |
+| `integrations/hermes/project-tui/` | Hermes source overlay, build script and compiled project terminal. |
+| `scripts/ehar.py` | Verbs: start, gui, chat, build, inspect, save, reopen, preview, approve, feature. Health check, port scan, Hermes profile, Hermes project terminal. |
+| `scripts/cockpit.py` | Loopback HTTP. Serves the UI. Dispatches `/task` and `/action`. One-shot CLI mode. Creates the demo on first open. |
+| `scripts/eh_mcp.py` | Path bootstrap then `eh.mcp_entry.main`. |
+| `scripts/ehar_drafts.py` | Hermes MCP: `inspect`, `propose`, `preview`. |
+| `scripts/install.ps1` | venv, OPA, Node, compile `ehar.exe`, user Path, `EHAR_ROOT`, `EHAR_NODE_HOME`. |
+| `scripts/package_windows.py` | Build `logic-in-harness-lih.zip` with runtime Python, Node, lean-ctx, llama.cpp, and Qwen weights. |
+| `scripts/board_watch.py` | Development wake: print one new board line and exit. |
+| `pytest.ini` | `tests` on `sys.path` entries `src` and `vendor/lih/src`. |
+| `short-instr.txt` | Pocket start instructions. |
+| `README.md` | Operator start, first task, build command. |
+| `PROJECT.md` | Design that this documentation is checked against. |
+| `WORK.md` | Session ledger. |
+
+## Sidecar `src/eh`
+
+| Path | Responsibility |
+|---|---|
+| `__init__.py` | Package marker. States that this package does not grant PASS. |
+| `task_desk.py` | `LANES`, `WORKERS`, `invoke`, `TaskDesk` lock, plan/draft/build submit, session history. |
+| `build_run.py` | Copy, pipeline, handoff, edits, LiH ticks, job-life tick, hold consultation. |
+| `cockpit_backend.py` | `Operator`: bind runs, re-hash evidence, inspect payload, memory/decision/mcp actions, feature derive, HTML report. |
+| `cockpit_data.py` | Static fixture payload and a single-file render used by tests. Not the live server. |
+| `drafts.py` | SQLite workspace, save, preview, seal. |
+| `ticker.py` | Job-life and the side step phase. Prefix hashes. One committing job per tick. |
+| `teeth.py`, `teeth.json` | Program lookup. Gap is not a pass. |
+| `mcp_entry.py` | `Entry`, sealed load, stdio MCP, batch mode. |
+| `fixture_child.py` | The only child the entry will spawn. Intent `chat.read`. |
+| `sealed/routes.json` | Shipped routes. |
+| `sealed/pipelines.json` | `chat.pipeline`, `build.context`. |
+| `memory.py` | Inject, handoff, lean-ctx binary resolution, `recall`. |
+| `consultant.py` | Catalogs, bias, `auto_seal`, `apply_prompt`, completion rule. |
+| `model_pass.py` | Weight paths, llama-server distribution, llama-cli id readout, hard-coded no-go. |
+| `ui/index.html` | Shell: header, summary, tabs, guide, view. |
+| `ui/app.js` | All live pages. Talks only to the cockpit origin. |
+| `ui/guide.js` | Glossary strings for each tab. |
+| `ui/style.css` | Local stylesheet. |
+
+## Integrations
+
+| Path | Responsibility |
+|---|---|
+| `integrations/hermes/eh-cockpit/dashboard/manifest.json` | Hermes plugin metadata. Tab label "Enforcer Harness". |
+| `integrations/hermes/eh-cockpit/dashboard/index.js` | A link to `http://127.0.0.1:8765/`. |
+
+## Harness tests
+
+| Path | Responsibility |
+|---|---|
+| `tests/test_s3.py` | Ticker and teeth. |
+| `tests/test_s4_mcp.py` | Entry and stdio. |
+| `tests/test_s5_memory.py` | Inject, handoff, recall. |
+| `tests/test_s6_consultant.py` | Bias fixtures and the disable-gate prompt fixture. |
+| `tests/test_s7_cockpit.py` | Static UI strings, no CDN, gap, refused seal. |
+| `tests/test_task_desk.py` | Edit application and lane table. |
+| `tests/test_revision.py` | Later locks: physical lines, advance/red, abstention, launcher, persisted authority. |
+| `tests/fixtures/mcp/` | JSON routes, pipelines, and requests for the file-boot tests. |
+
+## Project documents outside this folder
+
+| Path | Responsibility |
+|---|---|
+| `docs/decisions/001-host.md` | Host split. Amended by the S1 spike note at the bottom. |
+| `docs/board/PROTOCOL.md` | Lane board line format. |
+| `docs/board/inbox.log` | Append-only lane signals. |
+| `docs/spikes/` | Host, worker, and call-site measurements. Includes the removed dummy hook and dummy MCP server sources. |
+| `docs/lanes/` | Briefs and `.cmd` launchers for review windows. |
+| `docs/reviews/` | Review outputs, including an external audit and an independent review. |
+
+## Vendor LiH, by job
+
+| Path | Responsibility |
+|---|---|
+| `vendor/lih/README.md` | What LiH is, commands, exit codes, honest boundary. |
+| `vendor/lih/CONCEPT.md` | Original proposal. Marked as not the implementation claim. |
+| `vendor/lih/RESEARCH.md` | Prior art. |
+| `vendor/lih/docs/enforcer.md` | Step contract, restart behavior, extension rules. |
+| `vendor/lih/docs/engine.md` | v2 determinism, laws, lifecycle. |
+| `vendor/lih/docs/authoring.md` | How to write maps, laws, profiles. |
+| `vendor/lih/docs/adoption.md` | Trust model and CI shape. |
+| `vendor/lih/docs/yora.md` | The YORA import. Not used by `ehar`. |
+| `vendor/lih/docs/atlas.html` | Diagram tour of v2. |
+| `vendor/lih/project.json` | Portable chat project pointer. |
+| `vendor/lih/contracts/chat.json` | The 13 rules. |
+| `vendor/lih/bindings/local.json` | Observers and candidate file list. |
+| `vendor/lih/policies/` | v1 Rego, including `checks.rego` and `gate.rego`. |
+| `vendor/lih/schemas/enforcer-event.schema.json` | The only legal agent event. |
+| `vendor/lih/schemas/evidence.schema.json` | What `evaluate` validates before OPA. |
+| `vendor/lih/examples/chat/` | Python and Node servers the demo copies. |
+| `vendor/lih/conformance/` | Shared HTTP scenarios and workflow traces. |
+| `vendor/lih/maps/taskboard.json` | v2 product map sealed into each new workspace. |
+| `vendor/lih/logic/laws/platform.json` | Quantified platform laws. |
+| `vendor/lih/logic/rego/` | derive, decide, work, actions. |
+| `vendor/lih/profiles/python-stdlib/` | Language binding and scaffold. |
+| `vendor/lih/src/lih/enforcer.py` | Step controller, demo, receipt. |
+| `vendor/lih/src/lih/engine.py` | OPA invocation and `collect_and_gate`. |
+| `vendor/lih/src/lih/observers.py` | Normalize observer results. |
+| `vendor/lih/src/lih/conformance.py` | HTTP exercise of the chat servers. |
+| `vendor/lih/src/lih/process.py` | Windows process group and `taskkill`. |
+| `vendor/lih/src/lih/project.py` | Load, seal, pin, `safe_path`, `context`, copy candidate. |
+| `vendor/lih/src/lih/render.py` | Dashboard HTML and `controller_record`, including the join to `eh.sqlite3`. |
+| `vendor/lih/src/lih/cockpit.py` | LiH's own cockpit observer (git-based checks), not the harness HTTP server. |
+| `vendor/lih/src/lih/cli.py` | `lih` command parser. |
+| `vendor/lih/src/lih/logic/` | v2 model, gate, OPA, probes, workspace, hooks, drive, board. |
+| `vendor/lih/src/lih/ui/` | Vendor dashboard assets. The harness report iframes a render of these. The live harness pages are `src/eh/ui`. |
+| `vendor/lih/src/lih/yora.py` | YORA pack import. |
+| `vendor/lih/models/review.qnt` | Optional Quint model. |
+| `vendor/lih/tests/test_enforcer.py` | The Windows experiment tests. |
+| `vendor/lih/tools.json` | Pinned OPA assets and hashes. |
+| `vendor/lih/pyproject.toml`, `uv.lock` | The locked Python environment `install.ps1` syncs. |
+| `vendor/lih/.tools/opa.exe` | Present after bootstrap or S2. Not part of the design docs' committed set. The packager includes it when building a ZIP. |
+
+## Archives
+
+| Path | Responsibility |
+|---|---|
+| `logic-in-harness-lih.zip` | Original LiH archive and the packager's output name. The unpacked tree is `vendor/lih`. Re-running the packager replaces this zip with a full harness bundle. |
+| `dist/enforcer-harness-0.2.0-windows-x64.zip` | A named Windows dist archive already in the tree. |
+
+## How to find a behavior
+
+| Question | Start here |
+|---|---|
+| Why did a build pass or block? | `<build>/state/evidence/run-*/decision.json`, then `policies/checks.rego` for that rule id. |
+| Why was a receipt written? | `enforcer.receipt` and `state/receipt.json`. |
+| Why did job-life not reach MERGED? | `build_run.py` writes one claim. `ticker._apply` needs `advance` events, and refuses MERGED when `main` is red. |
+| Why did the worker's prose fail? | `apply_edits` and the JSON parse in `build()`. |
+| Why are only two MCP tools listed? | `Entry.tools` and `serve_stdio`. |
+| Why did a route not run? | `routes.json` `sealed` flag, then `Entry.call`. |
+| Why did startup text get rejected? | `memory.inject`. |
+| Why did the consultant abstain? | `consult`: empty scores sit at `-inf`, or the best score is below threshold. |
+| Why did a draft not seal? | `auto_seal` conditions, then the kind branch in `Drafts.review`. |
+| Which model id was sent? | `LANES` and `WORKERS` in `task_desk.py`. The build record stores the keys. |
+| What does the page mean by a field? | `src/eh/ui/guide.js` for the live UI. This folder for the mechanism behind it. |
