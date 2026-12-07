@@ -195,6 +195,25 @@ def test_sealed_rules_are_prepared_and_attached_before_the_build():
     assert autopilot.decide(dict(base, phase="Executing"), 0) is None
 
 
+def test_the_projects_own_tests_are_found_and_offered_to_the_planner(rig, tmp_path):
+    from eh.project_runs import project_tests
+
+    assert project_tests(rig["project"]) == []
+    other = tmp_path / "other"
+    (other / "tests").mkdir(parents=True)
+    (other / "package.json").write_text(json.dumps({"scripts": {"test": "echo \"Error: no test specified\" && exit 1"}}))
+    assert project_tests(other) == []
+    (other / "tests" / "test_a.py").write_text("def test_a(): pass\n")
+    (other / "Makefile").write_text("build:\n\ttrue\n")
+    assert project_tests(other) == ["python -m pytest -q"]
+    (rig["project"] / "test_out.py").write_text("def test_out(): pass\n", encoding="utf-8")
+    rig["script"]["builds"] = ["right"]
+    job = rig["drive"](rig["start"]("auto"))
+    plan = [p for kind, p in rig["script"]["prompts"] if kind == "plan"][0]
+    assert "project's own test command: python -m pytest -q" in plan
+    assert any(e["message"].startswith("Project tests found") for e in job["events"])
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="The check runs through cmd.exe only on Windows.")
 def test_a_check_that_cannot_start_goes_back_to_the_planner_before_any_build(rig):
     from eh.project_runs import check_problem

@@ -346,7 +346,7 @@ function help(view) {
     const cli = card("The same task in the terminal");
     cli.append(el("p", "Run ehar in a shell. The terminal and this page show the same task. You can approve a plan in either."), pre("ehar"));
     const away = card("Running without you");
-    away.append(el("p", "Choose “How it runs” above the message box, or type /auto or /goal in the terminal. The harness then takes the routine decisions from a fixed table: approve the plan, prepare and attach sealed rules when the task requires them, run the build, run the check. The check command and the sealed rules decide whether the work is done, never the agent."),
+    away.append(el("p", "Choose “How it runs” above the message box, or type /auto or /goal N [CHECK] in the terminal (N is the most build attempts, CHECK an optional check command). The harness then takes the routine decisions from a fixed table: approve the plan, prepare and attach sealed rules when the task requires them, run the build, run the check. The check command and the sealed rules decide whether the work is done, never the agent."),
         el("p", "In goal mode the check command is fixed after the first plan, so a later plan cannot make a failing check easier. A failed provider turn is retried after a wait. The run stops and waits for you when the attempts are used, when the same failure returns four times, or when no safe step is left. The browser and the terminal may both be closed. The run needs only the harness itself to stay running."));
     view.append(words);
     view.append(away);

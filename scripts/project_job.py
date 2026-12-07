@@ -19,7 +19,7 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "vendor/lih/src")]
 from lih.process import stop
 from lih import enforcer
 from eh import ticker
-from eh.project_runs import Runs, check_argv, check_failure, check_problem, effective_check, reported_blocker
+from eh.project_runs import Runs, check_argv, check_failure, check_problem, effective_check, project_tests, reported_blocker
 from lih.project import safe_path
 from eh.session_files import read_binding
 from eh import project_gate
@@ -699,6 +699,15 @@ class Turn:
                            if mode == "goal" else "")
                         + (f"The check command is fixed for this run and stays exactly: {locked}\n" if locked else "\n")
                     )
+                own_tests = [] if locked else project_tests(self.store.project)
+                if own_tests:
+                    unattended += (
+                        "The harness found this project's own test command"
+                        + ("s: " if len(own_tests) > 1 else ": ") + " | ".join(own_tests) + "\n"
+                        "Use it as the check when the task changes code these tests cover, and let the plan add or extend "
+                        "tests there for the new behaviour. Write a check of your own only when these tests cannot "
+                        "measure the task, and then say why in a plan step.\n")
+                    self.event("Project tests found · " + " | ".join(own_tests) + " · offered to the planner as the check")
                 goal = (
                     PLAN_FORMAT
                     if phase == "Planning"

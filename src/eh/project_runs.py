@@ -92,6 +92,47 @@ def check_problem(command, project):
     return ""
 
 
+def project_tests(project):
+    """The test commands this project already has, best first. Found from its own files, never guessed by an agent."""
+    root, found = Path(project), []
+
+    def has(name):
+        return (root / name).is_file()
+
+    def text(name):
+        try:
+            return (root / name).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return ""
+
+    if has("package.json"):
+        try:
+            script = (json.loads(text("package.json")).get("scripts") or {}).get("test") or ""
+        except ValueError:
+            script = ""
+        if script and "no test specified" not in script:
+            found.append("pnpm test" if has("pnpm-lock.yaml") else "yarn test" if has("yarn.lock") else "npm test")
+    folders = [root] + [root / name for name in ("tests", "test") if (root / name).is_dir()]
+    if (has("pytest.ini") or has("conftest.py") or "[tool.pytest" in text("pyproject.toml") or "[pytest]" in text("tox.ini")
+            or "[tool:pytest]" in text("setup.cfg")
+            or any(next(folder.glob(pattern), None) for folder in folders for pattern in ("test_*.py", "*_test.py"))):
+        found.append("python -m pytest -q")
+    if has("Cargo.toml"):
+        found.append("cargo test")
+    if has("go.mod"):
+        found.append("go test ./...")
+    if next(root.glob("*.sln"), None) or next(root.glob("*.csproj"), None):
+        found.append("dotnet test")
+    if has("gradlew.bat") or has("gradlew"):
+        found.append("gradlew.bat test" if os.name == "nt" else "./gradlew test")
+    elif has("pom.xml"):
+        found.append("mvn -q test")
+    if re.search(r"(?m)^test\s*:", text("Makefile")):
+        found.append("make test")
+    # A command whose program is missing on this PC would fail a correct result.
+    return [command for command in found if not check_problem(command, project)]
+
+
 def check_failure(code, tail, missing):
     """One readable line for a failed check, shown instead of a raw traceback."""
     if missing:

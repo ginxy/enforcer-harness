@@ -27,8 +27,9 @@ const plugin={name:"enforcer-session",setup(b) {
     const source=replace(fs.readFileSync(args.path,"utf8"),"    const request = completionRequestForInput(input)",
       `    if (input.startsWith('/')) {
         const commands=['/help','/status','/ask','/setup','/gate','/steer','/execute','/worker','/orchestrator','/plan','/revise','/resolve','/test','/check','/stop','/history','/open','/new','/agents','/stream','/activity','/conversation','/memory','/laws','/mcp','/enforcer','/decision','/auto','/goal','/manual','/rounds','/gui','/accounts','/login','/quit']
+        const usage={'/goal':'/goal N [CHECK]','/steer':'/steer TEXT','/revise':'/revise TEXT','/ask':'/ask TEXT','/test':'/test COMMAND','/check':'/check [COMMAND]','/open':'/open NUMBER','/login':'/login NAME','/worker':'/worker ID','/orchestrator':'/orchestrator ID'}
         const prefix=input.toLowerCase()
-        setCompletions(commands.filter(cmd=>cmd.startsWith(prefix) && cmd!==prefix).map(text=>({text,display:text})))
+        setCompletions(commands.filter(cmd=>cmd.startsWith(prefix) && cmd!==prefix).map(text=>({text,display:usage[text]||text})))
         setCompIdx(0)
         setCompReplace(0)
         return

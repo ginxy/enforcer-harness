@@ -97,8 +97,9 @@ const help=[
   "",
   "Running without you",
   "  /auto          One pass without approvals: plan, sealed rules if required, build, check.",
-  "  /goal N        Repeat with the failure evidence until the check passes, at most N build attempts (default 8).",
-  "  /goal N CHECK  The same, measured by your own check command. /manual returns to approving each step.",
+  "  /goal N [CHECK]  Repeat with the failure evidence until the check passes, at most N build attempts (default 8).",
+  "                 CHECK is optional: your own check command that measures the goal. Example: /goal 5 python -m pytest -q",
+  "  /manual        Return to approving each step.",
   "  /rounds        One line per round: what started it and what it reached.",
   "",
   "Tasks and accounts",
@@ -251,7 +252,7 @@ export function ProjectBar() {
       {j && <Text>{projectStages(j).map(([label,s])=><Text key={label} bold={s==="active"} color={s==="active"?"cyan":s==="blocked"?"red":s==="done"?"green":"gray"}>{s==="done"?"✓":s==="active"?"▶":s==="blocked"?"×":"○"} {label}  </Text>)}</Text>}
       <Text>Planner  {model(planner)}   Builder  {model(j?.phase==="Executing"?j.worker:worker)}</Text>
       {auto.on ? <Text bold color={auto.halted?"red":auto.reached?"green":"magenta"}>{auto.label}{auto.halted?" · stopped · needs you":auto.reached?" · finished":" · runs by itself"}{j.round>1?" · round "+j.round:""}</Text>
-        : <Text color="gray">{j ? "Step by step · you approve each step" : MODE_NAMES[runMode]+" mode for your next task"} · /auto or /goal to run without you</Text>}
+        : <Text color="gray">{j ? "Step by step · you approve each step" : MODE_NAMES[runMode]+" mode for your next task"} · /auto or /goal N [CHECK] to run without you</Text>}
       {auto.halted && <Text color="red" wrap="truncate-end">{auto.halted}</Text>}
       <Text bold color={progress.stale?"red":active?"cyan":"yellow"}>{submitting?"Submitting… · ":""}{j ? projectLabel(j.phase) : "What do you want done?"}{active?" · "+progress.live:""}</Text>
       {active && <Text>{progress.operation || j.events.at(-1)?.message}</Text>}

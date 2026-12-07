@@ -33,7 +33,7 @@ Run `ehar --setup` to choose separate editable and planning folders. A dedicated
 | Open another task, see commands or exit | `/new`, `/help`, `/quit` |
 | Open the browser view of the same task | `/gui` |
 | Run one pass without approvals | `/auto`. The harness approves the plan, prepares and attaches required sealed rules, runs the build and the check, then stops with the result. |
-| Run until the check passes | `/goal N` or `/goal N CHECK`. After a failed check the planner gets the check output and plans again, at most N build attempts (default 8). The check command is fixed after the first plan. The same failure four times stops the run. `/manual` returns to approving each step. `/rounds` lists the rounds. |
+| Run until the check passes | `/goal N [CHECK]`, for example `/goal 5 python -m pytest -q`. After a failed check the planner gets the check output and plans again, at most N build attempts (default 8). The check command is fixed after the first plan. The same failure four times stops the run. `/manual` returns to approving each step. `/rounds` lists the rounds. |
 
 ### Running without you
 
