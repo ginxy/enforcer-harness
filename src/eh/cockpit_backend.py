@@ -11,7 +11,7 @@ from lih.logic.board import feature_law_matrix
 from lih.project import Project, digest, load_authority, read_json, safe_path
 from lih.render import dashboard
 
-from eh import consultant, memory, ticker, model_pass
+from eh import consultant, memory, memdb, ticker, model_pass
 from eh.drafts import Drafts, derive, fingerprint, items, recorded_input
 from eh.mcp_entry import Entry, bound_readers, load_sealed
 from eh.teeth import load_teeth, judge
@@ -45,10 +45,46 @@ class Operator:
         except memory.InjectError as exc:
             return {"lines": [], "omitted": 0, "error": str(exc)}
 
+    def mirror(self):
+        """Copy the standing notes into the memory node, so notes beyond the first five are still recalled."""
+        try:
+            return memdb.sync_notes(self.keeper.items())
+        except Exception:  # The notes stay in their own store when the node is down.
+            return {"synced": 0}
+
+    def project_memory(self, project, args):
+        """The Memory page and the terminal: look at, search, add to and remove from a project's memory."""
+        action = args.get("action") or "view"
+        if action == "add":
+            kind, text = str(args.get("kind") or "lesson"), str(args.get("text") or "").strip()
+            if kind not in ("instruction", "decision", "lesson", "state"):
+                raise ValueError("Choose instruction, decision, lesson or state.")
+            if not 3 <= len(text) <= 400 or "\n" in text:
+                raise ValueError("A memory is one line of up to 400 characters.")
+            return memdb.put(project, kind, text, who="operator", confidence=1.0, operator_confirmed=True)
+        if action == "forget":
+            return memdb.forget(project, str(args.get("id") or ""))
+        if action == "start":
+            import threading
+            threading.Thread(target=lambda: memdb.boot(self.keeper.items()), daemon=True).start()
+            return {"starting": True}
+        state = memdb.status(project)
+        query = str(args.get("q") or "").strip()
+        show = lambda h: {k: h.get(k) for k in ("id", "kind", "title", "body", "who", "task", "result", "updated",
+                                                 "created", "access_count", "operator_confirmed", "score", "index")}
+        if not state["up"]:
+            return {**state, "hits": [], "query": query}
+        if query:
+            hits, mode = memdb.search(project, query, 12)
+            return {**state, "hits": [show(h) for h in hits], "query": query, "searched": mode}
+        return {**state, "hits": [show(h) for h in memdb.recent(project, 40)], "query": ""}
+
     def remember(self, action, args):
         """Memory store operations. Only the operator surfaces reach them. The agent connector drafts."""
         if action == "memory-forget":
-            return self.keeper.forget(str(args.get("id", "")))
+            removed = self.keeper.forget(str(args.get("id", "")))
+            self.mirror()
+            return removed
         if action == "memory-lifetime":
             return {"lifetimes": self.keeper.set_lifetime(args.get("speed"), args.get("seconds"))}
         text, chosen = args.get("text"), args.get("class")
@@ -71,7 +107,9 @@ class Operator:
                                           {k: math.log(p) for k, p in readout["probabilities"].items()}, scoring)
             decision.update(**readout)
             by = "decision model"
-        return {**self.keeper.admit(text, decision, admitted_by=by), "decision": decision}
+        admitted = self.keeper.admit(text, decision, admitted_by=by)
+        self.mirror()
+        return {**admitted, "decision": decision}
 
     def asset(self, path):
         sha = digest(path)

@@ -93,12 +93,15 @@ const help=[
   "",
   "Afterwards",
   "  /check COMMAND Run or repeat the check. /resolve asks the planner to investigate a problem.",
+  "  /allow         Permit the program the builder asked to start and continue the build.",
   "  /activity      What the agent did, including refused and undone actions. /conversation shows the messages.",
   "",
   "Running without you",
-  "  /auto          One pass without approvals: plan, sealed rules if required, build, check.",
-  "  /goal N [CHECK]  Repeat with the failure evidence until the check passes, at most N build attempts (default 8).",
-  "                 CHECK is optional: your own check command that measures the goal. Example: /goal 5 python -m pytest -q",
+  "  /auto [REQUEST]    One pass without approvals: plan, sealed rules if required, build, check.",
+  "  /goal [N] [REQUEST]  Repeat with the failure evidence until the check passes, at most N build attempts (default 8).",
+  "                 With REQUEST a new task starts at once. Example: /goal 10 add a second scene in the same style",
+  "                 Without REQUEST the mode applies to the open task or to the next thing you type.",
+  "                 The planner names the check. Your own check: /goal 5 --check python -m pytest -q",
   "  /manual        Return to approving each step.",
   "  /rounds        One line per round: what started it and what it reached.",
   "",
@@ -109,7 +112,8 @@ const help=[
   "  /gui                              Open the browser view of this same task. /quit leaves.",
   "",
   "Sealed rules (optional)  /gate require · /gate prepare · /gate review · /gate attach",
-  "Under the hood           /setup · /memory · /mcp · /laws · /enforcer · /decision"
+  "Project memory           /memory [QUERY] · /remember TEXT · /forget ID",
+  "Under the hood           /setup · /mcp · /laws · /enforcer · /decision"
 ].join("\n");
 export async function projectInput(raw) {
   if(submitting) return say("Submitting the previous action. Please retry in a moment.");
@@ -145,11 +149,22 @@ export async function projectInput(raw) {
       ...(current?.events || []).filter(e=>/PID |exited with code|Hermes agent turn/.test(e.message)).map(e=>e.message)].join("\n"));
     if(cmd==="/help") return say(help);
     if(cmd==="/auto" || cmd==="/goal" || cmd==="/manual") {
-      const parts=arg.match(/^(\d+)?\s*(.*)$/);
+      const parts=arg.match(/^(\d+)?\s*([\s\S]*)$/);
       const mode=cmd==="/manual" || arg==="off"?"":cmd.slice(1);
-      runMode=mode; runAttempts=Number(parts?.[1]) || runAttempts; goalCheck=mode && arg!=="off"?parts?.[2] || "":"";
+      const rest=mode && arg!=="off"?(parts?.[2] || "").trim():"";
+      // Text after the number is the request. A check command of your own goes after --check.
+      const own=rest.match(/^--check\s+([\s\S]+)$/);
+      const request=own?"":rest;
+      runMode=mode; runAttempts=Number(parts?.[1]) || runAttempts; goalCheck=own?own[1].trim():"";
+      if(request) {
+        // A request starts a new task in this mode. An earlier task stays in /history.
+        say((mode==="goal"?"Goal mode · at most "+runAttempts+" build attempts":"Automatic mode · one pass")+" · starting a new task with your request");
+        return await send("plan",{task:request,require_gate:requireGate,mode,max_rounds:runAttempts,worker,goal_check:""});
+      }
       if(current) await send("mode",{mode,max_rounds:runAttempts,worker,goal_check:goalCheck});
       changed();
+      if(mode && current && ["Check passed","Gate DONE"].includes(current.phase))
+        return say("This task is already finished, so nothing starts now. Type "+cmd+(mode==="goal"?" "+runAttempts:"")+" followed by your request to start a new run, for example: "+cmd+(mode==="goal"?" "+runAttempts:"")+" add a second scene in the same style");
       return say((mode==="goal"?"Goal mode · the harness repeats plan, build and check until the check passes · at most "+runAttempts+" build attempts"+(goalCheck?" · measured by: "+goalCheck:""):
         mode==="auto"?"Automatic mode · one pass, the harness approves the plan and runs the check":"Step by step · you approve each step")+(current?"":" · applies to your next task"));
     }
@@ -167,6 +182,10 @@ export async function projectInput(raw) {
     if(cmd==="/approve" || (canApprove && /^(y|yes|approve|go)$/i.test(text))) {
       if(!canApprove) throw Error("There is no plan waiting for approval. /status shows what is needed.");
       return await send("execute",{worker,check:test});
+    }
+    if(cmd==="/allow") {
+      if(current?.phase!=="Worker blocked" || !current?.auto?.asked_programs?.length) throw Error("No program is waiting for your permission.");
+      return await send("execute",{worker:current.worker || worker,check:current.check_cmd,allow:true});
     }
     if(cmd==="/history") return say(state.history.map((r,i)=>(i+1)+". "+r.phase+" · "+r.task.replace(/\s+/g," ").slice(0,90)).join("\n") || "No saved tasks in this directory.");
     if(cmd==="/open" || (picking && cmd==="resume")) {
@@ -216,7 +235,24 @@ export async function projectInput(raw) {
       current?.gate && JSON.stringify(current.gate,null,2),
       current && !current.authority && "Use /gate prepare, /gate review and /gate attach, or attach an existing authority with /gate DIGEST FOLDER.",
       projectProgress(current).next].filter(Boolean).join("\n"));
-    if(current && ["/memory","/laws","/enforcer","/decision"].includes(cmd)) {
+    if(cmd==="/remember") {
+      if(!arg) return say("Use /remember TEXT, one line. It is stored as a lesson for this project and recalled when it matches a task.");
+      const stored=await api("/memory",{action:"add",kind:"lesson",text:arg});
+      return say(stored.stored?"Remembered for this project.":"The memory node does not answer. The line waits and is stored when the node is up.");
+    }
+    if(cmd==="/forget") {
+      if(!arg) return say("Use /forget ID. /memory lists the ids.");
+      return say((await api("/memory",{action:"forget",id:arg})).removed?"Forgotten.":"No memory has this id.");
+    }
+    if(cmd==="/memory") {
+      const m=await api("/memory?q="+encodeURIComponent(arg));
+      const head="Project memory · "+(m.up?(m.mode==="hybrid-rrf"?"on · keyword and meaning search (RRF)":"on · keyword search only"):m.installed?"node is starting or down · turns run without recalled lines":"OpenSearch is not installed")+
+        (m.up?" · "+Object.values(m.counts).reduce((a,b)=>a+b,0)+" stored":"")+(m.waiting?" · "+m.waiting+" waiting to be stored":"");
+      const rows=m.hits.map(h=>"  "+h.id+" · ["+h.kind+(h.result?" "+h.result:"")+"] "+String(h.title).replace(/\s+/g," ").slice(0,150));
+      const notes=current?.spec?.memory?.length?"\nNotes in the current plan:\n"+current.spec.memory.map(x=>"  - "+x).join("\n"):"";
+      return say(head+"\n"+(rows.length?(arg?"Best matches for “"+arg+"”:":"Newest first:")+"\n"+rows.join("\n"):arg?"Nothing matches.":"Nothing is stored yet. The harness stores a record of every task, and /remember TEXT adds a line of yours.")+notes+"\n/memory QUERY searches · /remember TEXT adds · /forget ID removes");
+    }
+    if(current && ["/laws","/enforcer","/decision"].includes(cmd)) {
       const value={"/memory":current.spec?.memory,"/laws":current.spec?.obligations,
         "/enforcer":current.gate || {phase:current.phase, authority:current.authority || "Project checks only", check:current.check_cmd},
         "/decision":current.recovery}[cmd];
@@ -252,7 +288,7 @@ export function ProjectBar() {
       {j && <Text>{projectStages(j).map(([label,s])=><Text key={label} bold={s==="active"} color={s==="active"?"cyan":s==="blocked"?"red":s==="done"?"green":"gray"}>{s==="done"?"✓":s==="active"?"▶":s==="blocked"?"×":"○"} {label}  </Text>)}</Text>}
       <Text>Planner  {model(planner)}   Builder  {model(j?.phase==="Executing"?j.worker:worker)}</Text>
       {auto.on ? <Text bold color={auto.halted?"red":auto.reached?"green":"magenta"}>{auto.label}{auto.halted?" · stopped · needs you":auto.reached?" · finished":" · runs by itself"}{j.round>1?" · round "+j.round:""}</Text>
-        : <Text color="gray">{j ? "Step by step · you approve each step" : MODE_NAMES[runMode]+" mode for your next task"} · /auto or /goal N [CHECK] to run without you</Text>}
+        : <Text color="gray">{j ? "Step by step · you approve each step" : MODE_NAMES[runMode]+" mode for your next task"} · /goal N REQUEST or /auto REQUEST to run without you</Text>}
       {auto.halted && <Text color="red" wrap="truncate-end">{auto.halted}</Text>}
       <Text bold color={progress.stale?"red":active?"cyan":"yellow"}>{submitting?"Submitting… · ":""}{j ? projectLabel(j.phase) : "What do you want done?"}{active?" · "+progress.live:""}</Text>
       {active && <Text>{progress.operation || j.events.at(-1)?.message}</Text>}
@@ -266,7 +302,7 @@ export function ProjectBar() {
       {progress.failure && <Text color="red">{progress.failure}</Text>}
       {j?.blocker && <Text color="yellow" wrap="truncate-end">{j.blocker}</Text>}
       <Text>{progress.next}</Text>
-      <Text color="yellow">{auto.on && !auto.halted && !auto.reached && !active?"The harness takes the next step by itself · /manual to approve each step yourself":active?"Type to ask while it works · /steer to interrupt · /stop":j?.phase==="Plan needs input"?"Type your answer":j?.blocker?"/resolve to investigate · /status for details":j?.phase==="Check failed" && j.approval?"yes to let the builder retry · /check to rerun the check · or say what to change":j?.phase==="Plan ready" && j.spec?((j.gate_required || j.spec.requires_gate) && !j.authority?"/gate to set up the sealed rules":"yes to approve and start the builder · or say what to change"):j?"Type a message · /new for another task · /help":"/help"}</Text>
+      <Text color="yellow">{auto.on && !auto.halted && !auto.reached && !active?"The harness takes the next step by itself · /manual to approve each step yourself":active?"Type to ask while it works · /steer to interrupt · /stop":j?.phase==="Plan needs input"?"Type your answer":j?.auto?.asked_programs?.length && j?.phase==="Worker blocked"?"/allow to permit "+j.auto.asked_programs.join(", ")+" and continue · or say what to change":j?.blocker?"/resolve to investigate · /status for details":j?.phase==="Check failed" && j.approval?"yes to let the builder retry · /check to rerun the check · or say what to change":j?.phase==="Plan ready" && j.spec?((j.gate_required || j.spec.requires_gate) && !j.authority?"/gate to set up the sealed rules":"yes to approve and start the builder · or say what to change"):j?"Type a message · /new for another task · /help":"/help"}</Text>
     </>}
   </Box>;
 }

@@ -24,10 +24,10 @@ from lih.project import safe_path
 from eh.session_files import read_binding
 from eh import project_gate
 from eh.task_desk import LANES, WORKERS
-from eh.policy import Policy
+from eh.policy import Policy, fits, program_key
 from eh.sessions import SessionError, open_session
 from eh.snapshot import Snapshot, SnapshotError
-from eh import memory, consultant, model_pass
+from eh import memory, memdb, consultant, model_pass
 from eh.mcp_entry import Entry, load_sealed
 from eh.drafts import fingerprint
 
@@ -35,7 +35,10 @@ PLAN_FORMAT = """Return a JSON object describing the proposed Enforcer project. 
 goal (string), steps (ordered array of nonempty strings), files (array of exact project-relative
 file paths the worker may create or change), obligations (array of measurable acceptance criteria),
 check (single executable command the operator can inspect and run independently; use an empty string
-if no suitable command exists), memory (up to five short single-line instructions for the worker).
+if no suitable command exists), memory (up to five short single-line instructions for the worker),
+programs (array of the programs the worker must start to do the work, each as its path or name; empty when none).
+The worker can run only look-only shell commands, the check and the programs listed in programs. A step that starts
+any other program cannot be carried out, so list every program a step needs, including one the operator asked to run.
 The harness starts the check itself in the project folder: a program directly, anything else through cmd.exe on
 Windows. It is never PowerShell, so write the check as a program call such as python -c "..." and not as PowerShell.
 The check measures what the request asks and nothing more: do not demand exact bytes, a checksum, a line-ending
@@ -52,7 +55,11 @@ Then end your answer with the JSON object in a ```json fenced block, with nothin
 SESSION = """You work in your own CLI session with your own tools. Enforcer Harness answers every permission request.
 {limits} A refused tool call is final: do not look for another way to do the same thing.
 Do not use your own plan-approval step. The operator approves plans in Enforcer Harness.
-Read the project folder and what the task names. The program files of Enforcer Harness itself and the records of other tasks are not part of your task: do not study them."""
+Read the project folder and what the task names. The program files of Enforcer Harness itself and the records of other tasks are not part of your task: do not study them.
+The eh connector answers questions about the project at a small cost. Its tool is call, with an intent and a payload:
+project.search with a payload field query lists the files and lines a question lands on, project.outline with a payload
+field file gives a file's structure without its body, project.map lists the most connected files, project.memory with a
+payload field query returns what earlier tasks recorded. Use them before you open a large file or read around."""
 READ_LIMITS = "In this turn no file may change and only look-only shell commands run."
 PLAN_START = re.compile(r'```json|\{\s*"(?:goal|needs_input|eh_gate)"')
 
@@ -100,6 +107,100 @@ def standing_notes(store):
         return ""
     return ("Standing notes from the operator, valid for every task in this project:\n"
             + "\n".join("- " + line for line in lines) + "\n")
+
+
+LESSON = re.compile(r"^\s*(?:[-*]\s*)?LESSON:\s*(.+)$", re.M)
+LESSONS = ("\nIf you learned a fact about this project that a later agent must know and cannot see at once in the "
+           "files, end your reply with up to three lines that each start with 'LESSON: '. One fact per line: a trap, "
+           "a convention, where something lives, why an approach failed. Not what you did in this task. No line when "
+           "there is nothing of that kind.")
+
+
+def memory_lines(job, query, reader):
+    """Lines from the project memory that match this turn. Empty when nothing matches or the node is down."""
+    found = memdb.recall(job.store.project, query, skip_task=job.id)
+    if found["lines"]:
+        job.event(f"Memory · {len(found['lines'])} recalled line(s) given to the {reader} · {found['mode']}")
+    elif found["mode"] == "down":
+        job.event(f"Memory · the memory node does not answer · the {reader} starts without recalled lines")
+    return memdb.block(found)
+
+
+def keep_lessons(job, row, answer, who):
+    """Store the LESSON lines of a reply. The harness writes them; the agent only names them."""
+    kept = 0
+    for text in LESSON.findall(answer or "")[:3]:
+        text = text.strip()
+        if 15 <= len(text) <= 400:
+            try:
+                memdb.put(job.store.project, "lesson", text, who=who, task=job.id, confidence=0.6,
+                          files=(row.get("spec") or {}).get("files") or [], source="task " + job.id)
+                kept += 1
+            except Exception:
+                pass
+    if kept:
+        job.event(f"Memory · {kept} lesson(s) from the {who} stored for this project")
+
+
+def record_run(job, phase, detail=""):
+    """One memory per task: what was asked, how it was planned and how it ended. Later tasks recall it."""
+    try:
+        row = job.store.state(job.id)["job"]
+        spec = row.get("spec") or {}
+        asked = [m["text"] for m in row.get("messages", []) if m.get("role") in ("Operator", "You")][-3:]
+        rounds = [f"round {r['round']}: {r['outcome']}" + (" · " + r["detail"][:200] if r.get("detail") else "")
+                  for r in row.get("rounds", []) if r.get("finished")][-6:]
+        body = "\n".join(part for part in (
+            "Result: " + phase + (" · " + detail[:600] if detail else ""),
+            "Goal: " + str(spec.get("goal") or ""),
+            "Files: " + ", ".join(spec.get("files") or []),
+            "Check: " + str(row.get("check_cmd") or "none")[:300],
+            "Operator said: " + " | ".join(text[:300] for text in asked) if asked else "",
+            "Rounds: " + " | ".join(rounds) if rounds else "",
+            "Builder report: " + str(row.get("answer") or "")[-900:] if row.get("answer") else "",
+        ) if part.split(": ", 1)[-1].strip())
+        result = "passed" if phase in ("Check passed", "Gate DONE", "Worker finished") else "failed"
+        out = memdb.put(job.store.project, "run", row["task"], body, who="harness", task=job.id, result=result,
+                        files=spec.get("files") or [], confidence=0.8, identifier="run-" + job.id,
+                        source="task " + job.id)
+        job.event("Memory · this task's record " + ("stored" if out["stored"] else "waits for the memory node")
+                  + " · " + result)
+    except Exception as exc:  # Memory never stops a turn.
+        job.event("Memory · the task record could not be written · " + str(exc)[:200])
+
+
+NOT_DONE = re.compile(r"^\s*(?:[-*]\s*)?STEP NOT DONE:\s*(.+)$", re.M)
+
+
+def grant_programs(job, row, spec):
+    """Which programs the builder may start in this build, and why. Every decision is written to the log.
+
+    Step by step, your approval of the plan approves the programs it lists. Unattended, the planner listing a
+    program is one voice and the decision model is the second: both must agree that the plan needs it.
+    """
+    mode, auto = row.get("mode") or "", row.get("auto") or {}
+    yours = {program_key(p) for p in auto.get("allowed_programs") or []}
+    decided = dict(auto.get("program_decisions") or {})
+    stamp = fingerprint({"plan": row["plan"]})[:10]
+    granted = []
+    for program in [*(spec.get("programs") or []), *(auto.get("allowed_programs") or [])]:
+        key = program_key(program)
+        if not key or key in granted:
+            continue
+        if key in yours or not mode:
+            granted.append(key)
+            job.event(f"Program approved · {key} · " + ("you allowed it" if key in yours else "you approved the plan that lists it"))
+            continue
+        if key + "@" + stamp not in decided:
+            allowed, _, reason = fits(program, row["task"], row["plan"])
+            decided[key + "@" + stamp] = [allowed, reason]
+        allowed, reason = decided[key + "@" + stamp]
+        if allowed:
+            granted.append(key)
+        job.event(f"Program {'approved' if allowed else 'refused'} · {key} · the planner lists it · {reason}")
+    if decided != (auto.get("program_decisions") or {}):
+        job.remember_auto(program_decisions=decided)
+    return granted
 
 
 def operator_env():
@@ -151,6 +252,10 @@ def plan_fields(answer, project):
             or not (project / f).resolve().is_relative_to(project)
         ):
             raise ValueError("The proposed file lies outside the project: " + f)
+    programs = spec.get("programs", [])
+    if not isinstance(programs, list) or not all(isinstance(p, str) and program_key(p) for p in programs) or len(programs) > 12:
+        raise ValueError("The plan must list the programs the worker starts as up to twelve text items.")
+    spec["programs"] = programs
     spec["check"] = Runs.check_text(spec)
     memory.inject(spec["memory"], budget=2800)
     return spec
@@ -164,6 +269,7 @@ def format_plan(spec):
             *[f"{i}. {step}" for i, step in enumerate(spec["steps"], 1)],
             "",
             "Files: " + (", ".join(spec["files"]) or "None"),
+            *(["Programs the builder may start: " + ", ".join(spec["programs"])] if spec.get("programs") else []),
             "Acceptance:",
             *["- " + s for s in spec["obligations"]],
             *(
@@ -595,8 +701,16 @@ class Turn:
         except ValueError:
             servers = {}
         allowed = sorted(Path(f).resolve().relative_to(project).as_posix() for f in files or ()) if writing else []
+        self.refused, self.grant_log = [], ""
+        grant = None
+        if writing:
+            job = self.store.state(self.id)["job"]
+            records.mkdir(parents=True, exist_ok=True)
+            self.grant_log = str(records / "grants.jsonl")
+            grant = dict(mode=job.get("mode") or "", task=job["task"], plan=job.get("plan") or "", log=self.grant_log)
         policy = Policy(project, "write" if writing else "read", allowed,
-                        effective_check(row["check_cmd"]) if writing and row and row["check_cmd"] else "", servers)
+                        effective_check(row["check_cmd"]) if writing and row and row["check_cmd"] else "", servers,
+                        programs=getattr(self, "programs", ()) if writing else (), grant=grant)
         # A concurrent chat shares the folder with the running turn, so it must not undo that turn's work.
         snapshot = record = None
         if not chat:
@@ -618,6 +732,7 @@ class Turn:
                 self.event("Tool · " + text)
             elif kind == "refused":
                 self.event("Tool refused · " + text)
+                self.refused.append(text)
             elif kind == "pid":
                 self.update(pid=int(text))
 
@@ -653,6 +768,34 @@ class Turn:
         if not answer.strip():
             raise ValueError(self.last_issue or f"{name} finished without a reply.")
         return FILE_LINK.sub(r"\1", clean(answer))
+
+    def program_notes(self):
+        """Publish what the policy decided about programs during the turn. Returns the ones the operator is asked about."""
+        asked = []
+        try:
+            log = getattr(self, "grant_log", "")
+            lines = Path(log).read_text(encoding="utf-8").splitlines() if log else []
+        except OSError:
+            lines = []
+        for raw in lines:
+            try:
+                note = json.loads(raw)
+            except ValueError:
+                continue
+            if note.get("outcome") == "asked":
+                if note["program"] not in asked:
+                    asked.append(note["program"])
+            else:
+                self.event(f"Program {note.get('outcome')} during the build · {note.get('program')} · {note.get('reason')}")
+        return asked
+
+    def refusal_summary(self):
+        """Say in the conversation what was refused in the build and why. A refusal must not hide in the log."""
+        seen = list(dict.fromkeys(getattr(self, "refused", [])))
+        if seen:
+            self.message("Harness", f"The harness refused {len(seen)} action(s) of the builder in this build:\n"
+                         + "\n".join("- " + text[:420] for text in seen[:8])
+                         + (f"\n- and {len(seen) - 8} more, see the activity log" if len(seen) > 8 else ""))
 
     def undo_unapproved(self, snapshot, record, allowed, records):
         """Second line of defence: whatever changed outside the approved files is put back."""
@@ -723,6 +866,8 @@ class Turn:
                 )
                 if standing_notes(self.store):
                     self.event("Memory · standing notes given to the planner")
+                asked = [m["text"] for m in row["messages"] if m.get("role") in ("Operator", "You")][-1:]
+                head += memory_lines(self, row["task"] + " " + " ".join(asked)[:300], "planner")
                 recent = "\n".join(f"{m['role']}: {m['text'][:2500]}" for m in row["messages"][-6:])
                 prompt = (
                     head +
@@ -736,6 +881,12 @@ class Turn:
                     f"Task: {row['task']}\nCurrent plan: {row['plan']}\nWorker report: {row['answer']}\n"
                     f"Project conversation:\n{history}"
                 )
+                if not row["plan"]:
+                    # Only a first planning turn gets the map. A continued session already knows the project.
+                    found = memory.orientation(self.store.project, row["task"])
+                    if found:
+                        prompt += "\n" + found
+                        self.event(f"lean-ctx · {found.count(chr(10)) - 1} matching place(s) given to the planner")
                 base = len(prompt)
                 if row["authority"]:
                     contract, _ = enforcer.load_authority(
@@ -966,6 +1117,7 @@ class Turn:
                         raise ValueError(
                             "An approved file resolves outside the project."
                         )
+                    self.programs = grant_programs(self, row, spec)
                     authorization = dict(
                         task_id=self.id,
                         project=self.store.project,
@@ -1053,7 +1205,9 @@ class Turn:
                                        "undone. Shell commands are limited to look-only ones and the approved check"
                                        + (": " + effective_check(row["check_cmd"]) if row["check_cmd"] else "") + ". "
                                        "Helper agents you start work under the same limits.") + "\n"
-                        + standing_notes(self.store) +
+                        + standing_notes(self.store)
+                        + memory_lines(self, row["task"] + " " + str(spec.get("goal") or "") + " "
+                                   + " ".join(spec.get("files") or []), "builder") +
                         "Implement this operator-approved plan in the current project. Use your editing tools. "
                         "The controller checked the stored operator approval for this task and worker. "
                         "The following execution record is current. It grants edits only to the listed files.\n"
@@ -1073,7 +1227,13 @@ class Turn:
                         "your final reply with 'WORKER BLOCKED: ' and the specific reason on the same line, even "
                         "if some files were written. Then report evidence, files changed and remaining work. "
                         "Otherwise report what is ready for independent verification. The harness runs the check "
-                        "itself after your turn. You do not have to run it, and a refused check run is not a blocker.\n"
+                        "itself after your turn. You do not have to run it, and a refused check run is not a blocker."
+                        + (" Programs approved for this build: " + ", ".join(self.programs) + ". Start each one alone, "
+                           "not chained with other commands." if self.programs else "")
+                        + " For every plan step you could not carry out, for any reason, add a line that starts with "
+                        "'STEP NOT DONE: ' and names the step and the reason. The task does not count as finished "
+                        "while such a line exists, so never leave a step out silently."
+                        + LESSONS + "\n"
                         f"Task: {row['task']}\nApproved plan and supporting record:\n{recalled}"
                     )
                     answer = self.orchestrate(
@@ -1084,7 +1244,15 @@ class Turn:
                         authorization=authorization,
                     ).strip()
                     self.message("Worker · " + WORKERS[row["worker"]][0], answer)
+                    keep_lessons(self, row, answer, "builder")
+                    asked = self.program_notes()
+                    self.refusal_summary()
                     blocker = reported_blocker(answer)
+                    if asked and not blocker:
+                        # Step by step: a program outside the plan is your decision, not the builder's.
+                        self.remember_auto(asked_programs=asked)
+                        blocker = ("The builder asked to start " + ", ".join(asked) + ", which the approved plan does not "
+                                   "list. /allow permits it and continues the build. Any other text changes the plan.")
                     if row["authority"] and not blocker:
                         missing = [name for name in contract.bindings["candidate_files"]
                                    if not safe_path(Path(self.store.project), name).is_file()]
@@ -1095,9 +1263,11 @@ class Turn:
                         self.event("Automatic verification skipped · resolve the implementation blocker first")
                         self.update(answer=answer, blocker=blocker, phase="Worker blocked",
                                     updated=time.time(), pid=None, host_pid=None, generation="")
+                        record_run(self, "Worker blocked", blocker)
                         return
                     self.update(answer=answer)
                 phase = "Worker finished"
+                skipped = NOT_DONE.findall(self.store.state(self.id)["job"]["answer"] or "")
                 if row["check_cmd"]:
                     self.update(phase="Checking", pid=None)
                     check = effective_check(row["check_cmd"])
@@ -1116,6 +1286,14 @@ class Turn:
                         summary = check_failure(code, self.check_tail, missing)
                         self.event(summary)
                         self.update(error=summary)
+                if skipped and phase != "Check failed":
+                    # A passing check does not cover a step the builder left out.
+                    summary = ("Not finished · " + ("the check passed, but " if phase == "Check passed" else "")
+                               + f"the builder reported {len(skipped)} plan step(s) as not done: " + " | ".join(skipped)[:900])
+                    self.event(summary)
+                    self.message("Harness", summary)
+                    self.update(error=summary)
+                    self.check_tail, phase = summary, "Check failed"
                 if row["authority"] and phase != "Check failed":
                     self.update(phase="Reviewing")
                     code = self.process(
@@ -1152,6 +1330,7 @@ class Turn:
                         recovery["cpu_error"] = f"{type(exc).__name__}: {exc}"
                     self.update(recovery=json.dumps(recovery))
                 self.event(phase)
+                record_run(self, phase, self.check_tail[-600:] if phase == "Check failed" else "")
             self.update(phase=phase, updated=time.time(), pid=None, generation="")
         except Exception as exc:
             with self.store.db() as db:

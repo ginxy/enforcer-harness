@@ -122,23 +122,71 @@ function insideView(view, tab) {
             } catch (e) {status.textContent = e.message;}
         });
         const standing = section("3 · Standing notes · the harness memory",
-            el("p", "Lines you want every agent to know in every task of this project. The first five are put at the start of each planner and builder turn."),
+            el("p", "Lines you want every agent to know in every task of this project. The first five are put at the start of each planner and builder turn. Further notes are recalled from the project memory when they match the task."),
             m.items.length ? table(["Note", "Kind", "Added by", "Expires", ""], m.items.map(x => [x.text, x["class"], x.admitted_by, x.expires == null ? "Never" : day(x.expires),
                 btn("Forget", async () => {await act("memory-forget", {id: x.id}); drawn = ""; await load();})])) :
                 el("p", "Nothing is stored. Until you add a note here, agents start each new task knowing only the task text.", "inside-empty"),
             m.startup.error ? el("p", "These notes are not given to agents: " + m.startup.error, "bad") :
                 m.startup.omitted ? el("p", m.startup.omitted + " note(s) do not fit into the five lines and are not given to agents.", "bad") : el("span"),
             field("New note", note), field("Kind", cls), keep, status);
+        const s = d.store || {up: false, installed: false, counts: {}, recent: [], waiting: 0};
+        const total = Object.values(s.counts || {}).reduce((a, b) => a + b, 0);
+        const ask = input(""), found = el("div"), fresh = input(""), kind = el("select"), said = el("p", "", "bad");
+        for (const [id, label] of Object.entries(classes)) kind.add(new Option(label, id));
+        kind.value = "lesson";
+        ask.className = fresh.className = "inside-wide"; fresh.maxLength = 400;
+        ask.placeholder = "Search the memory the way an agent's turn does, for example: line endings";
+        fresh.placeholder = "One line, for example: The scene files use CRLF line endings.";
+        const post = async body => {
+            const response = await fetch("/memory", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+            const result = await response.json();
+            if (!response.ok) throw Error(result.error);
+            return result;
+        };
+        const listing = hits => hits.length ? table(["Memory", "Kind", "Written by", "Changed", "Used", ""], hits.map(x => [
+            add(el("div"), el("strong", x.title), x.body ? fold("Details", x.body) : el("span")),
+            x.kind + (x.result ? " · " + x.result : ""), x.who || "", x.updated ? new Date(x.updated).toLocaleString() : "",
+            String(x.access_count || 0) + "×",
+            btn("Forget", async () => {await post({action: "forget", id: x.id}); drawn = ""; await load();})])) :
+            el("p", "Nothing matches.", "inside-empty");
+        const search = btn("Search", async () => {
+            said.textContent = "";
+            try {
+                const result = await (await fetch("/memory?q=" + encodeURIComponent(ask.value), {cache: "no-store"})).json();
+                found.replaceChildren(el("p", ask.value ? "Best matches, ranked like a turn's recall · " + (result.searched === "hybrid-rrf" ? "keyword and meaning ranks fused by RRF" : "keyword rank only") : "Newest first"), listing(result.hits || []));
+            } catch (e) {said.textContent = e.message;}
+        });
+        const remember = btn("Remember for this project", async () => {
+            said.textContent = "";
+            try {
+                const result = await post({action: "add", kind: kind.value, text: fresh.value});
+                fresh.value = ""; said.textContent = result.stored ? "" : "The memory node does not answer. The line waits and is stored when the node is up.";
+                drawn = ""; await load();
+            } catch (e) {said.textContent = e.message;}
+        });
+        found.append(s.up ? (s.recent.length ? listing(s.recent) : el("p", "Nothing is stored for this project yet. The first finished task writes the first record.", "inside-empty")) : el("span"));
+        const store = section("4 · Project memory · written and recalled by the harness",
+            el("p", "A search store on this PC (OpenSearch) with three indexes for this project: lasting memories, short-lived state and one record per task. You do not have to enter anything. " +
+                "After every build the harness stores the task's record, and the builder's reply may end with LESSON lines that are stored too. " +
+                "At the start of every planner and builder turn the harness searches the store with the task text and gives the agent the best five lines. Unused memories fade, state within days."),
+            el("p", s.up ? "On · " + (s.mode === "hybrid-rrf" ? "search by keyword and by meaning, fused by RRF" : "keyword search only · the meaning model is not loaded") + " · " + total + " stored" + (s.waiting ? " · " + s.waiting + " waiting to be stored" : "") :
+                s.installed ? "The memory node does not answer. Turns run without recalled lines and new memories wait until it is back." : "OpenSearch is not installed on this PC. Standing notes still work.", s.up ? "good" : "bad"),
+            s.up ? el("span") : s.installed ? btn("Start the memory node", async () => {await post({action: "start"}); said.textContent = "Starting · this takes about a minute.";}) : el("span"),
+            s.up ? rows(Object.entries(s.counts).map(([name, count]) => [name, count + " stored"])) : el("span"),
+            field("Search", ask), search, found,
+            field("New memory", fresh), field("Kind", kind), remember, said);
         const l = d.lean;
         const lean = section("lean-ctx",
             el("p", l.installed ? "Installed." : "Not installed. The builder cannot be started without it.", l.installed ? "good" : "bad"),
             rows([
                 ["What it does here", "It reads files back for the harness. Before each build the approved plan is read back through it and compared with what you approved (" + l.handovers + " time" + (l.handovers === 1 ? "" : "s") + " in this task). " +
                     (l.sources ? "It also serves the files the sealed rules cover to the agent." : "With sealed rules attached it also serves the covered files to the agent.")],
-                ["What it does not do", "It does not shorten prompts and it does not keep agent memory in this harness. Each agent’s own program manages its conversation. Memory is the three things above."],
+                ["Search for the planner", "A first planning turn starts with the places in the project that match the request, found in the lean-ctx index. The planner opens those instead of reading around."],
+                ["Cheap answers for agents", "Through the connector an agent can ask where something is (project.search), get a file's structure without its body (project.outline) and get a map of the project (project.map)."],
+                ["What it does not do", "It does not rewrite what an agent's own tools read, and it does not hold the project memory. The memory is the store above."],
                 ["Program", l.binary || "—"]
             ]));
-        return [section("What an agent knows when a turn starts", el("p", "Three things, plus the task text and the plan.")), own, plan, standing, lean];
+        return [section("What an agent knows when a turn starts", el("p", "Four things, plus the task text and the plan.")), own, plan, standing, store, lean];
     }
 
     async function load() {
@@ -148,7 +196,7 @@ function insideView(view, tab) {
             const d = await response.json();
             if (!response.ok) throw Error(d.error);
             if (!view.contains(head)) return;
-            const signature = JSON.stringify([d.job?.id, d.job?.phase, d.decisions?.length, d.automatic?.length, d.turns?.length, d.memory.items.length, d.sealed, d.sessions]);
+            const signature = JSON.stringify([d.job?.id, d.job?.phase, d.decisions?.length, d.automatic?.length, d.turns?.length, d.memory.items.length, d.store?.up, d.store?.mode, d.store?.counts, d.store?.waiting, d.sealed, d.sessions]);
             if (signature === drawn) return;
             // Do not redraw under the operator's hands while a note is being typed.
             if (drawn && body.contains(document.activeElement) && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
@@ -157,7 +205,7 @@ function insideView(view, tab) {
             which.replaceChildren();
             if (!j) {
                 which.textContent = "No task yet. Start one on the Task page.";
-                body.replaceChildren(...(tab === "Inside memory" ? memoryPage({...d, job: {memory: []}, sessions: [], lean: {installed: true, handovers: 0, binary: ""}}).slice(3, 4) : []));
+                body.replaceChildren(...(tab === "Inside memory" ? memoryPage({...d, job: {memory: []}, sessions: [], lean: {installed: true, handovers: 0, binary: ""}}).slice(3, 5) : []));
                 return;
             }
             const text = j.task.replace(/\s+/g, " ").trim();

@@ -5,7 +5,7 @@ import re
 import time
 from pathlib import Path
 
-from eh import memory, policy, snapshot
+from eh import memdb, memory, policy, snapshot
 from eh.mcp_entry import load_sealed
 from eh.project_gate import rule_graph
 from eh.task_desk import LANES, WORKERS
@@ -14,6 +14,10 @@ ROUTES = {
     "project.plan": "The plan you approved, exactly as recorded. The builder can read it back at any time.",
     "contract.context": "The sealed rules of this task, as text the agent can read.",
     "candidate.sources": "The files the sealed rules cover, read through lean-ctx.",
+    "project.search": "Where a question lands in the project: files and lines from the lean-ctx index. Payload: query.",
+    "project.outline": "One file's structure without its body, from lean-ctx. Payload: file.",
+    "project.map": "The project's most connected files and their symbols, from lean-ctx.",
+    "project.memory": "Lines from this project's memory that match a question. Payload: query.",
     "chat.read": "A built-in test route. It returns a fixed sample and touches nothing.",
     "draft.route": "A built-in test route that is not sealed. It always refuses, to prove unsealed routes do not run.",
 }
@@ -53,6 +57,13 @@ def inside(store, keeper, identifier=None):
     except memory.InjectError as exc:
         startup = {"lines": [], "omitted": 0, "error": str(exc)}
     result["memory"] = dict(items=keeper.items(), startup=startup, classes=memory.DECAY)
+    try:
+        node = memdb.status(store.project)
+        node["recent"] = [{k: h.get(k) for k in ("id", "kind", "title", "body", "who", "result", "updated", "access_count")}
+                          for h in memdb.recent(store.project, 40)] if node["up"] else []
+    except Exception as exc:  # The page still shows the rest when the node misbehaves.
+        node = {"up": False, "installed": True, "mode": "down", "counts": {}, "waiting": 0, "recent": [], "error": str(exc)}
+    result["store"] = node
     result["fixed"] = dict(look=sorted(policy.LOOK), git=sorted(policy.GIT_LOOK), byproducts=list(snapshot.BYPRODUCTS))
     routes, _ = load_sealed()
     if not job:
@@ -83,7 +94,9 @@ def inside(store, keeper, identifier=None):
         except (OSError, ValueError, KeyError) as exc:
             result["sealed_error"] = str(exc)
     spec = job.get("spec") or {}
-    available = {"project-plan": True, "contract": bool(job.get("authority")), "lean-ctx": bool(job.get("authority"))}
+    available = {"project-plan": True, "contract": bool(job.get("authority")), "lean-ctx": bool(job.get("authority")),
+                 "lean-search": bool(binary), "lean-outline": bool(binary), "lean-map": bool(binary),
+                 "project-memory": True}
     result.update(
         job=dict(id=job["id"], task=job["task"], phase=job["phase"], planner=LANES.get(job["lane"], (job["lane"],))[0],
                  builder=WORKERS.get(job["worker"], (job["worker"],))[0] if job["worker"] else "",

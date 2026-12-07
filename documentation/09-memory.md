@@ -1,8 +1,70 @@
 # Memory
 
-Compaction, the content-addressed read cache, and the transcript store are lean-ctx. `src/eh/memory.py` does not reimplement them. The harness owns the policy around them: how much text may be injected at startup, when a handoff may start a worker, and which decay class a fact belongs to.
+Three things hold what an agent knows beyond its own conversation:
 
-The LeanCTX Cockpit binary is a different product with a separate license. This tree uses the npm package `lean-ctx-bin`. Install onboarding must stay off so that package does not write hooks into other agents. S5 recorded lean-ctx 3.12.13 installed with `LEAN_CTX_NO_ONBOARD=1`.
+- Standing notes: lines the operator enters. `eh.memory.Keeper`, SQLite, five lines at the start of every turn.
+- Project memory: `eh.memdb`, an OpenSearch node on this PC. The harness writes it and recalls from it by itself.
+- lean-ctx: reads, project search, file outlines and the project map. It holds no memory here.
+
+## Project memory (OpenSearch)
+
+`src/eh/memdb.py`, standard library only. The node is the harness's own: OpenSearch from `C:\Tools\OpenSearch\<newest>` (or `EH_OPENSEARCH_HOME`), started with its own configuration, data and logs under `%LOCALAPPDATA%\EnforcerHarness\memdb`, on `127.0.0.1:9210` (`EH_MEMDB_URL`). It shares the installation with any other node on the PC and nothing else. Heap is 1 GB (`EH_MEMDB_HEAP`). The server starts it (`memdb.boot`), sets it up once and stops nothing when it exits. `EH_MEMDB=0` keeps the server from starting it.
+
+### Indices
+
+One index template `eh-memdb` covers `eh-*`. A project's prefix is `eh-<folder name>-<8 hex of its path>`.
+
+| Index | Holds | Fades |
+|---|---|---|
+| `<prefix>-memories` | instruction, decision, lesson | instruction never; decision and lesson by disuse, half-life 60 days, floor 0.5 |
+| `<prefix>-state` | state lines | half-life 3 days, deleted after 14 days |
+| `<prefix>-runs` | one record per task, id `run-<task id>` | half-life 30 days, floor 0.3 |
+| `eh-all-memories` | the operator's standing notes, mirrored | never |
+
+A document has title, body, kind, who, task, files, tags, result, confidence, operator_confirmed, created, updated, last_accessed, access_count and a 384-dimension vector of title and body.
+
+### What is written, and by whom
+
+Nothing has to be entered by hand.
+
+- After every build the harness writes the task's record: request, goal, files, check, result, what the operator said, the rounds and the end of the builder's report. A repeat of the task updates the same document.
+- A builder reply may end with up to three `LESSON: ` lines. The harness stores each as a lesson with confidence 0.6. The agent names the lesson. The harness is the writer.
+- Standing notes are mirrored into `eh-all-memories`, so a note beyond the first five is still recalled when it matches.
+- The operator can add a line: Memory page, or `/remember TEXT` in the terminal. Those are confirmed and do not fade.
+
+With the node down a write goes to `outbox.jsonl` and is sent by the next `flush` (server start).
+
+### Recall
+
+`memdb.search` sends one `hybrid` query: a keyword query (title^4, tags^3, files^2, body) and a `neural` vector query with a similarity floor (`EH_MEMDB_NEAR`, 0.66). The search pipeline `eh-rrf` fuses the two rank lists by RRF, rank constant 60. The harness then multiplies each hit by its decay, by `0.5 + 0.5 * confidence` and by 1.15 when the operator confirmed it. Without a deployed model the keyword query runs alone.
+
+The embedding model is `all-MiniLM-L6-v2`, registered inside the node by ML Commons. Ingest pipeline `eh-embed` fills the vector on every write.
+
+Every planner and builder turn starts with `memdb.recall(project, task text)`: at most five lines within 1500 characters, the task's own record left out. The prompt says these are records, not orders. A node that does not answer gives no lines and never stops a turn. The log shows `Memory · N recalled line(s) given to the planner · hybrid-rrf`. Recalled documents get `last_accessed` and `access_count`, so unused ones fade first.
+
+Agents can also ask during a turn: connector route `project.memory` with a payload field `query`.
+
+### Operator surfaces
+
+- Page Memory, section 4: node state, counts per index, search, newest documents, forget, add.
+- Terminal: `/memory [QUERY]`, `/remember TEXT`, `/forget ID`.
+- Shell: `python -m eh.memdb start|setup|status|search|recent|put|forget|flush --project DIR`.
+
+## lean-ctx
+
+`lean-ctx-bin` 3.12.13, installed with `LEAN_CTX_NO_ONBOARD=1` so it writes no hooks into other agents. The LeanCTX Cockpit binary is a different product and is not used. The harness calls the program itself; the agents' own configuration stays untouched.
+
+| Use | Call | Where |
+|---|---|---|
+| Places for the planner | `semantic-search <task> --json -k 8` | First planning turn only. Up to 1500 characters of `file:line · symbol`. |
+| Search for agents | the same, `-k 10` | Connector route `project.search`, payload `query`. |
+| File outline | `read <file> -m map` | Connector route `project.outline`, payload `file`. Names, signatures and line numbers without the body. |
+| Project map | `repomap --max-tokens 1200` | Connector route `project.map`. |
+| Exact read-back | `read <file> -m full --fresh` | The approved plan before each build, and the files sealed rules cover. Uncompressed on purpose: the text is compared byte for byte. |
+
+A lean-ctx call that is slow or fails gives nothing and the turn goes on. lean-ctx does not rewrite what an agent's own tools read. Wrapping the agents' CLIs with lean-ctx hooks would do that, and would also put a second tool path beside the enforcer's policy, so it stays off.
+
+## Standing notes
 
 ## Decay labels
 
@@ -16,8 +78,6 @@ DECAY = {
 ```
 
 `eh.memory.Keeper` is the one writer of the memory store (`memory.sqlite3` in the operator workspace). `admit(text, decision)` stores a single line only when the decision names one of the four classes and was acted on. `drop`, a hold, or any other option stores nothing. On the Memory page the operator either names the class or lets the CPU model score the `memory` catalog, where `drop` is the option tagged `enforce`. `items()` deletes what is past its class lifetime: `hours` is 8 hours, `slow` is 30 days, `never` does not expire. Both numbers can be changed on the page. `startup()` returns the first five live lines in the order instruction, decision, lesson, state, newest first, and counts the rest as omitted. It fails rather than trims when the five lines exceed the character budget. An agent can only offer a line through `draft_memory_item`, which stores nothing.
-
-Recall of candidate source during a build goes through lean-ctx. It is not filtered by these classes.
 
 ## Startup injection
 
@@ -77,4 +137,4 @@ The build copies the last accepted lines into the prompt. It does not write a ne
 
 ## Admission and the consultant
 
-Catalog `memory` is the specified place to decide instruction versus decision versus lesson versus state versus drop. `drop` carries `enforce: true`, so the bias rules prefer it unless another option wins by the configured margin. The build path does not ask this catalog. Wiring admission to a keeper job is future work. Until then, the only automatic memory behavior is the five-line cap, the character budget, the handoff field check, and lean-ctx reads of declared source.
+Catalog `memory` is the specified place to decide instruction versus decision versus lesson versus state versus drop. `drop` carries `enforce: true`, so the bias rules prefer it unless another option wins by the configured margin. The build path does not ask this catalog. The automatic memory is the project memory above. The standing notes stay the operator's own lines.

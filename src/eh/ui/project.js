@@ -203,7 +203,12 @@ function manualNow(j, progress) {
         return {tone: "you", title: "Your turn: read the plan and approve it",
             text: "The plan is below. Approving starts the builder for exactly these files: " + files + "." + typing.replace("instead", "changed in the plan"),
             actions: [{label: "Approve the plan and start building", action: "execute", primary: true}]};
-    case "Worker blocked": return {tone: "bad", title: "The builder stopped and needs a new plan", text: "Its reason: " + (j.blocker || "see its report below") + typing,
+    case "Worker blocked":
+        if (j.auto?.asked_programs?.length) return {tone: "you", title: "Your turn: the builder asks to start " + j.auto.asked_programs.join(", "),
+            text: "The approved plan does not list this program, so the harness refused it and asks you. Allowing it repeats the build with the program permitted." + typing,
+            actions: [{label: "Allow " + j.auto.asked_programs.join(", ") + " and continue", action: "execute", allow: true, primary: true},
+                {label: "Let the planner change the plan", action: "resolve"}]};
+        return {tone: "bad", title: "The builder stopped and needs a new plan", text: "Its reason: " + (j.blocker || "see its report below") + typing,
         actions: [{label: "Let the planner fix the plan", action: "resolve", primary: true}]};
     case "Check failed": return {tone: "bad", title: "The check did not pass", text: (j.blocker || progress.failure || j.error || "") + typing,
         actions: [j.blocker ? {label: "Let the planner fix the plan", action: "resolve", primary: true} :
@@ -294,7 +299,7 @@ function projectView(view) {
         ["goal", "Goal · repeat until the check passes"]]) modeSel.add(new Option(label, key));
     modeSel.setAttribute("aria-label", "How it runs");
     attemptsIn.type = "number"; attemptsIn.min = 1; attemptsIn.max = 200; attemptsIn.setAttribute("aria-label", "Build attempts");
-    goalCheck.placeholder = "Check command that defines done (optional · otherwise the planner proposes one)";
+    goalCheck.placeholder = "Optional check COMMAND, for example python -m pytest -q · not your request · leave empty and the planner names one";
     goalCheck.setAttribute("aria-label", "Check command that defines done");
     const attemptsLabel = add(el("label", "Build attempts at most "), attemptsIn);
     const modeRow = add(el("div", null, "mode-row"), add(el("label", "How it runs "), modeSel), attemptsLabel, goalCheck);
@@ -441,7 +446,7 @@ function projectView(view) {
         newTask = history.value === "new"; selected = newTask ? "" : history.value; selectedProjectTask = selected;
         currentId = null; editingCheck = false; epoch++; rendered = ""; load();
     };
-    async function command(action, binding, preset, chosen) {
+    async function command(action, binding, preset, chosen, allow) {
         if (pending || !state) return;
         pending = true;
         const job = newTask ? null : state.job;
@@ -451,7 +456,7 @@ function projectView(view) {
             const body = {action, id: job?.id, revision: job?.revision, lane: planner.value, worker: worker.value,
                 task: text, note: text, check: check.value, require_gate: required.checked,
                 mode: chosen === undefined ? modeSel.value : chosen, max_rounds: Math.round(Number(attemptsIn.value)) || 8,
-                goal_check: action === "plan" ? goalCheck.value.trim() : "",
+                goal_check: action === "plan" ? goalCheck.value.trim() : "", ...(allow ? {allow: true, worker: job?.worker || worker.value, check: job?.check_cmd || ""} : {}),
                 authority: binding?.authority || authority.value.trim(), pin: binding?.pin || pin.value.trim()};
             const response = await request("/project", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
             selected = response.id; selectedProjectTask = selected; newTask = false; epoch++;
@@ -483,6 +488,8 @@ function projectView(view) {
         const text = streams.map(([, value]) => value).join("\n\n");
         const follow = nearEnd();
         liveReply.hidden = !active && !j?.reply_pending;
+        // The live text belongs to one voice, so the filter hides it with the others.
+        liveReply.className = "chat-message live-reply from-" + (j?.phase === "Executing" ? "builder" : "agent");
         liveWho.textContent = (j?.phase === "Executing" ? "Builder" : "Planner") + (agent ? " · " + agent.name : "") + (text ? " · writing…" : " · working, no text yet…");
         if (liveText.textContent !== text) liveText.textContent = text;
         liveNow.textContent = active ? (progress.operation || "").replace(/^Tool · /, "Right now: ") : "";
@@ -498,7 +505,7 @@ function projectView(view) {
         now.className = "now-box " + what.tone;
         status.textContent = what.title; next.textContent = what.text;
         actions.replaceChildren(...what.actions.map(a => {
-            const b = btn(a.label, () => command(a.action, a.binding, a.note, a.mode));
+            const b = btn(a.label, () => command(a.action, a.binding, a.note, a.mode, a.allow));
             if (a.primary) b.className = "primary";
             b.disabled = (!!other && a.action !== "stop") || (a.action === "execute" && !worker.value);
             return b;

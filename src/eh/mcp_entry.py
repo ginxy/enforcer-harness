@@ -129,6 +129,19 @@ def bound_readers(project, candidate):
             "lean-ctx": lambda _: {f: recall(safe_path(candidate, f)) for f in project.bindings["candidate_files"]}}
 
 
+def project_readers(project):
+    """Cheap answers about the project for an agent: search, a file outline, a map and the project memory."""
+    from eh import memory, memdb
+
+    def remembered(payload):
+        hits, mode = memdb.search(project, str(payload.get("query") or ""), 6) if memdb.up(0.7) else ([], "down")
+        return {"mode": mode, "lines": [memdb.line(hit) for hit in hits]}
+    return {"lean-search": lambda payload: memory.places(project, str(payload.get("query") or ""), 10),
+            "lean-outline": lambda payload: memory.outline(project, str(payload.get("file") or "")),
+            "lean-map": lambda _: memory.repo_map(project),
+            "project-memory": remembered}
+
+
 def _read_message(stream):
     while True:
         line = stream.readline()
@@ -281,6 +294,7 @@ def main(argv: list[str] | None = None) -> int:
                 task=os.environ["EHAR_CURRENT_TASK"]
                 job=store.state(task)["job"]
                 readers={"project-plan":lambda _: store.state(task)["job"]["approval"] or job["spec"]}
+                readers.update(project_readers(store.project))
                 if job["authority"]:
                     from lih.project import load_authority
                     contract,_=load_authority(Path(job["authority"]),job["pin"])

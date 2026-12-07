@@ -27,13 +27,15 @@ Run `ehar --setup` to choose separate editable and planning folders. A dedicated
 | Correct an active turn | Type your correction. The runner saves it, interrupts the turn and starts a revised plan. |
 | Prepare a required gate | `/gate require`, then `/gate prepare` after the plan exists. Inspect the conditions and human review items with `/gate review`. Use `/gate attach` to bind that digest. Worker execution needs separate approval. |
 | See active agents and their process history | `/agents` |
-| Inspect project memory, acceptance criteria, verification or recovery | `/memory`, `/laws`, `/enforcer`, `/decision` |
+| Search, add to or remove from the project memory | `/memory [QUERY]`, `/remember TEXT`, `/forget ID` |
+| Permit a program the builder asked to start | `/allow` |
+| Inspect acceptance criteria, verification or recovery | `/laws`, `/enforcer`, `/decision` |
 | Stop an active turn | `/stop`. Files already written remain in the project. |
 | Reopen a task | The most recent task reopens automatically. Use `/history` and `/open NUMBER` for another task. |
 | Open another task, see commands or exit | `/new`, `/help`, `/quit` |
 | Open the browser view of the same task | `/gui` |
 | Run one pass without approvals | `/auto`. The harness approves the plan, prepares and attaches required sealed rules, runs the build and the check, then stops with the result. |
-| Run until the check passes | `/goal N [CHECK]`, for example `/goal 5 python -m pytest -q`. After a failed check the planner gets the check output and plans again, at most N build attempts (default 8). The check command is fixed after the first plan. The same failure four times stops the run. `/manual` returns to approving each step. `/rounds` lists the rounds. |
+| Run until the check passes | `/goal N REQUEST`, for example `/goal 10 add a second scene in the same style`. A request starts a new task at once. Your own check command goes after `--check`, for example `/goal 5 --check python -m pytest -q`. After a failed check the planner gets the check output and plans again, at most N build attempts (default 8). The check command is fixed after the first plan. The same failure four times stops the run. `/manual` returns to approving each step. `/rounds` lists the rounds. |
 
 ### Running without you
 

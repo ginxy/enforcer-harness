@@ -28,6 +28,17 @@ The harness is strict about a few boundaries and explicit about the ones it does
 
 **One model call at a time per cockpit process.** The lock is in `TaskDesk`.
 
+### Programs a builder may start
+
+A builder's shell runs look-only commands, the approved check and approved programs. Nothing else.
+
+- The plan has a field `programs`. The planner lists every program a step needs.
+- Step by step: approving the plan approves the listed programs. A program the task or the plan names but the list lacks is refused, the build ends as blocked, and the operator is asked: `/allow` or the button permits it and repeats the build.
+- Automatic and goal mode: the planner's listing is one voice, the decision model is the second. `policy.fits` asks the CPU model whether the task or plan requires the program. Both must agree. A program the builder tries during the build without a listing is judged the same way, and only when the task or the plan names it. A model that cannot run allows nothing.
+- An approved program runs alone. A command that chains or redirects is refused.
+- Every decision is in the log with its reason (`Program approved · …`, `Program refused · …`). After a build the conversation lists what the harness refused.
+- A builder reports a step it could not carry out as `STEP NOT DONE: …`. While such a line exists the task is not finished, even when the check passes. In goal mode the planner gets that as the failure evidence.
+
 ## Boundaries the code does not enforce
 
 These are stated because `PROJECT.md`, the host decision, or the LiH adoption doc mention them, and a reader can otherwise assume they are running.

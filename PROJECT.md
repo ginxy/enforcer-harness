@@ -89,7 +89,7 @@ Policy this harness owns, and the GUI configures:
 - A handoff packet carries phase, open obligations, evidence paths, next permitted job id, and authority digest. An incomplete packet does not start the next worker. The enforcer stays in the previous phase.
 - Admission (which decay class, or drop) is a decision-model question. A keeper job writes the store. The model does not write it.
 
-Contract text comes from `lih context`, not from the compressor. Do not turn on a second memory product beside lean-ctx unless a session records a concrete gap.
+Contract text comes from `lih context`, not from the compressor. Do not turn on a second memory product beside lean-ctx unless a session records a concrete gap. Recorded 2026-12-08: lean-ctx kept no project memory here (its hooks stay off), so the operator asked for an OpenSearch store with RRF recall. That store is `eh.memdb`, see `documentation/09-memory.md`.
 
 ### Decision model
 

@@ -19,7 +19,7 @@ sys.path[:0] = [str(ROOT / "src"), str(LIH / "src")]
 from eh.cockpit_backend import Operator
 from eh.task_desk import TaskDesk, invoke
 from eh.hermes_transport import model_transport
-from eh import accounts, autopilot
+from eh import accounts, autopilot, memdb
 from eh.inside import inside, signed_in_by_use
 from eh.project_runs import Runs
 from eh.session_files import PROTOCOL
@@ -88,6 +88,8 @@ def serve(workspace, demo, port, open_browser, run, project):
                         return self.send(accounts.login(args.get("provider")),status=202)
                     if path.path == "/project":
                         return self.send(projects.command(args), status=202)
+                    if path.path == "/memory":
+                        return self.send(operator.project_memory(project, args))
                     if path.path == "/task":
                         return self.send(desk.submit(name, args))
                     if path.path != "/action":
@@ -118,6 +120,8 @@ def serve(workspace, demo, port, open_browser, run, project):
                 if path.path == "/accounts":
                     found=[dict(p) for p in accounts.status(parse_qs(path.query).get("fresh")==["1"])]
                     return self.send({"providers":signed_in_by_use(projects,found)})
+                if path.path == "/memory":
+                    return self.send(operator.project_memory(project, {"q": parse_qs(path.query).get("q", [""])[0]}))
                 if path.path == "/inside":
                     return self.send(inside(projects,operator.keeper,parse_qs(path.query).get("id",[None])[0]))
                 if path.path == "/session":
@@ -170,6 +174,17 @@ def serve(workspace, demo, port, open_browser, run, project):
                 except Exception as exc:  # The controller must outlive one bad step.
                     print("autopilot:", type(exc).__name__, exc, flush=True)
         threading.Thread(target=drive, daemon=True).start()
+        def memory_node():
+            # The project memory: start its node, set it up once, send what waited, mirror the standing notes.
+            try:
+                state = memdb.boot(operator.keeper.items())
+                print("memory:", "up · " + memdb.status()["mode"] if state.get("up") else state.get("reason") or "not up yet", flush=True)
+                if state.get("up"):
+                    memdb.tidy(project)
+            except Exception as exc:  # Memory never stops the server.
+                print("memory:", type(exc).__name__, exc, flush=True)
+        if os.environ.get("EH_MEMDB", "1") != "0":
+            threading.Thread(target=memory_node, daemon=True).start()
         def selected_provider(_,prompt):
             job=projects.state()["job"]
             if not job:

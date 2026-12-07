@@ -32,6 +32,9 @@ def rig(tmp_path, monkeypatch):
             content = script["builds"].pop(0) if script["builds"] else "wrong"
             if isinstance(content, Exception):
                 raise content
+            if isinstance(content, tuple):
+                (project / "out.txt").write_text(content[0], encoding="utf-8")
+                return content[1]
             if content.startswith("WORKER BLOCKED"):
                 return content
             (project / "out.txt").write_text(content, encoding="utf-8")
@@ -89,6 +92,20 @@ def test_goal_mode_repeats_with_the_evidence_until_the_check_passes(rig):
     assert detail["answer"] == "Wrote out.txt." and "out.txt" in detail["prompt"]
     assert {m["round"] for m in job["messages"]} == {1, 2}
     assert job["messages"][-1]["channel"] == "auto" and "Goal reached" in job["messages"][-1]["text"]
+
+
+def test_a_step_the_builder_left_out_keeps_a_passing_check_from_finishing_the_task(rig):
+    rig["script"]["builds"] = [("right", "Wrote out.txt.\nSTEP NOT DONE: step 2, the viewer was refused"), "right"]
+    job = rig["drive"](rig["start"]("goal", max_rounds=4))
+    assert job["phase"] == "Check passed", job["error"]
+    assert job["auto"]["attempts"] == 2
+    assert any(e["message"].startswith("Not finished · the check passed, but the builder reported 1 plan step(s) as not done")
+               for e in job["events"])
+    assert any(m["role"] == "Harness" and "the viewer was refused" in m["text"] for m in job["messages"])
+    second_plan = [p for kind, p in rig["script"]["prompts"] if kind == "plan"][1]
+    assert "the viewer was refused" in second_plan
+    build = [p for kind, p in rig["script"]["prompts"] if kind == "build"][0]
+    assert "STEP NOT DONE: " in build and "LESSON: " in build
 
 
 def test_the_same_failure_four_times_stops_the_run_instead_of_looping(rig):
@@ -224,6 +241,21 @@ def test_a_check_that_cannot_start_goes_back_to_the_planner_before_any_build(rig
     for fine in ("", rig["script"]["check"], "type out.txt | findstr right", "if exist out.txt (exit 0) else (exit 1)",
                  'powershell -NoProfile -Command "if (1 -eq 1) {exit 0}"', ".\\build\\app.exe --selftest"):
         assert check_problem(fine, rig["project"]) == "", fine
+    # A request typed where the check command belongs is refused, and one stored earlier is not carried on.
+    store = rig["store"]
+    with pytest.raises(ValueError, match="type it as the request"):
+        rig["start"]("goal", goal_check="please-9431 build three more scenes")
+    done = rig["start"]("")
+    with store.db() as db:
+        db.execute("UPDATE project_runs SET phase='Check passed',mode='goal',auto=? WHERE id=?",
+                   (json.dumps({"check": "please-9431 build three more scenes", "check_fixed": True}), done))
+    with pytest.raises(ValueError, match="type it as the request"):
+        store.command(dict(action="mode", id=done, mode="goal", goal_check="please-9431 build more"))
+    store.command(dict(action="mode", id=done, mode="goal"))
+    assert store.state(done)["job"]["auto"]["check_fixed"] is False
+    assert "please" not in store.state(done)["job"]["auto"]["check"]
+    with store.db() as db:
+        db.execute("DELETE FROM project_runs WHERE id=?", (done,))
     rig["script"]["plans"] = [{"check": powershell}, {}]
     rig["script"]["builds"] = ["right"]
     job = rig["drive"](rig["start"]("auto"))

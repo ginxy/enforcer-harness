@@ -429,6 +429,7 @@ class Runs:
                 if not row:
                     raise ValueError("Select a task first.")
                 mode, auto = self.auto_settings(args, row["lane"], row["round"] or 0)
+                self.runnable_check(auto)
                 if mode:
                     auto["resume"] = True  # Choosing the mode on a stopped task is the order to continue.
                     if row["phase"] in ("Check passed", "Gate DONE"):
@@ -436,6 +437,8 @@ class Runs:
                         auto.update(reached=row["revision"] + 1, verified=True)
                     # The check that measures the goal survives a pause. A planner cannot swap it later.
                     earlier = json.loads(row["auto"] or "{}")
+                    if earlier.get("check") and check_problem(earlier["check"], self.project):
+                        earlier = {}  # A stored check that cannot start is dropped, not carried on.
                     if not auto["check"]:
                         auto.update(check=earlier.get("check") or (row["check_cmd"] if mode == "goal" else ""),
                                     check_fixed=bool(earlier.get("check_fixed")))
@@ -482,6 +485,7 @@ class Runs:
                     raise ValueError("Describe the task in 1–12000 characters.")
                 self.require_lane(lane, LANES)
                 mode, auto = self.auto_settings(args, lane, 1)
+                self.runnable_check(auto)
                 identifier = uuid.uuid4().hex
                 db.execute(
                     """INSERT INTO project_runs(id,project,task,lane,phase,started,updated,pulse,generation,authority,pin,gate_required,mode,auto)
@@ -632,6 +636,17 @@ class Runs:
                     )
                 elif action == "execute":
                     retry = row["phase"] == "Check failed" and bool(row["approval"])
+                    permit = []
+                    if args.get("allow") is True:
+                        # The builder asked for a program outside the plan. Allowing it repeats the build with it.
+                        settings = json.loads(row["auto"] or "{}")
+                        permit = settings.get("asked_programs") or []
+                        if row["phase"] != "Worker blocked" or not permit or not row["approval"]:
+                            raise ValueError("No program is waiting for your permission.")
+                        settings["allowed_programs"] = sorted({*(settings.get("allowed_programs") or []), *permit})
+                        settings["asked_programs"] = []
+                        db.execute("UPDATE project_runs SET auto=? WHERE id=?", (json.dumps(settings), identifier))
+                        retry = True
                     if (row["phase"] != "Plan ready" and not retry) or not row["plan"]:
                         raise ValueError(
                             "Request a fresh plan revision before starting another implementation."
@@ -667,7 +682,8 @@ class Runs:
                         "UPDATE project_runs SET phase='Executing',worker=?,check_cmd=?,answer='',approval=?,recovery='',gate='',blocker='' WHERE id=?",
                         (worker, check, json.dumps(approval), identifier),
                     )
-                    reason = "Automatic mode" if author == "Harness" else "Retry after failed check" if retry else "Reviewed plan"
+                    reason = ("Automatic mode" if author == "Harness" else "You allowed " + ", ".join(permit) if permit
+                              else "Retry after failed check" if retry else "Reviewed plan")
                     message = (f"Approved plan for execution · {reason} · revision {row['revision']} · "
                                f"{WORKERS[worker][0]} · {', '.join(approval['spec']['files']) or 'no editable files'}")
                 elif action == "check":
@@ -726,6 +742,13 @@ class Runs:
         check = self.check_text({"check": args.get("goal_check") or ""})
         return mode, dict(worker=worker, max_rounds=rounds if mode == "goal" else 1, from_round=round_number,
                           check=check, check_fixed=bool(check))
+
+    def runnable_check(self, auto):
+        """Refuse a check of the operator's own that is not a command. A request typed there would stall the task."""
+        problem = check_problem(auto.get("check") or "", self.project)
+        if problem:
+            raise ValueError(problem + " If this text is your request and not a check command, type it as the request: "
+                             "/goal N followed by the request, or the message box in the browser.")
 
     @staticmethod
     def mode_label(mode, auto):

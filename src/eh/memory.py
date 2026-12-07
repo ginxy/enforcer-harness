@@ -1,8 +1,10 @@
-"""Memory policy. Compaction, the read cache, and transcripts are lean-ctx."""
+"""Memory policy and the lean-ctx calls. Project memory itself is eh.memdb."""
 
 from __future__ import annotations
 
 import hashlib
+import json
+import os
 import shutil
 import sqlite3
 import subprocess
@@ -145,6 +147,64 @@ def project_root(path: Path) -> Path:
         if (parent / "PROJECT.md").is_file() and (parent / "src" / "eh").is_dir():
             return parent
     return resolved.parent
+
+
+def lean(args: list[str], cwd, timeout: float = 15.0) -> str:
+    """One lean-ctx call in a project folder. Empty text when it is missing, slow or fails."""
+    binary = lean_ctx_binary()
+    if binary is None or os.environ.get("EH_LEAN_SEARCH") == "0":
+        return ""
+    try:
+        result = subprocess.run([binary, *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                                timeout=timeout, check=False, cwd=str(cwd), stdin=subprocess.DEVNULL,
+                                env={**os.environ, "LEAN_CTX_NO_ONBOARD": "1", "NO_COLOR": "1"})
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return result.stdout if result.returncode == 0 else ""
+
+
+def places(project, query: str, k: int = 8, timeout: float = 15.0) -> list[dict]:
+    """Where a request most likely lands in the project: lean-ctx search over its index, best first."""
+    query = " ".join(str(query or "").split())[:300]
+    if not query:
+        return []
+    out = lean(["semantic-search", query, "--json", "-k", str(k)], project, timeout)
+    start = out.find("[{")  # A note line such as "[lean-ctx gateway: ...]" can come first.
+    try:
+        hits = json.loads(out[start:out.rindex("]") + 1]) if start >= 0 else []
+    except ValueError:
+        return []
+    return [dict(file=str(h.get("file", "")), line=h.get("line"), symbol=str(h.get("symbol", "")),
+                 kind=str(h.get("kind", ""))) for h in hits if isinstance(h, dict) and h.get("file")]
+
+
+def orientation(project, task: str, budget: int = 1500) -> str:
+    """A short map for the planner's first turn, so it opens the right files instead of reading around."""
+    found = places(project, task)
+    if not found:
+        return ""
+    lines, seen = [], set()
+    for hit in found:
+        text = f"- {hit['file']}:{hit['line']}" + (f" · {hit['symbol']}" if hit["symbol"] and "#chunk" not in hit["symbol"] else "")
+        if text not in seen and sum(len(x) + 1 for x in lines) + len(text) <= budget:
+            seen.add(text)
+            lines.append(text)
+    return ("Places in the project that match the request, found by the harness with lean-ctx. Start there and open "
+            "only what you need. They are search hits, not a list of files to change:\n" + "\n".join(lines) + "\n")
+
+
+def outline(project, file: str) -> str:
+    """A file's structure without its body: names, signatures and line numbers."""
+    root = Path(project).resolve()
+    target = (root / file).resolve()
+    if not target.is_relative_to(root) or not target.is_file():
+        raise ValueError("Name a file inside the project.")
+    return lean(["read", str(target), "-m", "map"], root, 30) or "lean-ctx returned no outline for this file."
+
+
+def repo_map(project, tokens: int = 1200) -> str:
+    """The project's most connected files and their symbols, within a token budget."""
+    return lean(["repomap", "--max-tokens", str(tokens)], project, 45) or "lean-ctx returned no map for this project."
 
 
 def recall(path: Path) -> str:

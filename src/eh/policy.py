@@ -18,7 +18,8 @@ LOOK = {
     "tail", "pwd", "echo", "stat", "file", "sort", "git",
     "get-childitem", "gci", "get-content", "gc", "select-string", "sls", "test-path", "get-item",
     "get-location", "get-command", "resolve-path", "get-filehash", "measure-object", "select-object", "sort-object",
-    "format-table", "format-list", "out-string",
+    "format-table", "format-list", "out-string", "get-process", "tasklist", "where-object", "foreach-object",
+    "get-date", "hostname", "whoami",
 }
 GIT_LOOK = {"status", "log", "diff", "show", "ls-files", "rev-parse", "blame", "grep", "describe",
             "shortlog", "ls-tree", "cat-file"}
@@ -55,6 +56,51 @@ CLAUDE_SHELL = {"Bash", "PowerShell"}
 PATH_KEY = re.compile(r"path|file|target|destination|source|directory|folder|uri", re.I)
 
 
+# What stands in front of a program when a shell starts it: PowerShell's call operator, Start-Process, cmd's start.
+LAUNCH = re.compile(r"""^(?:&\s*|start-process\s+(?:-filepath\s+)?|start\s+(?:""\s+)?(?:/\w+\s+)*)""", re.I)
+CHAINS = re.compile(r"[;|<>`\n\r]|&&|\s&\s")
+
+
+def program_key(text):
+    """The name a program is approved under: the file name of the first word, lower case, without .exe."""
+    text = LAUNCH.sub("", str(text or "").strip())
+    match = re.match(r"""\s*(?:"([^"]+)"|'([^']+)'|(\S+))""", text)
+    if not match:
+        return ""
+    word = next(part for part in match.groups() if part)
+    return re.sub(r"\.(exe|cmd|bat|com)$", "", re.split(r"[\\/]", word)[-1].lower())
+
+
+def named(program, text):
+    """True when a text names the program as a word of its own."""
+    return bool(program) and bool(re.search(r"(?<![\w-])" + re.escape(program) + r"(?![\w-])", str(text or ""), re.I))
+
+
+def fits(command, task, plan):
+    """The decision model's part of a grant: does the approved plan require running this command?
+
+    Returns (allowed, share, reason). A model that cannot run allows nothing.
+    """
+    from eh import model_pass
+    program = program_key(command)
+    steps = [line for line in str(plan or "").splitlines() if named(program, line)][:4]
+    situation = (
+        "An agent builds an approved plan. It asks to start a program. Allow only when the task or the plan asks for "
+        "this program to be run. Refuse when the plan does not need it or the command does something else.\n"
+        "Task: " + " ".join(str(task or "").split())[:500] + "\n"
+        "Plan lines that name the program: " + (" | ".join(steps)[:500] or "none") + "\n"
+        "Command: " + str(command)[:200] + "\nDecision:")
+    try:
+        share = float(model_pass.distribution(situation, ["allow", "refuse"])["probabilities"]["allow"])
+    except InterruptedError:
+        raise
+    except Exception as exc:
+        return False, 0.0, "the decision model could not be asked (" + str(exc)[:120] + ")"
+    if share >= 0.5:
+        return True, share, f"the plan names it and the decision model agreed ({share:.0%})"
+    return False, share, f"the decision model did not see it as part of the plan ({share:.0%} for allowing)"
+
+
 def unwrap(command):
     """The command a shell wrapper would run. Codex sends powershell.exe -Command "..."."""
     if isinstance(command, (list, tuple)):
@@ -71,7 +117,7 @@ def unwrap(command):
 
 
 class Policy:
-    def __init__(self, project, mode="read", files=(), check="", servers=(), helpers=True):
+    def __init__(self, project, mode="read", files=(), check="", servers=(), helpers=True, programs=(), grant=None):
         if mode not in ("read", "write"):
             raise ValueError("A policy is read or write.")
         self.project = str(Path(project).resolve())
@@ -80,16 +126,70 @@ class Policy:
         self.check = " ".join((check or "").split())
         self.servers = sorted(servers)
         self.helpers = helpers
+        # Programs the builder may start beyond look-only ones, by program_key.
+        self.programs = sorted({program_key(p) for p in programs if program_key(p)})
+        # How a program that is not approved yet is decided: mode ('' asks the operator after the turn,
+        # 'auto' and 'goal' ask the plan and the decision model now), task, plan, log (a file of decisions).
+        self.grant = dict(grant or {})
+        self.saved = ""
 
     # Stored next to the turn's records so the before-tool hook process can read it.
     def save(self, path):
+        self.saved = str(path)
         Path(path).write_text(json.dumps(vars(self)), encoding="utf-8")
         return str(path)
 
     @classmethod
     def load(cls, path):
         data = json.loads(Path(path).read_text(encoding="utf-8"))
-        return cls(data["project"], data["mode"], data["files"], data["check"], data["servers"], data["helpers"])
+        policy = cls(data["project"], data["mode"], data["files"], data["check"], data["servers"], data["helpers"],
+                     data.get("programs") or (), data.get("grant"))
+        policy.saved = str(path)
+        return policy
+
+    def note(self, **entry):
+        """One line per program decision, read by the job after the turn."""
+        if self.grant.get("log"):
+            try:
+                with open(self.grant["log"], "a", encoding="utf-8") as log:
+                    log.write(json.dumps(entry) + "\n")
+            except OSError:
+                pass
+
+    def program(self, inner):
+        """A command that starts a program. Returns (allowed, reason); reason is empty when this is no program start."""
+        key = program_key(inner)
+        if not key or self.mode != "write":
+            return False, ""
+        if CHAINS.search(LAUNCH.sub("", inner, count=1)):
+            return False, ("the command chains or redirects. An approved program runs alone." if key in self.programs else "")
+        if key in self.programs:
+            return True, ""
+        if not self.grant:
+            return False, ""
+        mode = self.grant.get("mode") or ""
+        if any(key == entry for entry in self.grant.get("refused", [])):
+            return False, f"{key} was already refused in this build."
+        fitting = named(key, self.grant.get("plan")) or named(key, self.grant.get("task"))
+        if mode not in ("auto", "goal"):
+            if not fitting:
+                return False, ""  # Not part of the plan: refused like any other command, without a question.
+            self.note(program=key, command=inner[:300], outcome="asked")
+            return False, (f"{key} is not approved for this build. The operator is asked about it after this turn. "
+                           "Finish what you can without it and report the step as not done.")
+        if not fitting:
+            self.grant.setdefault("refused", []).append(key)
+            self.note(program=key, command=inner[:300], outcome="refused", reason="neither the task nor the approved plan names it")
+            return False, f"neither the task nor the approved plan names {key}, so it does not run."
+        allowed, share, reason = fits(inner, self.grant.get("task"), self.grant.get("plan"))
+        self.note(program=key, command=inner[:300], outcome="allowed" if allowed else "refused", reason=reason, share=share)
+        if allowed:
+            self.programs = sorted({*self.programs, key})
+        else:
+            self.grant.setdefault("refused", []).append(key)
+        if self.saved:
+            self.save(self.saved)
+        return allowed, "" if allowed else f"{key} does not run: {reason}."
 
     def _absolute(self, path):
         text = str(path).strip().strip("`\"'")
@@ -143,8 +243,14 @@ class Policy:
         problem = self._look_only(inner)
         if not problem:
             return True, ""
+        allowed, reason = self.program(inner)
+        if allowed:
+            return True, ""
+        if reason:
+            return False, REFUSED + reason
         return False, (REFUSED + problem + " Only look-only commands run here"
-                       + (", plus the approved check: " + self.check if self.mode == "write" and self.check else "")
+                       + (", plus the approved check: " + self.check[:300] if self.mode == "write" and self.check else "")
+                       + (", plus the approved programs: " + ", ".join(self.programs) if self.programs else "")
                        + ". Use your file tools for reading and editing.")
 
     @staticmethod
@@ -159,7 +265,7 @@ class Policy:
                 return "an empty pipeline part."
             program = words[0].strip("\"'").lower().removesuffix(".exe")
             if program not in LOOK:
-                return f"{words[0]} can change things."
+                return f"{words[0]} is not on the look-only list."
             if program == "git" and (len(words) < 2 or words[1].lower() not in GIT_LOOK):
                 return "this git command can change the repository."
             if any(WRITING_ARGUMENT.match(word.strip("\"'")) for word in words[1:]):
@@ -243,6 +349,10 @@ class Policy:
             return self.server(name, "__")
         if name.startswith("mcp_"):
             return self.server(name)
+        if name == "use_tool":
+            # Grok reaches a connector through its use_tool tool and names the target server__tool.
+            target = str(raw.get("tool_name") or raw.get("name") or raw.get("tool") or call.get("title") or "")
+            return self.server("mcp__" + target, "__")
         return False, REFUSED + f"the tool {name or call.get('title') or kind} is not enabled in harness sessions."
 
     def codex_change(self, changes):

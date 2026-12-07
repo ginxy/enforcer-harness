@@ -119,8 +119,9 @@ td .inside-mark{white-space:normal}
 /* Rounds: one fold per pass from plan to outcome. Unattended runs stay readable when they get long. */
 .chat-filter{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}.chat-filter button{margin:0;padding:3px 12px;border-radius:999px;font-size:.9rem}
 .chat-filter button[aria-pressed=true]{background:#194746;color:#fff}
-.chat-scroll[data-show=user] .chat-message:not(.from-user):not(.live-reply),.chat-scroll[data-show=agent] .chat-message:not(.from-agent):not(.live-reply),
-.chat-scroll[data-show=builder] .chat-message:not(.from-builder):not(.live-reply),.chat-scroll[data-show=note] .chat-message:not(.from-note):not(.live-reply){display:none}
+.chat-scroll[data-show=user] .chat-message:not(.from-user),.chat-scroll[data-show=agent] .chat-message:not(.from-agent),
+.chat-scroll[data-show=builder] .chat-message:not(.from-builder),.chat-scroll[data-show=note] .chat-message:not(.from-note),
+.chat-scroll[data-show=user] .plan-card,.chat-scroll[data-show=builder] .plan-card,.chat-scroll[data-show=note] .plan-card{display:none}
 .round{border:1px solid #d6dfd8;border-left:5px solid #bac8c1;border-radius:6px;margin:0 0 .7rem;background:#fff}
 .round[data-tone=done]{border-left-color:#288a65}.round[data-tone=blocked]{border-left-color:#ad433a}.round[data-tone=active]{border-left-color:#d08a12}
 .round>summary{display:flex;flex-wrap:wrap;gap:.2rem .7rem;align-items:baseline;padding:.5rem .8rem;background:#f5f7f4;border-radius:6px;font-weight:400}
