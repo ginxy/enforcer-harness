@@ -1,0 +1,4 @@
+{
+  "chat.pipeline": {"sealed": true, "result": {"messages": ["hello"]}},
+  "build.context": {"sealed": true, "steps": ["contract.context", "candidate.sources"]}
+}

@@ -29,11 +29,13 @@ Each lane is its own process, attached to the same sidecar. One orchestrator per
 |---|---|---|
 | Orchestrator | `agy --model gemini-pro-orchestrator-neon` | Planning and review |
 | Neon worker | `agy --model gemini-4-neon-high` | Implementation on the Google quota |
-| Opus | `agy --model claude-opus-5-5-high` or `claude -p` | The named subscription pays |
-| Codex | `codex exec` | OpenAI subscription |
+| Opus | `agy --model claude-opus-5-5-high` | `claude -p` is not a live lane until the Anthropic credit balance returns. This agy row is listed and not yet probed. |
+| Codex | `codex exec --skip-git-repo-check` | OpenAI subscription. Drop the flag only after this directory is a trusted git repo. |
 | Portable shell | `hermes` | Interactive work, hooks, dashboard, non-Google models |
 
 ## OS guard on agy lanes
+
+Out of date since 2026-12-07: `agy` has a pre-tool hook and the harness uses it. See `002-provider-sessions.md`. The original text follows.
 
 `agy` has no documented pre-tool hook. Until a spike shows one, an `agy` lane is refused at the OS guard and at the single MCP entry. The guard stops `git push`, `rebase`, `reset --hard`, and writes into the archive before the command runs. The sandbox stays on.
 

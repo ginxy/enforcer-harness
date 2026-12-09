@@ -1,0 +1,57 @@
+Extract the full ZIP. Install Hermes Agent and sign in to at least one supported subscription CLI. Run .\scripts\install.ps1 once. Open a new PowerShell in your project folder and run ehar.
+The harness is rebuilt and installed. I fixed the failure that ended your Grok turn. The orchestrator can now read the dedicated planning folder, and a refused tool request shows the path and reason in both interfaces.
+
+For the next check, open a fresh PowerShell and run:
+
+cd C:\Users\espos\Documents\enforcer-harness-for-vam
+ehar
+
+This reopens the saved Lucy task. Its gate still needs preparation and approval. Type /gate prepare, inspect the proposed checks with /gate review, then use /gate attach if they match your requirements. /execute separately approves the worker. I left scene execution paused for your check.
+
+The GUI now opens on an interactive Workflow diagram showing dependencies, the current phase, and what is waiting. Enforcer shows the actual gate rules and their recorded verdicts. Open project terminal opens the CLI on the selected task. Conversation has its own paged panel. I verified with 160 messages that incoming replies preserve your draft and reading position.
+
+All 35 harness tests passed. The combined suite had 93 passes, 65 skips, and two vendored failures caused by this Windows account’s symbolic-link permissions. The current LiH collector accepts candidate files up to 5,000,000 bytes each. In-game physics still needs a VaM check.
+
+The rebuilt archives are byte-identical. I also extracted the release and tested its bundled launcher and gate workflow. Release ZIP (logic-in-harness-lih.zip) · Versioned ZIP (dist/enforcer-harness-0.2.0-windows-x64.zip)
+
+The hook checks paid out with two weaknesses that I countered, and the plan is implemented. One part is not as planned: the terminal view still runs inside the Hermes terminal shell.
+
+Verified
+- All 13 test files pass (101 tests), including new ones for the rules, undo, hook and a fake agent.
+- All four CLIs, live through the new session layer: streamed text, a resumed session that remembered a code word, and refused writes and shell workarounds. agy, grok and claude then wrote only the approved file.
+- Codex put the approved and the unapproved file in one change, so the whole change was refused; its approved write through the harness is unproven.
+- Two real tasks through throwaway cockpits (Grok; Neon planner + Neon builder): plan streamed, approval, build, notes.txt refused.
+- Both real tasks ended "builder is stuck" because the system Python has no pytest, so the harness's own check step did not run live.
+- Task and Accounts pages checked by headless screenshot only; nothing was clicked.
+
+Hook checks (agy)
+- The hook denies file writes, shell commands and Neon's own plan-exit step, and it also gates helper agents.
+- Weakness: a crashing or hanging hook lets the tool through, and a hook file outside the project does not fire.
+- Counter: the hook answers deny on any internal error, a self-test must be refused before each session starts, and snapshot-and-undo runs after every turn.
+
+What changed
+- Agents: each planner or builder turn is a live session in the vendor's own CLI; Hermes no longer executes tools.
+- Rules: a read turn changes nothing; a write turn changes only the approved files and may run the approved check command.
+- Undo: changes outside the approved files are put back and the agent's version is kept in the records folder. This needs git installed.
+- Browser: one Task screen, plain words (planner, builder, sealed rules), a glossary in Help, the old pages under "Under the hood".
+- Accounts: page and /accounts show installed and signed-in state; /login NAME opens the vendor's browser sign-in. Grok cannot report its sign-in.
+- Terminal: live reply block, yes approves a plan, plain help; bundle rebuilt.
+- Docs: new docs/decisions/002-provider-sessions.md; README, WORK.md, 001 and chapter 19 point to it.
+
+Not done
+- Terminal view (ehar) still needs Hermes as its shell; the browser view (ehar gui) does not.
+- Terminal not run interactively after the rebuild.
+- "Under the hood" pages are relabelled and explained, but not bound to the live task.
+- Release ZIP and dist/ not rebuilt.
+- Documentation chapters 02, 03, 04, 13, 16, 17, 20 still describe the old tool path.
+
+Behaviour to know
+- Files you edit by hand during a turn are treated as outside changes and put back; your version is kept under undone.
+- Files matching the project's .gitignore are not watched by the undo layer.
+- Helper batches are gone; an agent uses its own helpers under the same rules.
+- A running cockpit needs a restart to pick up the changes.
+
+Leftovers on your machine
+- C:\Users\espos\.gemini\antigravity-cli\eh-spike and ...\antigravity-cli\mcp\harness are from the spike and can be deleted.
+- ...\antigravity-cli\enforcer-harness is the harness's private agy settings folder; keep it.
+- scripts/, src/ and tests/ are untracked in git, so these changes have no commit behind them. Nothing was committed.

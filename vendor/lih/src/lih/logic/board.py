@@ -39,6 +39,15 @@ def _runs(ws: Workspace) -> list[dict]:
     return runs
 
 
+def feature_law_matrix(obligations: list[dict]) -> dict:
+    matrix = {}
+    for item in obligations:
+        cell = matrix.setdefault(item["feature"] or "-", {}).setdefault(item["law"], {})
+        verdict = item.get("verdict", "Unverified")
+        cell[verdict] = cell.get(verdict, 0) + 1
+    return matrix
+
+
 def board_data(ws: Workspace) -> dict:
     state = ws.state()
     features = []
@@ -57,13 +66,12 @@ def board_data(ws: Workspace) -> dict:
         )
     last = ws.last_run()
     obligations: list[dict] = []
-    matrix: dict[str, dict[str, dict[str, int]]] = {}
+
     if last and (last / "decision.json").is_file():
         decision = json.loads((last / "decision.json").read_text())
         for item in decision["obligations"]:
             obligations.append({k: item[k] for k in ("id", "law", "feature", "verdict", "reasons")})
-            cell = matrix.setdefault(item["feature"] or "-", {}).setdefault(item["law"], {})
-            cell[item["verdict"]] = cell.get(item["verdict"], 0) + 1
+
     actions = _lines(ws.state_dir / "actions.jsonl")
     denied = [a for a in actions if not a.get("allow")]
     return {
@@ -74,7 +82,7 @@ def board_data(ws: Workspace) -> dict:
         "features": features,
         "laws": [{"id": law["id"], "title": law["title"]} for law in ws.bundle.laws],
         "last_run": last.name if last else None,
-        "matrix": matrix,
+        "matrix": feature_law_matrix(obligations),
         "obligations": obligations,
         "runs": _runs(ws),
         "events": _lines(ws.state_dir / "events.jsonl", 300),

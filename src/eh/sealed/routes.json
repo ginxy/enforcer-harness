@@ -1,0 +1,11 @@
+{
+  "chat.read": {"sealed": true, "child": "fixture_child", "result": {"messages": ["hello"]}},
+  "draft.route": {"sealed": false, "child": "fixture_child", "result": {"messages": []}},
+  "contract.context": {"sealed": true, "reader": "contract"},
+  "candidate.sources": {"sealed": true, "reader": "lean-ctx"},
+  "project.plan": {"sealed": true, "reader": "project-plan"},
+  "project.search": {"sealed": true, "reader": "lean-search"},
+  "project.outline": {"sealed": true, "reader": "lean-outline"},
+  "project.map": {"sealed": true, "reader": "lean-map"},
+  "project.memory": {"sealed": true, "reader": "project-memory"}
+}

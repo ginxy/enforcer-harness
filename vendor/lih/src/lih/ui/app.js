@@ -1,5 +1,7 @@
 "use strict";
 const DATA = JSON.parse(document.getElementById("lih-data").textContent);
+const embedded = window.parent !== window && location.protocol === "http:";
+if (embedded) document.body.classList.add("embedded-map");
 const $ = (id) => document.getElementById(id);
 const YORA = DATA.catalog?.system === "YORA";
 let activeRun = 0, selectedRule = DATA.contract.rules[0].id, selectedObserver = YORA ? "cockpit" : "tests";
@@ -104,10 +106,59 @@ function render() {
   renderRules(); renderObservers(); renderWorkflow(); renderContext();
   if (YORA) renderYora();
   if (page === "map") drawGraph();
+  renderHarness();
+}
+function renderHarness() {
+  const harness = DATA.harness;
+  if (!harness) {
+    const run = current(), c = run.controller;
+    $("report-mode").textContent = c.source;
+    $("scenario-description").textContent = c.run_id;
+    $("enforcer-phase").textContent = [c.phase || "Verification lifecycle unavailable", c.life?.life_phase || "Job-life state unavailable for this run."].join(" · ");
+    const box = clear("teeth-table");
+    table(box, ["Job", "Attempts", "Status"], c.jobs.map(j => [j.kind, j.attempts, j.status]));
+    c.events.forEach(e => box.append(node("p", e.before_phase + " → " + e.after_phase + " · " + e.payload.type)));
+    for (const [name, href] of [["Gate decision", run.decision_href], ["Receipt", run.receipt_href]]) {
+      if (href) { const a = node("a", name); a.href = href; box.append(a, " "); }
+      else box.append(node("p", "No receipt recorded"));
+    }
+    $("laws-sealed").textContent = run.rules.map(r => r.id).join(", ");
+    for (const id of ["laws-drafts", "mcp-routes", "inject-lines", "handoff-status", "decision-catalogs", "seal-refusal"])
+      $(id).textContent = "No record in this historical report.";
+    return;
+  }
+  $("report-mode").textContent = "Fixture";
+  const sealed = clear("laws-sealed");
+  harness.sealed_laws.forEach((law) => sealed.append(node("p", law)));
+  $("sealed-gate").textContent = harness.gate ? "gate sealed" : "gate off";
+  const drafts = clear("laws-drafts");
+  harness.drafts.forEach((draft) => drafts.append(node("p", `${draft.kind}: ${draft.text}`)));
+  $("enforcer-phase").textContent = `step ${harness.step_phase} / life ${harness.life_phase}`;
+  table($("teeth-table"), ["Rule", "Program", "Result"], harness.teeth.map((row) => [
+    row.id,
+    row.program || "(empty)",
+    row.gap ? "gap" : (row.passed ? "met" : "not-met"),
+  ]));
+  $("mcp-tools").textContent = harness.tools.join(", ");
+  const routes = clear("mcp-routes");
+  harness.routes.forEach((route) => routes.append(node("p", `${route.intent} sealed=${route.sealed}`)));
+  const injectLines = clear("inject-lines");
+  harness.inject.forEach((line) => injectLines.append(node("p", line)));
+  const handoff = harness.handoff;
+  $("handoff-status").textContent = handoff.started
+    ? `started ${handoff.phase}`
+    : `held at ${handoff.phase}; missing ${handoff.missing.join(", ")}`;
+  const catalogs = clear("decision-catalogs");
+  Object.entries(harness.catalogs).forEach(([name, ids]) => catalogs.append(node("p", `${name}: ${ids.join(", ") || "(lanes)"}`)));
+  $("seal-refusal").textContent = harness.weaken.sealed
+    ? "weakening sealed"
+    : "refused weakening seal";
 }
 function renderRules() {
   const category = $("category-filter").value;
-  const rules = current().rules.filter((rule) => category === "all" || rule.category === category);
+  const term = $("rule-search").value.toLowerCase();
+  const rules = current().rules.filter(rule => (category === "all" || rule.category === category)
+      && (rule.id + " " + rule.statement).toLowerCase().includes(term));
   table($("rule-table"), ["Element", "Requirement", "Observer", "Result"], rules.map((rule) => {
     const button = node("button", rule.id);
     button.style.cssText = "border:0;background:none;color:#007f78;padding:0;text-align:left;font:inherit;cursor:pointer";
@@ -115,6 +166,7 @@ function renderRules() {
     return [button, rule.statement, rule.observer, status(effective(rule))];
   }));
 }
+$("rule-search").addEventListener("input", renderRules);
 $("category-filter").addEventListener("change", renderRules);
 function svg(tag, attributes = {}) {
   const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -151,6 +203,8 @@ function inspect(id, redraw = true) {
   panel.append(node("p", rule.category.toUpperCase(), "eyebrow"), node("h3", id), status(effective(rule)), node("p", rule.statement));
   const details = node("dl");
   [["Decision reason", rule.reason], ["Requires", rule.requires.join(", ") || "No prerequisites"], ["Blocked by", rule.blocked_by.join(", ") || "Nothing"], ["Real observer", rule.observer], ["Raw observation status", rule.status]].forEach(([name, value]) => { details.append(node("dt", name), node("dd", value)); });
+  const binding = DATA.bindings.rules[id];
+  if (binding) details.append(node("dt", "Observer binding / Rego check"), node("dd", JSON.stringify(binding)));
   panel.append(details);
   const definition = DATA.contract.rules.find((item) => item.id === id);
   if (YORA && definition.sources?.length) {
@@ -164,6 +218,11 @@ function inspect(id, redraw = true) {
   const button = node("button", "Inspect real evidence");
   button.addEventListener("click", () => { selectedObserver = rule.observer; setPage("bindings"); renderObservers(); });
   panel.append(button);
+  if (embedded) {
+    const draft = node("button", "Draft this rule");
+    draft.addEventListener("click", () => parent.postMessage({rule: id, run: current().controller.run_id}, location.origin));
+    panel.append(draft);
+  }
   if (redraw) drawGraph();
 }
 function renderObservers() {
@@ -315,3 +374,4 @@ if (YORA) {
   });
 }
 render();
+if (location.hash === "#map") setPage("map");

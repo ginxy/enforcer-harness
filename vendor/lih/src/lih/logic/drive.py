@@ -68,12 +68,13 @@ def run_session(
         command += ["--model", model]
     env = dict(os.environ)
     with (directory / "output.txt").open("wb") as out:
-        process = subprocess.Popen(
+        from lih.process import spawn, stop
+
+        process = spawn(
             command,
             cwd=ws.candidate,
             stdout=out,
             stderr=subprocess.STDOUT,
-            start_new_session=True,
             env=env,
         )
         try:

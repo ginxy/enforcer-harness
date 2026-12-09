@@ -5,7 +5,15 @@ set -euo pipefail
 : "${LIH_AUTHORITY_SHA256:?Set its externally approved manifest digest}"
 : "${LIH_CANDIDATE_DIR:?Set the candidate source root}"
 : "${LIH_OUTPUT_DIR:?Set a writable evidence output directory}"
-exec "$LIH_TRUSTED_HOME/.venv/bin/lih" gate \
+runner=("$LIH_TRUSTED_HOME/.venv/bin/lih")
+if [[ ${OS:-} == Windows_NT ]]; then
+  trusted="$(cygpath -u "$LIH_TRUSTED_HOME")"
+  python="$trusted/.venv/Scripts/python.exe"
+  if [[ ! -x "$python" ]]; then python="$trusted/../../runtime/python/python.exe"; fi
+  export PYTHONPATH="$(cygpath -w "$trusted/src")"
+  runner=("$python" -m lih.cli)
+fi
+exec "${runner[@]}" gate \
   --authority "$LIH_AUTHORITY_DIR" \
   --pin "$LIH_AUTHORITY_SHA256" \
   --require-pin \

@@ -1,0 +1,4 @@
+{
+  "chat.read": {"sealed": true, "child": "fixture_child", "result": {"messages": ["hello"]}},
+  "draft.route": {"sealed": false, "child": "fixture_child", "result": {"messages": []}}
+}

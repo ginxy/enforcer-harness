@@ -6,13 +6,16 @@ SQLite commits transitions with their outbox jobs; a process lock serializes loc
 
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import json
+import os
 import sqlite3
 import subprocess
 from contextlib import closing, contextmanager
 from pathlib import Path
+
+if os.name == "nt":
+    import msvcrt
 
 from lih.engine import collect_and_gate
 from lih.project import (
@@ -121,14 +124,33 @@ def init(authority: Path, pin: str, candidate: Path, state: Path, run_id: str) -
 def locked(state: Path):
     if not (state / "controller.sqlite3").is_file():
         raise ContractError(f"No enforcer state at {state}")
-    with (state / "controller.lock").open("a") as lock:
+    with (state / "controller.lock").open("a+") as lock:
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as exc:
+            if os.name == "nt":
+                if lock.seek(0, os.SEEK_END) == 0:
+                    lock.write(" ")
+                    lock.flush()
+                lock.seek(0)
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except (BlockingIOError, OSError) as exc:
+            if os.name != "nt" and not isinstance(exc, BlockingIOError):
+                raise
             raise ContractError("Another enforcer tick is active; retry later.") from exc
-        with closing(sqlite3.connect(state / "controller.sqlite3", timeout=0)) as db:
-            db.row_factory = sqlite3.Row
-            yield db
+        try:
+            with closing(sqlite3.connect(state / "controller.sqlite3", timeout=0)) as db:
+                db.row_factory = sqlite3.Row
+                yield db
+        finally:
+            if os.name == "nt":
+                try:
+                    lock.seek(0)
+                    msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+                except OSError:
+                    pass
 
 
 def check_context(config: dict) -> None:
