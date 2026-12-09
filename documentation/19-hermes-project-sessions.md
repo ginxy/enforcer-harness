@@ -1,42 +1,48 @@
 # Project sessions
 
-> Changed 2026-12-07. Agents now run in their own CLI sessions, and Hermes no longer executes tools. `docs/decisions/002-provider-sessions.md` is the current description of how a turn runs, how tool requests are judged and how changes outside the plan are undone. Screen words changed too: orchestrator is **planner**, worker is **builder**, gate and authority are **sealed rules**, and the browser shows one **Task** screen. The helper batches (`eh_parallel`) are gone: an agent uses its own helper agents, under the same rules. Where the text below disagrees, 002 wins.
+Each planner and builder turn is a live session in the vendor CLI. Hermes draws the terminal and does not run the tools. The mechanism, the three safeguards, and the limits are [21-live-turns.md](21-live-turns.md). The decision record is `docs/decisions/002-provider-sessions.md`.
+
+Screen words: the model that plans is the **planner**, the model that edits is the **builder**, a fingerprinted rule folder is **sealed rules**, and the browser opens on **Task**. An agent may use its own helper agents. They work under the same turn policy.
 
 ## Launch and execution
 
-Run `ehar` in your project directory. The Windows launcher starts a loopback cockpit and opens a dedicated Hermes profile with the Enforcer terminal bundle. The profile registers the draft and sealed MCP connectors. A session-local provider adapter supplies headless subscription inference. The subscriptions use their own CLIs and credentials.
+Run `ehar` in the project directory, or `ehar --project <folder>`. The launcher starts the loopback cockpit, opens the browser on Task, and opens the Hermes terminal built from `integrations/hermes/project-tui`. The first terminal screen is **Choose your planner**. Enter a number or a model id.
 
-The terminal uses the Hermes gateway, Ink layout, transcript and composer. The picker binds the planner model. Each submitted turn starts a Hermes agent against the chosen project, and the chosen model supplies its responses through a local authenticated HTTP adapter. Hermes dispatches the tool calls. The worker gets the reviewed file allowlist and the approved handoff. Each turn starts a new provider process and receives the persisted project history. The activity feed shows process lifecycle and tool events as they arrive. Completed replies are added to the shared conversation.
+Type the task and press Enter. The planner's reply streams while it works. When the plan is ready, type `yes` or press **Approve the plan and start building**. A new plan revision clears that approval. Switch planners between turns with `/planner ID` or **Switch planner** in Settings. `/stop` ends the active turn. `/history` and `/open NUMBER` reopen a task. `/new` starts another.
 
-The browser opens on **Project**. Start a task there or in the terminal. The planner populates the goal, steps, editable paths, acceptance criteria, independent check and worker startup memory. The worker can edit after you select **Approve plan and start worker** or enter `/execute`. A new plan revision requires fresh approval. Switch orchestrators between turns with `/orchestrator ID` or the browser selector and **Switch orchestrator**. Use `/stop` to end an active turn before switching. Open a saved task from the task selector or with `/history` and `/open NUMBER`. Earlier text-only plans need a revision to establish their file scope.
+The builder can change only the files listed in the approved plan. The check command runs in the harness, after the builder stops. Sealed rules, when attached, run after a passing check.
 
 ## Steering and setup
 
-In the terminal, type `/` or a command prefix and use ↑ or ↓ to highlight a command. Press Enter to run it, or Tab to fill it in for editing. Selecting `/ask`, `/steer`, or `/revise` leaves the cursor after the command so you can type your message and press Enter.
+In the terminal, type `/` and use ↑ or ↓. Enter runs the command. Tab fills it in. `/ask`, `/steer`, and `/revise` leave the cursor so you can type the rest.
 
-Open **Workflow** to trace the brief, editable scope, required authority, worker approval, implementation, check and receipt. Select a node to inspect the data it uses. **Enforcer → Gate dependencies** draws the rules from the task’s prepared or attached authority. A rule acquires a verdict only when a recorded decision supplies one.
+The Task page shows where the task stands (Plan, Approve, Build, Check), the rounds, the conversation, and Settings. The rule checker draws the sealed rules for the open task. A rule shows a verdict when a recorded decision has one. Until then the status is Awaiting evidence.
 
-The terminal and Project view show the same phase, runner heartbeat, last activity and next action. Use `/status` for an instant update. During a run, ordinary messages and the browser’s **Send to orchestrator** button open a conversation about current progress. Use `/ask MESSAGE` to ask this way at any phase.
+`/status` prints the phase, the heartbeat, and the next action. During a busy phase, ordinary text asks a question and the work continues. The reply streams into the conversation. `/stream` prints the current excerpt. `/agents` lists helper agents and their state.
 
-Neon and Grok display public reply text from their existing CLI output as it arrives. The primary Neon implementation worker also has a labeled preview. Use `/stream` for the current excerpt. A quiet interval can occur before the provider starts emitting answer text. The Activity panel and `/agents` show delegated assignments and their state.
+`/steer TEXT`, or **Stop it and replan with this**, stops the turn and asks for a new plan. Files already written stay until the snapshot's undo rules say otherwise. A file outside the approved list is put back at the end of the turn. The agent's copy is kept under that session's `undone` folder.
 
-Ask the orchestrator to split independent research or implementation work. It can dispatch up to four helpers in a batch using the selected provider account. Planning and concurrent chat can delegate read-only research. During implementation each helper can edit its assigned subset of approved files. Writable assignments in a batch must be disjoint. The coordinator receives the reports before the project check and gate run. Agents do their own model work and consume provider usage.
-
-To change the running work, use `/steer MESSAGE` or **Interrupt and replan**. This stops the current turn and requires approval of the revised plan. Files already written are preserved. The browser keeps activity, plan review and conversation in separate panels. Earlier messages can be loaded in the conversation panel. The Enforcer tab shows the selected project gate above historical evidence.
-
-If the plan needs a sealed gate, choose **Prepare verification with orchestrator** or type `/gate prepare`. The orchestrator proposes content conditions scoped to the editable files and lists outstanding human checks. The harness seals the JSON, text or hash conditions and writes `verification-review.json` in the planning workspace. Inspect those conditions and the digest in Project setup or with `/gate review`. **Review and attach gate** or `/gate attach` binds it to the task. An existing independently approved authority can also be attached by folder and SHA-256. Human review items, including in-game behavior, remain separate from the automated verdict. The current LiH collector accepts candidate files up to 5,000,000 bytes each.
+`/gate require` marks the task as needing sealed rules. `/gate prepare` asks the planner for checks scoped to the plan's files, plus human review items. The harness writes the sealed folder and `verification-review.json`. `/gate review` prints the proposal. `/gate attach` binds that digest. An existing folder is `/gate <64-hex digest> <folder>`. The builder cannot edit the sealed folder. Human review items stay outside the automated verdict.
 
 ## Verification and evidence
 
-If the worker reports a blocker or a required gate input is missing after implementation, the harness records **Worker blocked** and skips automatic verification. Choose **Investigate blocker** or type `/resolve` for a read-only planning turn. The orchestrator can propose a revised plan for approval or ask for specific evidence under **Plan needs input**. Type your answer in the terminal or use **Answer planning question** in the browser. Older runs retain the result of any check that actually ran.
+A builder that stops with a blocker is **Worker blocked**. The check is skipped. `/resolve`, or **Let the planner fix the plan**, starts a read-only planning turn. The planner may return a revised plan or ask a question (**Plan needs input**). Type the answer in the box.
 
-On execution, the harness records operator approval, validates the attached gate and its editable scope, and gives the worker that current record on every tool turn. The original plan and human review remain available with their planning-time wording. Live activity shows the authorization and the executable used for the independent check. On Windows, a bare `python3` check uses the harness Python when the command is missing or points to the WindowsApps alias.
+Approving records the revision, the file list, the check command, and the sealed-rules pin. The builder's session receives that policy. On Windows a bare `python3` check uses the harness Python when the command is missing or points at the WindowsApps alias.
 
-After **Check failed**, inspect the worker report and the check output. If implementation still needs work, use **Review plan to retry worker** followed by **Approve plan and retry worker**, or type `/execute` after reviewing `/plan`. This grants a fresh worker turn with the existing gate. When the files are ready and only verification needs repeating, use **Run check** or `/check`.
+After **Check failed**, read the check output in the log. **Let the planner fix the plan** sends the failure to the planner. **Run the check again** repeats the command when the files are already in place. `/allow` permits a program the builder asked for and repeats the build.
 
-A project check runs the command you reviewed in the project directory. Its output, exit code and worker report are saved. For sealed projects, launch with `--authority` and `--pin` before creating the task. Keep both the sealed authority and the operator workspace outside your candidate directory. The task retains its authority binding on resume. After a successful check (or after implementation when the check is empty), LiH independently verifies the candidate, records its controller jobs, and issues a receipt on success. The Project panel links the resulting evidence. Other cockpit pages expose the evidence run named in their header, including the supplied intact and false-green examples.
+For a task that must carry a sealed authority from the start:
 
-Project tasks, messages and process events live in the operator workspace SQLite database. Approved handoffs and gate artifacts live under `project-jobs`. Use the same `--workspace` and `--project` when reopening. Closing the terminal may close the cockpit it started. Detached project work can be reopened from the same workspace.
+```powershell
+ehar --project <folder> --authority <sealed-folder> --pin <manifest-SHA256>
+```
+
+Keep the sealed folder and the operator workspace outside the editable project. The task keeps the pin across resume. After a passing check, or after the build when the check is empty, LiH verifies the project and writes a receipt only when the decision allows it. The rule checker links the decision and the receipt. **Inspect recorded evidence** on that page opens the historical `intact` and `false-green` demos.
+
+Tasks, messages, rounds, and turns live in `<workspace>\operator.sqlite3`. Session files live under `project-jobs`. Reopen with the same `--workspace` and `--project`. Closing the terminal can close the cockpit it started. The cockpit keeps running when another client still holds it, and an automatic run continues while that process is alive.
+
+`/auto` and `/goal` are the unattended modes. The table, the waits, and the stop conditions are in chapter 21. `/manual` returns to approving each step. `/rounds` prints one line per round.
 
 ## Rebuilding the terminal
 

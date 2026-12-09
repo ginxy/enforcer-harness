@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Enforcer Harness — cockpit picture</title>
+<title>Enforcer Harness — cockpit runthrough</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f4f5f1;color:#202b2e;font:15px/1.5 "Segoe UI",sans-serif}
 h1,h2,h3,p{margin:0 0 12px}
-h1{font-size:32px}h2{font-size:22px}h3{font-size:16px}
+h1{font-size:28px}h2{font-size:20px}h3{font-size:16px}
 a{color:#006966}
 button,select,input,textarea{font:inherit;padding:7px 10px;border:1px solid #a4b4b1;border-radius:5px;background:white;color:#182f33}
 button{cursor:pointer}
@@ -18,101 +18,71 @@ button:hover,button[aria-current=page]{background:#194746;color:white}
 .docbar .warn{font-weight:650}
 .story-row,.step-row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .story-row button[aria-current=true],.step-row button[aria-current=true]{background:#194746;color:white}
-header.cock{background:#183e40;color:white;display:flex;justify-content:space-between;align-items:center;padding:14px max(4vw,24px)}
+header.cock{background:#183e40;color:white;display:flex;justify-content:space-between;align-items:center;padding:14px max(4vw,24px);gap:12px}
 header.cock strong{font-size:20px}
-header.cock button,header.cock select{background:white;color:#182f33}
-header.cock button:hover,header.cock button[aria-current=page]{background:#194746;color:white}
+header.cock select{background:white;color:#182f33}
 main{max-width:1500px;margin:auto;padding:18px 4vw 40px}
-nav.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid #bac9c2;padding:15px 0}
-.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);gap:16px;align-items:start}
+nav.tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-bottom:1px solid #bac9c2;padding:15px 0}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,400px);gap:16px;align-items:start}
 #help{position:sticky;top:8px;max-height:calc(100vh - 12px);overflow:auto;background:white;border:1px solid #d6dfd8;border-radius:8px;padding:14px 16px}
 #help h2{font-size:18px}
 .help-block{border-top:1px solid #d6dfd8;padding:12px 0}
 .help-block.on{background:#e7f3ee;margin:0 -10px;padding:12px 10px;border-radius:8px}
 .help-block h3{margin:0 0 6px}
-small.hint{display:block;font-weight:400;color:#3d564f;margin:4px 0 10px}
 #help .k{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#4b6262;margin:10px 0 2px}
-.card,#summary,.page-guide{padding:18px 22px;background:white;border:1px solid #d6dfd8;border-radius:8px;margin-bottom:14px}
-.page-guide{border-left:4px solid #38716c;background:#eaf2ed}
+.card{padding:16px 18px;background:white;border:1px solid #d6dfd8;border-radius:8px;margin-bottom:12px}
 .bad{color:#9c332b}.good{color:#006c52}.hold{color:#853f13}
 .meta{font:12px/1.5 Consolas,monospace;color:#4b6262;overflow-wrap:anywhere}
-table{width:100%;border-collapse:collapse;text-align:left;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;text-align:left;margin:8px 0}
 td,th{padding:8px;border-bottom:1px solid #dde4df;vertical-align:top;overflow-wrap:anywhere}
 th{font-size:13px;color:#475e58}
-pre{overflow:auto;max-height:24vh;background:#f1f5f2;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere}
-.track{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
-.track span{padding:5px 10px;background:#edf1ec;border-radius:4px}
-.track strong{background:#214b49;color:white;padding:5px 10px;border-radius:4px}
 .hot.on{outline:2px solid #194746;outline-offset:2px}
 [hidden]{display:none !important}
-button.is-disabled{background:#e5ebe6;color:#50615b}
-.task-layout{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px;align-items:start}
-.project-layout{grid-template-columns:minmax(0,1.7fr) minmax(17rem,1fr)}
-.project-status{font-weight:650;color:#175a4d;font-size:clamp(1.35rem,2.4vw,1.9rem);line-height:1.2;margin:.2rem 0 .5rem}
-.project-header{border-top:4px solid #236960}
-.project-actions{display:flex;flex-wrap:wrap;gap:.55rem}
-.project-actions>button,.task-layout button.primary{background:#194746;color:#fff;font-weight:600}
-.stage-rail{display:flex;flex-wrap:wrap;list-style:none;padding:0;gap:.4rem;margin:1rem 0}
+.task-screen{display:grid;grid-template-columns:minmax(16rem,20rem) minmax(0,1fr);gap:16px;align-items:start}
+.task-side,.task-main{min-width:0}
+.now-box{background:#fff;border:1px solid #d6dfd8;border-left:8px solid #2f8f7d;border-radius:8px;padding:14px 18px;margin-bottom:12px}
+.now-box.you{border-left-color:#d08a12;background:#fffaf0}
+.now-box.bad{border-left-color:#ad433a;background:#fff6f4}
+.now-box.done{border-left-color:#288a65;background:#f3faf5}
+.project-status{font-weight:650;color:#123f3a;font-size:clamp(1.2rem,2vw,1.6rem);line-height:1.25;margin:0 0 .4rem}
+.project-actions{display:flex;flex-wrap:wrap;gap:.45rem}
+.project-actions button.primary{background:#194746;color:#fff;font-weight:650}
+.stage-rail{display:flex;flex-wrap:wrap;list-style:none;padding:0;gap:.4rem;margin:.6rem 0}
 .stage-rail li{padding:.3rem .65rem;border-left:3px solid #bac8c1;color:#4e625d;background:#f3f5f3}
 .stage-rail .active{color:#fff;background:#194746;border-color:#40b8a8;font-weight:650}
 .stage-rail .done{color:#185b47;border-color:#288a65}
 .stage-rail .blocked{color:#912e2a;border-color:#ad433a}
-.project-panels{min-width:0;background:white;border:1px solid #cddad3;border-radius:9px;overflow:hidden}
-.project-panels>.card{border:0;margin:0}
-.panel-tabs{display:flex;gap:.25rem;padding:.45rem 1rem 0;border-bottom:1px solid #d1ded7;background:#f7faf7}
-.panel-tabs button{background:transparent;color:#425953;border:0;border-radius:0;padding:.7rem .85rem;border-bottom:3px solid transparent}
-.panel-tabs button[aria-selected=true]{color:#124d45;border-bottom-color:#207366;font-weight:650;background:transparent}
-.setup-list{list-style:none;margin:0 0 1rem;padding:0}
-.setup-list li{display:grid;grid-template-columns:minmax(8em,2fr) 3fr;gap:10px;padding:6px 0;border-top:1px solid #d4dfd9}
+.chat-message{margin:0 0 .7rem;padding:.65rem .85rem;border-left:3px solid #bccdc4;background:#f5f7f4;border-radius:4px}
+.chat-message.from-user{margin-left:1rem;border-color:#63a398;background:#edf6f2}
 .plan-field{padding:8px 0;border-top:1px solid #d4dfd9}
 .plan-field p{white-space:pre-wrap;margin:4px 0}
-.chat-message{margin:0 0 .8rem;padding:.7rem .9rem;border-left:3px solid #bccdc4;background:#f5f7f4;border-radius:4px}
-.chat-message.from-user{margin-left:1.4rem;border-color:#63a398;background:#edf6f2}
-.flow{display:flex;flex-direction:column;gap:8px;background:#f3f7f4;border:1px solid #dbe4dc;border-radius:7px;padding:10px}
-.flow-row{display:flex;flex-wrap:wrap;gap:8px}
-.flow-node{min-width:9.5rem;background:#fff;border:1px solid #cad6cf;border-radius:4px;padding:6px 8px;text-align:left}
-.flow-node strong{display:block;font-size:13px}
-.flow-node span{font-size:11px;color:#4b6262}
-.flow-node.active{background:#17665a;color:white}
-.flow-node.active span{color:#e7f6f2}
-.flow-node.done{background:#e1f2e8;color:#20563f}
-.flow-node.blocked{background:#fff0da;color:#7e4812;border-color:#d9b070}
-.flow-inspector{margin-top:10px;padding:8px 12px;border-left:3px solid #337866}
-.columns{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-label.field{display:block;font-weight:600;margin:8px 0}
-label.field small,small.hint{display:block;font-weight:400;color:#435d57;font-size:.91rem}
-textarea,label.field input,label.field select,label.field textarea{display:block;width:100%;margin-top:4px;font-weight:400}
-textarea{min-height:70px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.hidden-list{margin:8px 0 0;padding-left:18px}
-.hidden-list button{background:transparent;color:#006966;border:0;padding:0;text-align:left}
-.hidden-list button:hover{background:transparent;color:#194746;text-decoration:underline}
-.hot{cursor:pointer}
-.setup-list li small.hint{grid-column:1 / -1;margin:0 0 8px}
-@media(max-width:980px){.split,.task-layout,.columns{grid-template-columns:1fr}#help{position:static;max-height:none}}
+.mark{display:inline-block;padding:1px 8px;border-radius:4px;font-size:13px}
+.mark.ok{background:#e1f2e8;color:#185b47}
+.mark.warn{background:#fff0da;color:#7e4812}
+.mark.off{background:#eef2ef;color:#4e625d}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.tile{min-width:7rem;background:#f6f8f6;border:1px solid #d6dfd8;border-radius:6px;padding:8px 10px}
+.tile strong{display:block;font-size:22px}
+.hint{display:block;font-weight:400;color:#435d57;font-size:.9rem;margin-top:4px}
+@media(max-width:980px){.split,.task-screen{grid-template-columns:1fr}#help{position:static;max-height:none}}
 </style>
 </head>
 <body>
 <div class="docbar">
-  <p class="warn" id="banner">Picture of the cockpit. The right-hand column explains every part of the page now on screen. Click a part to jump to its explanation. Nothing here starts a model or edits a folder. Prose copy: <a href="../20-gui-field-guide.md">20-gui-field-guide.md</a>.</p>
+  <p class="warn" id="banner">Picture of the current cockpit. The right-hand column explains every part of the page now on screen. Click a part to jump to its explanation. Nothing here starts a model or edits a folder. Prose: <a href="../20-gui-field-guide.md">20-gui-field-guide.md</a>. How a real turn is judged: <a href="../21-live-turns.md">21-live-turns.md</a>.</p>
   <div class="story-row" id="stories"></div>
   <p id="blurb"></p>
   <div class="step-row" id="steps"></div>
 </div>
 <header class="cock">
   <strong id="brand">Enforcer Harness</strong>
-  <div class="run-controls" id="run-controls">
-    <label>Evidence run <select id="evidence-run"></select></label>
-    <button type="button" id="refresh">Refresh</button>
-  </div>
+  <span class="meta" style="color:#d5e6e2">Picture · C:\work\notes</span>
 </header>
 <main>
-  <section id="summary"></section>
-  <nav class="tabs" id="tabs" aria-label="Inspection views"></nav>
-  <section id="guide"></section>
+  <nav class="tabs" id="tabs" aria-label="Cockpit pages"></nav>
   <div class="split">
     <section id="view"></section>
-    <aside id="help" aria-label="Explanations for this page" aria-live="polite"></aside>
+    <aside id="help" aria-label="Explanations for this page"></aside>
   </div>
 </main>
 <script src="app.js"></script>

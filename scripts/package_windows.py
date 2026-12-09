@@ -72,7 +72,10 @@ def pack():
             for path in (cache / "llama-b12977").iterdir():
                 if path.suffix == ".dll" or path.name.startswith("LICENSE") or path.name in ("llama-cli.exe", "llama-server.exe"):
                     add(path, Path("runtime/llama") / path.name)
-            add(cache / "qwen3-0.6b-q4.gguf", "runtime/models/qwen3-0.6b-q4.gguf")
+            for model_name in ("qwen3-4b-instruct-2507-q4.gguf", "qwen3-0.6b-q4.gguf"):
+                if (cache / model_name).is_file():
+                    add(cache / model_name, f"runtime/models/{model_name}")
+                    break
         archive.replace(OUT)
         distribution=ROOT/"dist/enforcer-harness-0.2.0-windows-x64.zip"
         distribution.parent.mkdir(exist_ok=True)

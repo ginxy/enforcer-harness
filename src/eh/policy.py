@@ -57,7 +57,10 @@ PATH_KEY = re.compile(r"path|file|target|destination|source|directory|folder|uri
 
 
 # What stands in front of a program when a shell starts it: PowerShell's call operator, Start-Process, cmd's start.
-LAUNCH = re.compile(r"""^(?:&\s*|start-process\s+(?:-filepath\s+)?|start\s+(?:""\s+)?(?:/\w+\s+)*)""", re.I)
+LAUNCH = re.compile(
+    r"""^(?:&\s*|start-process\s+(?:-(?:filepath|nonewwindow|passthru|wait)\s+)*|start\s+(?:""\s+)?(?:/\w+\s+)*)""",
+    re.I,
+)
 CHAINS = re.compile(r"[;|<>`\n\r]|&&|\s&\s")
 
 
@@ -76,6 +79,23 @@ def named(program, text):
     return bool(program) and bool(re.search(r"(?<![\w-])" + re.escape(program) + r"(?![\w-])", str(text or ""), re.I))
 
 
+def relevant(text, about, limit=700):
+    """The sentences of a long text that share words with a question, in their order. A short text is kept whole."""
+    text = " ".join(str(text or "").split())
+    if len(text) <= limit:
+        return text
+    words = {w for w in re.findall(r"[a-z0-9_]{4,}", str(about or "").lower())}
+    parts = [p for p in re.split(r"(?<=[.!?;])\s+|\.\.+\s*", text) if p.strip()]
+    scored = sorted(range(len(parts)), key=lambda i: -len(words & set(re.findall(r"[a-z0-9_]{4,}", parts[i].lower()))))
+    chosen, used = set(), 0
+    for i in scored:
+        if used + len(parts[i]) > limit:
+            continue
+        chosen.add(i)
+        used += len(parts[i]) + 1
+    return " ".join(parts[i][:limit] for i in sorted(chosen)) or text[:limit]
+
+
 def fits(command, task, plan):
     """The decision model's part of a grant: does the approved plan require running this command?
 
@@ -83,15 +103,24 @@ def fits(command, task, plan):
     """
     from eh import model_pass
     program = program_key(command)
-    steps = [line for line in str(plan or "").splitlines() if named(program, line)][:4]
+    steps = [
+        line for line in str(plan or "").splitlines()
+        if named(program, line) and not line.lstrip().startswith(("Check:", "Programs the builder may start:"))
+    ][:4]
     situation = (
-        "An agent builds an approved plan. It asks to start a program. Allow only when the task or the plan asks for "
-        "this program to be run. Refuse when the plan does not need it or the command does something else.\n"
-        "Task: " + " ".join(str(task or "").split())[:500] + "\n"
-        "Plan lines that name the program: " + (" | ".join(steps)[:500] or "none") + "\n"
-        "Command: " + str(command)[:200] + "\nDecision:")
+        "An agent is building an approved plan and asks to start a program.\n"
+        "Allow when the operator's task or the approved plan steps ask to run this program "
+        "(including with normal arguments for that step).\n"
+        "Refuse when neither the task nor the plan steps ask to run this program, "
+        "or when the command does something destructive or unrelated.\n"
+        "Task:\n" + relevant(task, program + " " + " ".join(steps), 1500) + "\n"
+        "Plan steps naming the program:\n" + (" | ".join(steps)[:800] or "none") + "\n"
+        "Command:\n" + str(command)[:200] + "\n"
+        "Should the harness allow or refuse this command?")
     try:
-        share = float(model_pass.distribution(situation, ["allow", "refuse"])["probabilities"]["allow"])
+        first = float(model_pass.distribution(situation, ["allow", "refuse"])["probabilities"]["allow"])
+        second = float(model_pass.distribution(situation, ["refuse", "allow"])["probabilities"]["allow"])
+        share = (first + second) / 2.0
     except InterruptedError:
         raise
     except Exception as exc:

@@ -67,7 +67,7 @@ Health JSON must equal:
   "run": "intact",
   "authority": "",
   "pin": "",
-  "protocol": 5
+  "protocol": 13
 }
 ```
 
@@ -87,18 +87,32 @@ POST additionally requires:
 | Method | Path | Body |
 |---|---|---|
 | GET | `/` | `src/eh/ui/index.html` |
-| GET | `/app.js`, `/style.css`, `/guide.js` | UI assets. `Cache-Control: no-store`. |
+| GET | `/app.js`, `/style.css`, `/guide.js`, `/flow.js`, `/project.js`, `/inside.js` | UI assets. `Cache-Control: no-store`. |
 | GET | `/favicon.ico` | 204 empty |
 | GET | `/health` | Identity object above |
-| GET | `/session?run=` | Project, installed lanes, workers, last 10 task rows for this project and run |
-| GET | `/progress?run=` | `{active: {run, model, stage} \| null}` while a task holds the lock |
-| GET | `/api?run=` | Full inspect payload |
+| GET | `/project` | Live task snapshot. `id` selects a task. `rules=1` adds the sealed-rule graph |
+| GET | `/round` | One round's messages. Query `id` and `round` |
+| GET | `/turn` | One agent turn's prompt and reply. Query `id` and `seq` |
+| GET | `/accounts` | Provider install and sign-in. `fresh=1` bypasses the 60 second cache |
+| GET | `/memory` | Project-memory search. Query `q` |
+| GET | `/inside` | Under-the-hood payload for the selected task |
+| GET | `/session?run=` | Project, installed lanes, workers, last 10 task-desk rows for this project and run |
+| GET | `/progress?run=` | `{active: {run, model, stage} \| null}` while a task-desk submit holds the lock |
+| GET | `/api?run=` | Full inspect payload for the historical run |
 | GET | `/report?run=` | LiH dashboard HTML for that run |
 | GET | `/evidence/<key>` | A file previously registered by digest. Re-hashed on read. A change is HTTP 400 "Changed evidence". `text/plain`. |
-| POST | `/task?run=` | `{lane, mode, task, worker?, kind?, key?}` |
+| POST | `/project` | `{action, id, revision, ...}` forwarded to `Runs.command` |
+| POST | `/terminal` | Opens `ehar --no-browser` in a new console for this task |
+| POST | `/login` | `{"provider": "agy"\|"grok"\|"codex"\|"claude"}` starts that vendor's sign-in |
+| POST | `/memory` | Add, forget, or start the project-memory node |
+| POST | `/host` | Returns the shell's local model endpoint. Planning and building do not use it |
+| POST | `/browser` | Opens the cockpit URL |
+| POST | `/task?run=` | Task-desk submit: `{lane, mode, task, worker?, kind?, key?}`. Used by `ehar build` and the older task form |
 | POST | `/action?run=` | `{action, ...}` forwarded to `Operator.execute` |
 
-The UI poll for progress is every 1.2 seconds during a submit. The terminal client waits up to 1100 seconds for `/task`, which covers the five-minute CLI timeout plus verification.
+The Task page polls `/project` about once a second while a phase is busy. The terminal client waits up to 1100 seconds for a request. A live vendor session can run up to three hours (`EHAR_TURN_LIMIT`).
+
+After the server starts listening it starts two daemon threads. One calls `autopilot.tick` every 2 seconds. The other calls `memdb.boot` unless `EH_MEMDB` is `0`. A failure in either thread is printed and the server stays up. The cockpit also publishes `EHAR_MCP`, the `eh` stdio server each agent session is offered.
 
 Errors the handler expects (`ValueError`, `KeyError`, `TypeError`, `OSError`, `RuntimeError`) become HTTP 400 `{"error": "<message>"}`. A browser that navigates away mid-response is ignored (`ConnectionError` on write).
 
@@ -106,7 +120,7 @@ There is no authentication beyond loopback, the Host check, and the POST Origin 
 
 ## Project terminal
 
-The Hermes terminal and browser Project page submit project actions to `POST /project` and observe durable state via `GET /project`. The selected subscription CLI supplies inference to a Hermes agent. See [Hermes project sessions](19-hermes-project-sessions.md) for approval, orchestration, execution and recovery.
+The Hermes terminal and the browser Task page submit project actions to `POST /project` and read `GET /project`. Each turn is a session in the selected vendor CLI. Hermes draws the screen and does not run the tools. See [Project sessions](19-hermes-project-sessions.md) and [Live turns](21-live-turns.md).
 
 ## Hermes chat process
 

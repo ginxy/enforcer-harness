@@ -19,9 +19,10 @@ SAME_FAILURE_LIMIT = 4
 RETRY = ("The last step did not finish: {reason}\nLook at the current state of the project, keep the work "
          "that is already done, and deliver the plan for what remains.")
 SELF_ANSWER = ("The harness answers your question: decide it yourself.\n"
-               "No operator is present. This task runs unattended. Decide the open point yourself with the most "
-               "conservative assumption that fits the task, state that assumption as the first step of the plan, "
-               "and deliver the plan. Your question was: {question}")
+               "No operator is present. This task runs unattended. An assumption may fill in an open detail, "
+               "and never removes, weakens or postpones something the request asks for. A requested step that "
+               "needs a program stays in the plan with the program in programs. State your assumption as the "
+               "first step of the plan and deliver the plan. Your question was: {question}")
 NEED_CHECK = ("The plan needs a check command.\n"
               "This task runs in goal mode. The harness repeats the work until a check command passes, so the plan "
               "must name one command in its check field that exits with 0 only when the goal is reached. "
@@ -70,7 +71,11 @@ def evidence(job, rules=()):
         parts.append("The rule checker refused the result against the sealed rules."
                      + ("\n" + "\n".join(failed)[:2000] if failed else ""))
     if job.get("answer") and phase != "Worker blocked":
-        parts.append("Start of the builder's report:\n" + job["answer"][:1000])
+        report = job["answer"]
+        if len(report) > 1400:
+            parts.append("Builder's report (start and end):\n" + report[:700] + "\n...\n" + report[-700:])
+        else:
+            parts.append("Builder's report:\n" + report)
     return "\n".join(parts)
 
 
@@ -131,15 +136,20 @@ def decide(job, now, rules=()):
 
     if phase in ("Failed", "Interrupted"):
         retries = auto.get("retries", 0)
+        bad_plan = "did not deliver a usable plan after three tries" in reason
+        limit = 2 if bad_plan else (12 if goal else 4)
         # A subscription limit can last hours. Goal mode waits it out: twelve tries span about five hours.
-        if retries >= (12 if goal else 4):
+        if retries >= limit:
             return halt(f"The last step failed {retries} times in a row. {reason}")
         if auto.get("pending_retry") != revision:
             wait = RETRY_WAITS[min(retries, len(RETRY_WAITS) - 1)]
             return dict(action="autopilot", patch={"pending_retry": revision, "wait_until": now + wait},
                         event=f"Automatic retry in {wait} s · {reason[:300] or phase}")
-        return replan(RETRY.format(reason=reason or phase), "Retry after an unfinished step",
+        step = replan(RETRY.format(reason=reason or phase), "Retry after an unfinished step",
                       retries=retries + 1, pending_retry=None, wait_until=0)
+        if bad_plan:
+            step["fresh_sessions"] = True
+        return step
 
     if phase == "Stopped":
         if auto.get("resume"):

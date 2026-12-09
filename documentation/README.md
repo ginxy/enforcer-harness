@@ -10,9 +10,10 @@ The harness is a local Windows operator tool. An agent may plan, draft configura
 
 | Document | What it covers |
 |---|---|
-| [html/index.html](html/index.html) | Interactive cockpit: Project, Enforcer, Logic, Configuration, and the inspection tools |
-| [20-gui-field-guide.md](20-gui-field-guide.md) | The same screens in prose, with the welcome.txt and false-green examples |
-| [19-hermes-project-sessions.md](19-hermes-project-sessions.md) | Start, plan, execute, observe, resume and rebuild the modified Hermes terminal |
+| [html/index.html](html/index.html) | Interactive cockpit: Task, Accounts, Under the hood, and the two runthroughs |
+| [20-gui-field-guide.md](20-gui-field-guide.md) | The same screens in prose, with the welcome.txt and owner-check examples |
+| [21-live-turns.md](21-live-turns.md) | Vendor CLI sessions, the three safeguards, autopilot, accounts, records |
+| [19-hermes-project-sessions.md](19-hermes-project-sessions.md) | Start, plan, approve, check, resume, and rebuild the terminal shell |
 | [01-what-it-is.md](01-what-it-is.md) | Purpose, principles, what is in scope, what is not |
 | [02-architecture.md](02-architecture.md) | Processes, trust split, and how a request moves |
 | [03-startup-and-processes.md](03-startup-and-processes.md) | `ehar.exe`, the cockpit server, Hermes chat, ports, environment |
@@ -38,25 +39,25 @@ The harness is a local Windows operator tool. An agent may plan, draft configura
 operator
   ehar.exe  ->  scripts/ehar.py  ->  scripts/cockpit.py (127.0.0.1)
                       |                        |
-                      |                        +-- browser UI (src/eh/ui)
-                      |                        +-- Operator + TaskDesk
+                      |                        +-- browser UI (Task, Accounts, Under the hood)
+                      |                        +-- autopilot tick every 2 seconds
                       |
-                      +-- hermes chat (optional) -> scripts/ehar_drafts.py
-                                                    inspect / propose / preview
+                      +-- Hermes terminal (shell only) -> POST /project
+                      +-- hermes chat (optional) -> inspect / propose / preview
 
-TaskDesk
-  plan     -> one signed-in CLI, project directory, text plan back
-  draft    -> one signed-in CLI, JSON field changes, saved draft, preview
-  build    -> planner CLI + worker CLI on a copy
-                 -> sealed MCP pipeline build.context
-                 -> exact edits applied by the harness
-                 -> LiH enforcer tick (real gate, then receipt)
-                 -> job-life tick (claim enters READING only if evidence file exists)
+Live task
+  plan     -> vendor CLI session, read-only policy, plan text back
+  approve  -> write policy for the files in that plan
+  build    -> vendor CLI session in the project
+                 -> tool requests judged; out-of-plan files undone
+                 -> harness runs the check command
+                 -> LiH enforcer, when sealed rules are attached
+                 -> a receipt only after allow is true
 
-Acceptance
-  only lih.enforcer verify(), which calls collect_and_gate()
-  OPA query data.lih.decision over fresh observations
-  a receipt is written only after allow is true and the decision digest still matches
+Sealed-copy build (ehar build)
+  planner and worker in a temp directory
+  JSON edits applied by the harness on a copy
+  LiH tick, then one job-life tick
 ```
 
 ## Where the older documents live
@@ -79,4 +80,4 @@ Those files are the project's own record. This folder restates them against the 
 
 ## Status in one line
 
-S0 through S7 are recorded done. The 2026-12-06 release added the task desk and one live false-green repair that reached a LiH receipt. S8 through S11 are still pending. The frozen CPU consultant's fine-tune line is no-go.
+S0 through S7 are recorded done. The 2026-12-06 release added the task desk and one live false-green repair that reached a LiH receipt. On 2026-12-07, project turns moved into vendor CLI sessions. S8 through S11 are still pending. The frozen CPU consultant's fine-tune line is no-go.

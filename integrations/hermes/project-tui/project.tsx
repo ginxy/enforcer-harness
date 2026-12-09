@@ -9,7 +9,8 @@ let runMode = "", runAttempts = 8, goalCheck = "";
 let error = "", revision = 0, messageCount = 0, eventSeq = 0, displayed = "", submitting = false, observedPlan="", requireGate=false;
 const listeners = new Set();
 let append = () => {};
-let pollNumber = 0, appliedPoll = 0;
+let pollNumber = 0, appliedPoll = 0, follow = "";
+const followed = new Set();
 function changed() { for (const listener of listeners) listener(); }
 function say(text, role="system") {
   const body=String(text);
@@ -30,7 +31,14 @@ async function poll() {
   appliedPoll=number;
   const appeared=next.job && (!state || !state.history.some(item=>item.id===next.job.id));
   state=next; error="";
-  if(next.job && ((picking && selected===next.job.id) || (!selected && (busy(next.job.phase) || appeared)))) {
+  // A task started from the browser or another client is followed once, while the open task is idle.
+  const running=next.history.find(item=>busy(item.phase));
+  if(running && running.id!==selected && !busy(next.job?.phase) && !followed.has(running.id)) {
+    followed.add(running.id); selected=running.id; follow=running.id; fresh=false; revision++;
+    return poll();
+  }
+  if(next.job && ((picking && selected===next.job.id) || follow===next.job.id || (!selected && (busy(next.job.phase) || appeared)))) {
+    follow=""; followed.add(next.job.id);
     selected=next.job.id; fresh=false; usePlanner(next.job.lane);
     worker=next.job.worker || worker;
     say("Following project task · "+next.job.task.slice(0,100));
@@ -191,10 +199,12 @@ export async function projectInput(raw) {
     if(cmd==="/open" || (picking && cmd==="resume")) {
       const item=state.history[Number(arg || 1)-1];
       if(!item) throw Error("Choose a task number from /history.");
+      // A task the operator leaves on purpose is not followed back.
+      for(const other of state.history) if(busy(other.phase)) followed.add(other.id);
       selected=item.id;fresh=false;revision++; await poll();
       usePlanner(job().lane);worker=job().worker || worker;test=job().check_cmd;await poll();return;
     }
-    if(cmd==="/new") {fresh=true;selected="";picking=true;test="";requireGate=false;revision++;displayed="";changed();return;}
+    if(cmd==="/new") {for(const other of state.history) if(busy(other.phase)) followed.add(other.id);fresh=true;selected="";picking=true;test="";requireGate=false;revision++;displayed="";changed();return;}
     if(picking) {
       const lane=available.find(x=>x.id===cmd) || available[Number(cmd)-1];
       if(!lane) throw Error("Type the number of a planner, or resume to reopen your last task.");

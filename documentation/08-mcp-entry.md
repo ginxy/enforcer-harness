@@ -16,6 +16,11 @@ Loaded from `src/eh/sealed/` unless the CLI passes `--routes` and `--pipelines`.
 | `draft.route` | no | Refused. Reason `unsealed`. Child does not start. |
 | `contract.context` | yes | Reader `contract`. Requires a bound reader. Returns `lih.project.context`. |
 | `candidate.sources` | yes | Reader `lean-ctx`. Recalls each declared candidate file. |
+| `project.plan` | yes | Reader `project-plan`. The approved plan, as recorded. The harness reads it back before each build. |
+| `project.search` | yes | Reader `lean-search`. Places in the project for a query. |
+| `project.outline` | yes | Reader `lean-outline`. One file's structure without its body. |
+| `project.map` | yes | Reader `lean-map`. The project's most connected files and symbols. |
+| `project.memory` | yes | Reader `project-memory`. Lines from this project's memory for a query. |
 
 `pipelines.json`:
 

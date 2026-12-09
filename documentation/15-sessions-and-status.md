@@ -52,6 +52,16 @@ Not a numbered session. `WORK.md` records:
 
 The code that matches that note is `task_desk.py`, `build_run.py`, `cockpit_backend.py`, `scripts/ehar.py`, `scripts/cockpit.py`, and `src/eh/ui`.
 
+## Provider sessions (2026-12-07)
+
+Not a numbered session. `docs/decisions/002-provider-sessions.md` and [21-live-turns.md](21-live-turns.md) are the record.
+
+- Planner and builder turns run in `agy`, `grok`, `codex`, and `claude`. Hermes remains the terminal shell.
+- New modules: `policy.py`, `sessions.py`, `agent_hook.py`, `snapshot.py`, `accounts.py`. Tests: `tests/test_sessions.py`, `tests/fake_acp_agent.py`.
+- The Task page, the Accounts page, and the four Under the hood pages are the operator surface. Automatic and goal mode are `autopilot.py`, ticked by the cockpit every 2 seconds.
+- Project memory is `memdb.py`. Standing notes are `memory.Keeper`.
+- S8 through S11 stay pending. The 2026-12-07 work did not run the live orchestrator draft S8 still requires.
+
 ## Not done
 
 | Session | Entry condition | Exit condition | State |

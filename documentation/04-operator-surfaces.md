@@ -1,120 +1,152 @@
 # Operator surfaces
 
-The browser is the rich surface. Open [html/index.html](html/index.html) and click the controls. [20-gui-field-guide.md](20-gui-field-guide.md) is the same tour as prose. The browser, the Hermes terminal, and the draft profile read one operator workspace. They do not keep a second copy of the rules.
+The browser and the terminal show one task. Open [html/index.html](html/index.html) and walk the stories. [20-gui-field-guide.md](20-gui-field-guide.md) is the same tour as prose. The mechanism of a turn is [21-live-turns.md](21-live-turns.md).
 
-The header shows three buttons and a menu. **Project**, **Enforcer**, and **Help** are always visible. **Inspection tools** holds Tasks, Logic, Contract map, Configuration, MCP, Memory, and Decision. The evidence-run selector and the big phase banner are hidden on Project and Enforcer, because those pages follow the live project task. They reappear on the inspection tools, and they always describe the historical demo run (`intact` or `false-green`), not the file the worker just wrote.
+The header has three buttons and a menu.
 
-## Browser
-
-`src/eh/ui/index.html` loads `/style.css`, `/guide.js`, and `/app.js` from the cockpit origin. No CDN, no bundler. `guide.js` is the field glossary. `app.js` is the behavior.
-
-The header has an evidence-run selector and Refresh. The default run is the `run` query parameter, else `intact`. The visible tab is the URL hash when it names a tab, else Project.
-
-Tabs, in order:
-
-| Tab | Reads | Writes |
+| Control | Page id | What it shows |
 |---|---|---|
-| Project | `GET /project` | `POST /project` to plan, discuss, revise, execute, switch, check or stop |
-| Tasks | `GET /session`, and inspect data when the mode is draft or build | `POST /task` |
-| Enforcer | Inspect: LiH phase, jobs, events, receipt, job-life row, teeth judge results | Draft buttons jump to Configuration with that item selected |
-| Logic | Recorded chat rules and observations. A taskboard feature loads `action: feature` | Draft a chat rule by id |
-| Contract map | `GET /report` in an iframe, LiH dependency graph | The report page can link back to evidence |
-| Configuration | Items, drafts, decisions, auto-seal flag | `save`, `preview`, `approve`, `policy` |
-| MCP | Sealed routes and pipelines, recorded probes | `action: mcp` |
-| Memory | Decay labels, last injection, handoff fields | `action: memory` |
-| Decision | Catalogs, last consultation | `action: decision` |
-| Help | The same glossary, plus the Hermes CLI reminder | None |
+| Task | `Project` | The live task |
+| Accounts | `Accounts` | Which vendor CLIs are installed and signed in |
+| Help | `Help` | The glossary, unattended mode, and the terminal reminder |
+| Under the hood | the five pages below | The task's rules, decisions, connector, memory, and rule checker |
 
-The summary strip (hidden on Tasks) shows the LiH phase, run id, first blocking obligation, candidate digest, authority digest, and evidence time. A BLOCKED phase tells the operator to hold the receipt and verify a corrected candidate as a new bound run. DONE says no further job is scheduled.
+The evidence-run selector is hidden. The live pages follow the selected task. Recorded demo evidence (`intact`, `false-green`) opens from the rule checker, inside **Inspect recorded evidence**.
 
-### Tasks page
+`src/eh/ui/index.html` loads `/style.css`, `/guide.js`, `/flow.js`, `/project.js`, `/inside.js`, and `/app.js` from the cockpit origin. No CDN, no bundler.
 
-The orchestrator dropdown lists `lanes()` from `LANES`. A missing CLI is visible and disabled.
+## Task
 
-Task types:
+`project.js` draws one screen.
 
-- **Draft a configuration change.** The operator picks a kind and a key. The prompt includes the current JSON and asks for one JSON object of existing top-level fields only. Working directory is the project. The harness parses the answer, checks the keys, and calls `Drafts.save` with `proposed_by_agent` set to the lane's display name.
-- **Build and verify an example.** Requires an installed worker. Source tree is the selected run's `candidate` directory (sibling of `state` under the demo variant). Authority path and pin come from the current editing snapshot, not from a path the model supplies.
+The left column is the task picker, **New task**, **Where this task stands** (Plan, Approve, Build, Check), and **Rounds**. A round is one pass from a plan to its outcome. The running round shows the live phase. Earlier rounds fold to one line.
 
-The task text is 1 to 6000 characters. One cockpit lock covers all runs. The error text is "An orchestrator is already working in this cockpit. Wait for its result."
+The right column, top to bottom:
 
-While busy, the page polls `/progress` and shows `stage · model`. Build stages set the displayed model to the planner during Planning, the worker during Implementing, `lean-ctx` during Reading candidate, and `LiH enforcer` otherwise.
+1. **Now.** One sentence for the phase and the single next action. The tone is work (an agent is busy), you (your turn), bad (something failed), or done.
+2. **Conversation.** Filters: Everything, You, Planner, Builder, Harness. Each agent turn can be opened to read the prompt the harness sent and the reply that came back (`GET /turn`).
+3. **How it runs**, above the message box. Step by step, Automatic, or Goal. Goal shows **Build attempts at most** (1 to 200, default 8) and, before the task exists, an optional check command. Ctrl+Enter sends.
+4. **Step-by-step log.** Tool lines, refusals, undos, the check, the gate.
+5. **Settings.** Planner, builder, check command, sealed rules, and **Open this task in the terminal**.
 
-Opening `/?run=false-green&exercise=repair#Tasks` pre-fills mode `build` and the repair sentence: restore the Python chat service's owner check to match the Node implementation. The empty-results state has a button that navigates there when `false-green` exists.
+The send button posts `plan` when there is no task, `ask` while a phase is busy, `revise` when the planner asked a question or the last turn died before a plan existed, and `discuss` otherwise. **Stop it and replan with this** posts `steer`.
 
-Recent results are the last 10 `activity` rows of kind `task` whose identity is the fingerprint of `[project path, run identity]`. Build rows grow links to Plan, Worker changes, Handoff, Receipt, and Gate evidence when those files exist inside the build directory. A draft row has "Review proposed change", which reopens the draft and switches to Configuration.
+Phases the screen names:
 
-### Enforcer page
-
-Shows two tracks.
-
-**LiH verification.** Phase chain from `enforcer.TRANSITIONS`: current phase, event, next phase, job kind. The last accepted event, its producer, and the transition. Jobs with attempts, status, and an evidence link. The gate decision and the receipt, when `controller_record` could bind them.
-
-**eh job life.** Present only when `state/eh.sqlite3` sits beside `controller.sqlite3`, the `subject` table matches the LiH candidate and authority digests, and the life row's `run_id` matches. The UI then shows the current life phase, the next phase from `LIFE_NEXT`, and a guard sentence:
-
-- next is READING: "Existing evidence file required"
-- main is red and next is MERGED or CLOSED: "Uncoupled · main is red"
-- a next phase exists: "Await advance"
-- no next phase: "Terminal"
-
-The demo created by `enforcer.demo` has no `eh.sqlite3`. Those historical runs show the LiH track and an absent job-life track. A build under the workspace writes both databases into that build's `state/` directory. The cockpit's Enforcer page reads the demo run, not the build directory, unless the operator points `--demo` at a tree that contains them.
-
-**Teeth.** Every row from `teeth.json` passed through `judge`. Buttons open a Configuration draft of that row.
-
-### Logic page
-
-The feature selector offers the recorded chat contract, which uses this run's evidence, and the features of the pinned taskboard map. Choosing a feature calls `action: feature`, which runs `lih.logic.gate.derive` for that feature's closure and attaches `feature_law_matrix`. Those obligations are derived, not measured against a candidate. The chat verdicts are the measured ones. The page says so in the guide.
-
-A rule row shows id, statement, status, observer, prerequisites, and `blocked_by`. `verdict()` in the UI displays BLOCKED when status is PASS and `blocked_by` is non-empty. FAIL, UNKNOWN, and ERROR pass through. Expanding a rule shows the observer program, the Rego predicate path, and artifact links.
-
-Program links in the inspect payload point at three authority files, content-addressed:
-
-| Key | File inside the sealed authority |
+| Stored phase | Words on the screen |
 |---|---|
-| observer | `src/lih/observers.py` |
-| subject | `src/lih/engine.py` |
-| predicate | `policies/checks.rego` |
+| Planning | Planning |
+| Discussing | Answering you |
+| Executing | Building |
+| Checking | Running the check |
+| Reviewing | Verifying against the sealed rules |
+| Plan ready | Plan ready for your approval |
+| Plan needs input | The planner has a question for you |
+| Worker finished | Built · not checked yet |
+| Worker blocked | The builder is stuck |
+| Check passed | Check passed |
+| Check failed | Check failed |
+| Gate DONE | Verified |
+| Gate BLOCKED | Verification failed |
+| Gate ERROR | Verification could not run |
+| Failed | The turn failed |
+| Stopped | Stopped |
+| Interrupted | Interrupted |
 
-### Contract map
+`GET /project` returns the snapshot. `POST /project` with `action` runs `Runs.command`. Actions include `plan`, `discuss`, `revise`, `ask`, `steer`, `execute`, `check`, `stop`, `switch`, `mode`, `prepare_gate`, `bind_gate`, `require_gate`, `resolve`, and `autopilot`. A stale revision is rejected. The client must show the plan it approves.
 
-An iframe of `/report?run=<name>#map`. `Operator.report` builds a LiH dashboard HTML in a temp directory from the recorded decision and returns the bytes. Evidence links go through `/evidence/<key>`. The dashboard is the vendor UI (`vendor/lih/src/lih/ui`), inlined, with no server of its own.
+While a phase is busy the page polls about once a second. A heartbeat older than 10 seconds is marked stale. A lost turn becomes Interrupted.
 
-### Configuration page
+Opening `/?run=false-green&exercise=repair` still prefills the repair sentence on the older task form. The Task page itself starts empty until a task exists. The repair story in the HTML picture uses the same sentence.
 
-Covered in detail in [11-drafts-preview-seal.md](11-drafts-preview-seal.md). Short version: pick kind and item, edit, save, preview, then either "Seal reviewed tightening" or "Record review hold" depending on whether the preview decision is `Eligible tightening`.
+## Accounts
 
-The checkbox "Automatically seal validated tightenings on save" calls `action: policy` with the current pin. It starts unchecked. It applies to operator `save`, not to Hermes `propose`.
+Four cards, from `eh.accounts`: Google Antigravity, Grok, Codex, Claude. Each card shows installed or not, signed in or not, the models that use that CLI, and a button that posts `POST /login`. Grok cannot report sign-in until a session in this project has finished. Details are in [21-live-turns.md](21-live-turns.md).
 
-### MCP page
+## Under the hood
 
-Lists sealed routes and pipelines from `src/eh/sealed/`. Buttons send `action: mcp` with tool `call`, `run_pipeline`, or `request_chain`. Probe history is the `mcp` activity list for this run's identity fingerprint. See [08-mcp-entry.md](08-mcp-entry.md).
+`inside.js` loads `GET /inside` and redraws when the task, the phase, the decision count, or the memory node changes. Typing in a note field suppresses that redraw.
 
-### Memory page
+### Rules in force
 
-Shows decay labels. A textarea and a character budget defaulting to 2800. Five handoff inputs. "Check injection and handoff" posts `action: memory`. The textarea is sent as a one-element list; physical lines inside that string count toward the cap of 5. The last accepted injection for the run is shown separately from a rejected attempt. See [09-memory.md](09-memory.md).
+The rules of the current or latest turn: files that may change, commands that may run, connectors, helper agents, and the refusal line. Then the three safeguards with counts for this task. Then the check command and the sealed rules, with each rule's statement, observer, and result. Then every turn of the task, oldest last.
 
-### Decision page
+### What the agents did
 
-Catalog dropdown, situation text up to 1600 characters, prior, margin, threshold. "Consult with no scores" runs the pure function. "Run frozen CPU readout" starts llama-server against the local weights and turns letter probabilities into log scores before `consult`. See [10-decision-consultant.md](10-decision-consultant.md).
+Counts for Allowed, Refused, Put back, and Connector calls. A second table lists the harness's own automatic decisions. The event list can be filtered to refused and put-back rows. The newest 200 decision lines are shown.
+
+### Connector (MCP)
+
+States whether this window started the `eh` server. Lists every sealed route and whether it works for this task. Lists connector calls and how many times the harness itself read the approved plan back (`Handover integrity verified`).
+
+### Memory and lean-ctx
+
+Four blocks, in the order an agent meets them:
+
+1. The lane's own resumed conversation.
+2. Up to five notes the planner put in the plan.
+3. Standing notes. Remember and Forget call `memory-admit` and `memory-forget`.
+4. Project memory. Search, add, and forget call `GET /memory` and `POST /memory`. **Start the memory node** posts `{"action":"start"}` when OpenSearch is installed and the node is down.
+
+lean-ctx is the last card: installed or not, what it reads, and the binary path.
+
+### Rule checker
+
+The top card follows the live task: project folder, task text, gate sentence, rule diagram (`flow.js`), activity, and links to the decision and the receipt when those files exist.
+
+**Inspect recorded evidence** loads `GET /api` for the run named in the URL (default `intact`). That panel is the historical LiH track, the job-life track, and the teeth table. A Draft button there opens the Configuration editor for that one item. Configuration is not in the header menu. The editor, the preview, and the seal rules are [11-drafts-preview-seal.md](11-drafts-preview-seal.md).
+
+Logic, Contract map, MCP, Memory, and Decision remain implemented in `app.js` and are not on the current menu. Their behavior is unchanged and is still described in chapters 06, 08, 09, and 10. The CLI verbs `inspect`, `save`, `reopen`, `preview`, `approve`, and `feature` call the same operator.
+
+## Help
+
+Three cards. **The words this harness uses** is the glossary in `app.js` (`vocabulary`). **Running without you** describes `/auto` and `/goal`. **The same task in the terminal** shows the `ehar` command.
 
 ## Terminal
 
-The Enforcer terminal is built from Hermes and shares the browser's Project session. It exposes model choice, worker execution, messages and project inspections through its composer. See [Hermes project sessions](19-hermes-project-sessions.md).
+`ehar` opens the Hermes terminal from `integrations/hermes/project-tui` and the browser on the same task. The terminal posts to the same `/project` routes. Type `/` and use the arrows. Tab fills a command. Enter runs it.
 
-## Hermes tools
+The help text the terminal prints:
 
-`scripts/ehar_drafts.py` is an MCP server named `enforcer_harness`. It is not the build entry. Its tools:
+| When | Command |
+|---|---|
+| A plan is ready | `yes` approves and starts the builder. Any other text asks or requests a change. `/revise TEXT` asks for a new plan. `/plan` prints the plan. `/builder ID` chooses the builder. `/test COMMAND` sets the check. |
+| Work is running | Ordinary text asks about progress and the work continues. `/steer TEXT` interrupts and replans. `/stop` stops the turn. `/status` prints the phase and the next action. |
+| Afterwards | `/check COMMAND` runs or repeats the check. `/resolve` asks the planner to investigate. `/allow` permits the program the builder asked to start. `/activity` prints the event log. `/conversation` prints the messages. |
+| Without you | `/auto [REQUEST]` is one pass. `/goal [N] [REQUEST]` repeats until the check passes, at most N build attempts (default 8). A request starts a new task at once. `/goal 5 --check python -m pytest -q` sets the check. `/manual` returns to step by step. `/rounds` lists rounds. |
+| Tasks and accounts | `/history`, `/open NUMBER`, `/new`. `/planner ID` switches the planner. `/accounts`, `/login NAME`. `/gui` opens the browser. `/quit` leaves. |
+| Sealed rules | `/gate require`, `/gate prepare`, `/gate review`, `/gate attach`. An existing folder is `/gate <64-hex digest> <folder>`. |
+| Memory | `/memory [QUERY]`, `/remember TEXT`, `/forget ID`. |
+| Also | `/setup`, `/mcp`, `/laws`, `/enforcer`, `/decision`, `/stream`, `/agents`, `/orchestrator` (same as `/planner`), `/worker` (same as `/builder`), `/help`. |
+
+`/gui` in the browser's direction is **Open this task in the terminal**, which posts `POST /terminal` and starts `ehar --no-browser` in a new console with `EHAR_OPEN_TASK` set.
+
+## Hermes draft tools
+
+`ehar chat` is the draft assistant, separate from project turns. `scripts/ehar_drafts.py` is an MCP server named `enforcer_harness`.
 
 | Tool | Required arguments | Effect |
 |---|---|---|
-| `inspect` | none (`run` defaults to `intact`; optional `kind`, `key`) | Returns identity, base pin, run names, allow, and either blocking rules plus draft ids, or one item, or the sorted keys of a kind. |
-| `propose` | `base`, `kind`, `key`, `changes` | `Operator.execute(run, "propose", ...)`. Shallow-merges `changes` onto the current item and stores a draft. Does not auto-seal. |
-| `preview` | `id`, `base` | Disposable preview. Cannot approve. |
+| `inspect` | none (`run` defaults to `intact`; optional `kind`, `key`) | Identity, base pin, run names, allow, and either blocking rules plus draft ids, or one item, or the keys of a kind |
+| `propose` | `base`, `kind`, `key`, `changes` | Saves a draft. Does not auto-seal |
+| `preview` | `id`, `base` | Disposable preview. Cannot approve |
 
-Unknown tool names raise `Unknown draft tool`. The model cannot call `approve`, `call`, or `run_pipeline` on this server.
+Unknown tool names raise `Unknown draft tool`. This server does not expose `approve`, `call`, or `run_pipeline`.
 
-`additionalProperties` is false on these tool schemas.
+## Direct CLI
 
-## What "refresh" is for
+These open the operator and print JSON. They do not start the long-running server.
 
-Drafts saved by Hermes land in the same SQLite file. The browser does not get a push. Refresh reloads `GET /api`. The guide text says to refresh after Hermes saves a draft or another window changes the editing workspace.
+```powershell
+ehar inspect --run false-green
+ehar reopen --run false-green --input draft-id.json
+ehar preview --run false-green --input review.json
+```
+
+Shapes:
+
+- reopen: `{"id":"<draft-id>"}`
+- preview and approve: `{"id":"<draft-id>","base":"<base-pin>"}`
+- save: `kind`, `key`, `after`, `base`
+
+`ehar build` is the sealed-copy runner in chapter 05. `ehar gui` is the browser without the terminal. `ehar chat` and `ehar --ask` are the draft assistant.

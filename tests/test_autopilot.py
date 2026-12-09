@@ -99,7 +99,7 @@ def test_a_step_the_builder_left_out_keeps_a_passing_check_from_finishing_the_ta
     job = rig["drive"](rig["start"]("goal", max_rounds=4))
     assert job["phase"] == "Check passed", job["error"]
     assert job["auto"]["attempts"] == 2
-    assert any(e["message"].startswith("Not finished · the check passed, but the builder reported 1 plan step(s) as not done")
+    assert any(e["message"].startswith("Not finished · the check passed, but 1 plan step(s) are not done")
                for e in job["events"])
     assert any(m["role"] == "Harness" and "the viewer was refused" in m["text"] for m in job["messages"])
     second_plan = [p for kind, p in rig["script"]["prompts"] if kind == "plan"][1]
@@ -262,3 +262,100 @@ def test_a_check_that_cannot_start_goes_back_to_the_planner_before_any_build(rig
     assert job["phase"] == "Check passed", job["error"]
     kinds = [kind for kind, _ in rig["script"]["prompts"]]
     assert kinds == ["plan", "correction", "build"] and "cmd.exe" in rig["script"]["prompts"][1][1]
+
+
+def test_a_plan_that_drops_a_requested_step_goes_back_before_the_build(rig, monkeypatch):
+    """The planner is not the only voice on whether the plan covers the request."""
+    seen = []
+
+    def plan_gaps(lane, request, plan):
+        seen.append((lane, request, plan))
+        return [] if "Test it live" in plan else ["The request asks to test it live. The plan assumes that cannot be done."]
+
+    monkeypatch.setattr(rig["job"].reviewer, "pick", lambda lane: "codex")
+    monkeypatch.setattr(rig["job"].reviewer, "plan_gaps", plan_gaps)
+    monkeypatch.setattr(rig["job"].reviewer, "report_gaps", lambda *a: [])
+    rig["script"]["plans"] = [{"steps": ["Assume a live test is not possible", "Write the file"]},
+                              {"steps": ["Write the file", "Test it live"]}]
+    rig["script"]["builds"] = ["right"]
+    job = rig["drive"](rig["start"]("goal", max_rounds=3))
+    assert job["phase"] == "Check passed", job["error"]
+    assert "Test it live" in job["plan"] and job["auto"]["attempts"] == 1
+    kinds = [kind for kind, _ in rig["script"]["prompts"]]
+    assert kinds == ["plan", "correction", "build"]
+    assert "independent reviewer" in rig["script"]["prompts"][1][1] and "test it live" in rig["script"]["prompts"][1][1]
+    assert seen[0][0] == "codex" and "Make out.txt hold right" in seen[0][1]
+    assert any(m["role"] == "Harness" and "leaves out" in m["text"] for m in job["messages"])
+
+
+def test_a_step_the_reviewer_finds_undone_keeps_a_passing_check_from_finishing_the_task(rig, monkeypatch):
+    answers = [["Step 2: the program was never started."], []]
+    monkeypatch.setattr(rig["job"].reviewer, "pick", lambda lane: "codex")
+    monkeypatch.setattr(rig["job"].reviewer, "plan_gaps", lambda *a: [])
+    monkeypatch.setattr(rig["job"].reviewer, "report_gaps", lambda *a: answers.pop(0))
+    rig["script"]["builds"] = ["right", "right"]
+    job = rig["drive"](rig["start"]("goal", max_rounds=4))
+    assert job["phase"] == "Check passed", job["error"]
+    assert job["auto"]["attempts"] == 2
+    second_plan = [p for kind, p in rig["script"]["prompts"] if kind == "plan"][1]
+    assert "the program was never started" in second_plan
+
+
+def test_a_reviewer_that_cannot_answer_stops_nothing_and_says_so(rig, monkeypatch):
+    def broken(*a):
+        raise ValueError("Codex exited with code 1.")
+
+    monkeypatch.setattr(rig["job"].reviewer, "pick", lambda lane: "codex")
+    monkeypatch.setattr(rig["job"].reviewer, "plan_gaps", broken)
+    monkeypatch.setattr(rig["job"].reviewer, "report_gaps", broken)
+    rig["script"]["builds"] = ["right"]
+    job = rig["drive"](rig["start"]("goal", max_rounds=2))
+    assert job["phase"] == "Check passed", job["error"]
+    assert any("could not be asked" in e["message"] for e in job["events"])
+
+
+def test_the_reviewer_reply_is_a_list_or_an_error():
+    from eh import reviewer
+    assert reviewer.listed('Here it is:\n```json\n{"missing": ["a", " b  c "]}\n```') == ["a", "b c"]
+    assert reviewer.listed('{"missing": []}') == []
+    with pytest.raises(ValueError):
+        reviewer.listed("Everything is covered.")
+
+
+def test_operator_manual_revise_resets_goal_budget_and_unlocks_planner_check(rig):
+    store = rig["store"]
+    identifier = rig["start"]("goal", max_rounds=2)
+    rig["script"]["builds"] = ["one", "two words"]
+    (rig["project"] / "check_goal.py").write_text(
+        "import pathlib,sys\nprint(pathlib.Path('out.txt').read_text().replace(' ','-'))\nsys.exit(1)\n", encoding="utf-8")
+    job = rig["drive"](identifier)
+    assert "All 2 build attempts" in job["auto"]["halted"]["why"]
+    assert job["auto"]["check"] == rig["script"]["check"] and not job["auto"]["check_fixed"]
+    # Operator sends a manual revision: budget resets, halt clears, and planner-set check unlocks.
+    new_check = f'"{sys.executable}" -c "import pathlib,sys; sys.exit(0 if pathlib.Path(\'out.txt\').read_text()==\'updated\' else 1)"'
+    store.command(dict(action="revise", id=identifier, revision=job["revision"], note="Change out.txt to updated"))
+    rig["script"]["plans"] = [{"check": new_check}]
+    rig["script"]["builds"] = ["updated"]
+    job = rig["drive"](identifier)
+    assert job["phase"] == "Check passed", job["error"]
+    assert job["check_cmd"] == new_check and job["auto"]["attempts"] == 1
+
+
+def test_repeated_invalid_plan_halts_in_two_retries_with_fresh_sessions():
+    base = dict(mode="goal", phase="Failed", revision=5,
+                error="The planner did not deliver a usable plan after three tries. Last problem: missing step",
+                auto={"worker": "grok", "max_rounds": 8, "attempts": 0})
+    wait_step = autopilot.decide(base, 100)
+    assert wait_step["action"] == "autopilot" and wait_step["patch"]["pending_retry"] == 5
+    retry_step = autopilot.decide(dict(base, auto={**base["auto"], "pending_retry": 5, "wait_until": 100}), 200)
+    assert retry_step["action"] == "revise" and retry_step.get("fresh_sessions") is True
+    halted = autopilot.decide(dict(base, auto={**base["auto"], "retries": 2}), 200)
+    assert halted["action"] == "autopilot" and "2 times in a row" in halted["patch"]["halted"]["why"]
+
+
+def test_skipped_steps_stay_in_error_when_check_also_fails(rig):
+    rig["script"]["builds"] = [("wrong", "Wrote out.txt.\nSTEP NOT DONE: step 2, live check skipped"), "right"]
+    job = rig["drive"](rig["start"]("goal", max_rounds=3))
+    assert job["phase"] == "Check passed", job["error"]
+    second_plan = [p for kind, p in rig["script"]["prompts"] if kind == "plan"][1]
+    assert "out.txt holds wrong" in second_plan and "live check skipped" in second_plan

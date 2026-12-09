@@ -66,6 +66,8 @@ A lean-ctx call that is slow or fails gives nothing and the turn goes on. lean-c
 
 ## Standing notes
 
+`memory.Keeper` in `memory.sqlite3` is the operator's list. The Inside memory page and `/remember` add a line. Every planner and builder turn calls `standing_notes`, which injects the first five live lines under a 2800 character budget. A budget failure omits the block and the turn still starts. Notes past the five lines stay in the store and are mirrored into the OpenSearch index `eh-all-memories`, so a later recall can still find them.
+
 ## Decay labels
 
 ```python

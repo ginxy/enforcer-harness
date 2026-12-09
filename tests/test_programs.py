@@ -25,6 +25,7 @@ def job_module():
 
 @pytest.mark.parametrize("command", [
     VIEWER + " -batchmode", '& "' + VIEWER + '" -x', "Start-Process -FilePath '" + VIEWER + "' -ArgumentList '-a'",
+    'Start-Process -PassThru -NoNewWindow "' + VIEWER + '"',
     'start "" /b viewer.exe scene.json', "viewer"])
 def test_a_program_is_known_by_its_file_name(command):
     assert program_key(command) == "viewer"
@@ -92,6 +93,22 @@ def test_a_model_that_cannot_run_allows_nothing(monkeypatch):
     monkeypatch.setattr(model_pass, "distribution", lambda *a: (_ for _ in ()).throw(ValueError("no weights")))
     allowed, share, reason = policy_module.fits("viewer.exe", "task", "Try viewer")
     assert not allowed and share == 0.0 and "could not be asked" in reason
+
+
+def test_fits_averages_both_option_orders_and_ignores_check_and_programs_headers(monkeypatch):
+    from eh import model_pass
+    calls = []
+
+    def fake_dist(situation, options):
+        calls.append((situation, list(options)))
+        return {"probabilities": {"allow": 0.8 if options[0] == "allow" else 0.4, "refuse": 0.2 if options[0] == "allow" else 0.6}}
+
+    monkeypatch.setattr(model_pass, "distribution", fake_dist)
+    plan = "Goal\n1. Edit a.txt\nPrograms the builder may start: python\nCheck: python -c \"print(1)\""
+    allowed, share, _ = policy_module.fits("python script.py", "Edit a.txt", plan)
+    assert allowed and abs(share - 0.6) < 1e-9
+    assert [opts for _, opts in calls] == [["allow", "refuse"], ["refuse", "allow"]]
+    assert "Plan steps naming the program:\nnone\n" in calls[0][0]
 
 
 def test_a_plan_lists_its_programs_and_shows_them(tmp_path):

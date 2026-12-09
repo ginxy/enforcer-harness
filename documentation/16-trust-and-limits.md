@@ -26,7 +26,11 @@ The harness is strict about a few boundaries and explicit about the ones it does
 
 **The cockpit is loopback, with Host and Origin checks.** It is not an authenticated remote API. It is also not exposed by the launcher on `0.0.0.0`.
 
-**One model call at a time per cockpit process.** The lock is in `TaskDesk`.
+**One busy project turn at a time.** `project_active` allows one of Planning, Discussing, Executing, Checking, or Reviewing per project. The task-desk lock is separate and covers `ehar build` and configuration drafts.
+
+**A live turn is judged before the tool runs.** `Policy` refuses writes outside the approved files, unknown tools, and shell commands that are not look-only, the approved check, or an approved program. `agy` and `claude` also pass `agent_hook.py`, which is self-tested and answers deny on its own error. After the turn, `Snapshot` restores watched files outside the approved list and keeps the agent's copy under `undone/`. The three layers and their holes are [21-live-turns.md](21-live-turns.md).
+
+**Programs need two voices in unattended mode.** Step by step, the approved plan's `programs` list is the grant. Automatic and goal mode also ask the CPU model. A model that cannot run allows nothing. A chained or redirected command is refused. `STEP NOT DONE:` keeps the task unfinished even when the check exits 0.
 
 ### Programs a builder may start
 
@@ -45,7 +49,7 @@ These are stated because `PROJECT.md`, the host decision, or the LiH adoption do
 
 **No five-minute scheduler.** Ticks run when `build()`, `enforcer.demo`, the preview simulator, or a person runs them. A crashed build does not resume. There is no service that wakes `eh.sqlite3` every five minutes.
 
-**No OS filter on git verbs.** `agy --sandbox` and a temp working directory are what the task desk sets. `logic/hooks.py` is not wrapped around the CLIs. An `agy` binary that ignores `--sandbox` would be outside what this Python can see, except that the harness still only applies the JSON edit list.
+**No machine-wide filter on git verbs.** Live turns refuse `git` verbs outside `policy.GIT_LOOK` when the command is judged as a shell tool. The teeth row `os-guard` is still an empty cell. A program the policy allowed is not inspected command by command. The snapshot does not watch files outside the project, files matching `.gitignore`, or check byproducts. `task_desk.invoke` still relies on the vendor sandbox flags and a temp directory. `logic/hooks.py` is not wrapped around the CLIs.
 
 **Observers run as the launching user.** Pytest and the chat servers are real processes. A candidate that is not the tiny chat example can do what that user can do, within the 18 KB declared-source cap of this runner. The cap limits how much source is copied. It does not filter imports of the standard library. Use a trusted tree or a separate Windows account, as `README.md` says.
 
@@ -57,7 +61,7 @@ These are stated because `PROJECT.md`, the host decision, or the LiH adoption do
 
 **Teeth gaps are honest and incomplete.** Six rules name a program that tests the refusal in temporary state. Three rules (`os-guard`, `one-orchestrator`, `secrets-stay-out`) have an empty cell because no program refuses yet. A rule nobody has written is not covered.
 
-**Decay applies to the keeper's store only.** `eh.memory.Keeper` deletes a `state` item after 8 hours and a `decision` or `lesson` after 30 days (both adjustable on the Memory page). `instruction` never expires. Project sessions still take their startup lines from the approved plan, not from this store.
+**Decay applies to the stores that implement it.** `eh.memory.Keeper` deletes a `state` item after 8 hours and a `decision` or `lesson` after 30 days. `instruction` never expires. Every planner and builder turn receives those standing lines when they fit the five-line budget. The OpenSearch project memory fades by its own half-lives and is recalled separately. Notes inside an approved plan travel with that plan. See [09-memory.md](09-memory.md).
 
 **The consultant's option ids are not actuators.** `rotate`, `schedule`, `bind-route`, and `drop` are returned and stored. No module performs them, except `draft-stop` being written onto the build record and `seal` inside draft review.
 
@@ -69,9 +73,7 @@ These are stated because `PROJECT.md`, the host decision, or the LiH adoption do
 
 **MCP registration is partial.** The Hermes profile gets the draft server. The installer does not remove other MCP servers from `agy`. S4 left `unity-mcp` in place on the development machine. A model on that CLI can still see whatever else the user configured.
 
-**Claude tools during plan mode.** The Claude lane passes `--tools Read,Grep,Glob` and a project directory for plan and draft. That is a read capability the prompt also describes. The build worker is told not to use tools and is pointed at a temp directory, but the same flags are used. A model that reads the temp directory learns nothing about the candidate except what the prompt contains. A model that ignores the instruction still cannot make the harness apply a non-JSON edit.
-
-**Codex `--skip-git-repo-check`.** S1 needed it because the directory was not trusted. The flag is still passed. It lets Codex run outside a trusted repo. The sandbox flag on that invocation is `read-only`.
+**Headless `invoke` still uses the old flags.** A task-desk plan or draft for Claude passes `--tools Read,Grep,Glob`. The sealed-copy worker is told to return JSON and is pointed at a temp directory. A live Task-page session is judged by `Policy` in the project directory instead. Codex `invoke` still passes `--skip-git-repo-check` and `--sandbox read-only`. A live Codex session uses the app-server with approval `untrusted`.
 
 **No account rotation, no quota client.** A failed login is an error string.
 
@@ -83,7 +85,7 @@ These are stated because `PROJECT.md`, the host decision, or the LiH adoption do
 
 **Sealing a tightening rejudges recorded observations.** It does not re-run the servers. A law change that would have failed a fresh HTTP probe can still look eligible if the stored facts happen to satisfy the new prerequisite structure. The only eligible shape is "same rule, more prerequisites", so the new gate is stricter on paper. A prerequisite that the old facts do not mention becomes a Rego question against those facts. If that makes `allow` flip, the preview shows the flip. It still will not have executed the candidate.
 
-**Any local program can talk to the cockpit.** POST requests are accepted from the cockpit's own origin, which stops web pages. A local process that sets the same headers is not stopped. An agent with unrestricted shell or network access on this account could approve a plan or a draft. The protection today is each lane's plan mode or sandbox and the Hermes tool allow-list.
+**Any local program can talk to the cockpit.** POST requests are accepted from the cockpit's own origin, which stops other web pages. A local process that sets the same Host and Origin headers is not stopped. There is no per-launch operator secret. An agent that can open a socket to `127.0.0.1` can post `execute`, `approve`, `bind_gate`, or `policy`. The protection on the project folder is the turn policy, the hook, and the snapshot.
 
 **Human review of a weakening is a recorded hold, not a lockout of the filesystem.** The operator can edit `teeth.json` or the vendor policies with a text editor. The harness does not run as a mandatory file-system filter. The protection is on the paths the cockpit and the build use.
 

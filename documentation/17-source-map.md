@@ -7,7 +7,7 @@ Paths are relative to the repository root. Generated caches (`__pycache__`, `.py
 | Path | Responsibility |
 |---|---|
 | `launcher/Program.cs` | Find the checkout and Python. Quote argv. Set portable `PATH` and `PYTHONNOUSERSITE`. Wait and return the child exit code. |
-| `scripts/project_job.py`, `src/eh/project_runs.py` | Hermes project turns, approved worker handoffs, independent checks and durable task history. |
+| `scripts/project_job.py`, `src/eh/project_runs.py` | Live project turns, approved file scope, independent checks, and durable task history in `operator.sqlite3`. |
 | `integrations/hermes/project-tui/` | Hermes source overlay, build script and compiled project terminal. |
 | `scripts/ehar.py` | Verbs: start, gui, chat, build, inspect, save, reopen, preview, approve, feature. Health check, port scan, Hermes profile, Hermes project terminal. |
 | `scripts/cockpit.py` | Loopback HTTP. Serves the UI. Dispatches `/task` and `/action`. One-shot CLI mode. Creates the demo on first open. |
@@ -27,7 +27,20 @@ Paths are relative to the repository root. Generated caches (`__pycache__`, `.py
 | Path | Responsibility |
 |---|---|
 | `__init__.py` | Package marker. States that this package does not grant PASS. |
-| `task_desk.py` | `LANES`, `WORKERS`, `invoke`, `TaskDesk` lock, plan/draft/build submit, session history. |
+| `task_desk.py` | `LANES`, `WORKERS`, headless `invoke`, `TaskDesk` lock, plan/draft/build submit. |
+| `sessions.py` | Vendor session adapters: `agy` and `grok` over ACP, `codex` app-server, `claude` stream-json. |
+| `policy.py` | Read and write rules for one turn. Look-only shell list. Program grants. |
+| `agent_hook.py` | Before-tool hook for `agy` and `claude`. Deny on internal error. |
+| `snapshot.py` | Git record outside the project. Undo of files outside the approved list. |
+| `accounts.py` | Install and sign-in probes. Vendor login windows. |
+| `autopilot.py` | Next command for automatic and goal mode. |
+| `reviewer.py` | Independent second voice comparing unattended plans and builder reports against requests and plans. |
+| `inside.py` | Read-only payload for the Under the hood pages. |
+| `memdb.py` | OpenSearch project memory: boot, recall, lessons, outbox. |
+| `session_files.py` | `enforcer-project.json` binding. Protocol `13`. Readable `Task-<id>.md`. |
+| `project_gate.py` | Seal a gate proposal. Rule graph for the task. |
+| `hermes_transport.py` | Local `/host` model endpoint for the terminal shell. |
+| `gate_observer.py` | Match a proposed check (`contains`, `json`, `sha256`) when a gate is prepared. |
 | `build_run.py` | Copy, pipeline, handoff, edits, LiH ticks, job-life tick, hold consultation. |
 | `cockpit_backend.py` | `Operator`: bind runs, re-hash evidence, inspect payload, memory/decision/mcp actions, feature derive, HTML report. |
 | `cockpit_data.py` | Static fixture payload and a single-file render used by tests. Not the live server. |
@@ -40,10 +53,13 @@ Paths are relative to the repository root. Generated caches (`__pycache__`, `.py
 | `sealed/pipelines.json` | `chat.pipeline`, `build.context`. |
 | `memory.py` | Inject, handoff, lean-ctx binary resolution, `recall`. |
 | `consultant.py` | Catalogs, bias, `auto_seal`, `apply_prompt`, completion rule. |
-| `model_pass.py` | Weight paths, llama-server distribution, llama-cli id readout, hard-coded no-go. |
+| `model_pass.py` | Local CPU decision model (`Qwen3-4B-Instruct-2507`), warm llama-server ChatML distribution readout, llama-cli id readout. |
 | `ui/index.html` | Shell: header, summary, tabs, guide, view. |
-| `ui/app.js` | All live pages. Talks only to the cockpit origin. |
-| `ui/guide.js` | Glossary strings for each tab. |
+| `ui/app.js` | Header, Accounts, Help, rule-checker, and the older inspection pages. |
+| `ui/project.js` | Task page: now-box, rounds, conversation, how it runs, settings. |
+| `ui/inside.js` | Rules, decisions, connector, memory. |
+| `ui/flow.js` | Rule diagram on the rule checker. |
+| `ui/guide.js` | Field glossary for the older inspection pages. |
 | `ui/style.css` | Local stylesheet. |
 
 ## Integrations
@@ -52,6 +68,7 @@ Paths are relative to the repository root. Generated caches (`__pycache__`, `.py
 |---|---|
 | `integrations/hermes/eh-cockpit/dashboard/manifest.json` | Hermes plugin metadata. Tab label "Enforcer Harness". |
 | `integrations/hermes/eh-cockpit/dashboard/index.js` | A link to `http://127.0.0.1:8765/`. |
+| `integrations/hermes/project-tui/` | Terminal source (`project.tsx`), builder (`build.mjs`), and compiled `dist/entry.js`. Hermes revision `8fc0374`. |
 
 ## Harness tests
 
@@ -63,6 +80,14 @@ Paths are relative to the repository root. Generated caches (`__pycache__`, `.py
 | `tests/test_s6_consultant.py` | Bias fixtures and the disable-gate prompt fixture. |
 | `tests/test_s7_cockpit.py` | Static UI strings, no CDN, gap, refused seal. |
 | `tests/test_task_desk.py` | Edit application and lane table. |
+| `tests/test_sessions.py`, `tests/fake_acp_agent.py` | Session policy, hook, and snapshot behavior. |
+| `tests/test_autopilot.py` | Unattended decision table. |
+| `tests/test_project_sessions.py` | Project task commands and phases. |
+| `tests/test_checks.py` | Check command execution. |
+| `tests/test_runner_guards.py` | Revision, sticky gate, failed-turn recovery. |
+| `tests/test_memory_keeper.py` | Standing-note admission and lifetimes. |
+| `tests/test_operator_actions.py` | Operator seal and override. |
+| `tests/test_memdb.py` | Project-memory ranking and decay. |
 | `tests/test_revision.py` | Later locks: physical lines, advance/red, abstention, launcher, persisted authority. |
 | `tests/fixtures/mcp/` | JSON routes, pipelines, and requests for the file-boot tests. |
 
@@ -70,7 +95,8 @@ Paths are relative to the repository root. Generated caches (`__pycache__`, `.py
 
 | Path | Responsibility |
 |---|---|
-| `docs/decisions/001-host.md` | Host split. Amended by the S1 spike note at the bottom. |
+| `docs/decisions/001-host.md` | Host split. The tool-path paragraph is replaced by 002. |
+| `docs/decisions/002-provider-sessions.md` | Live vendor sessions, the three safeguards, and the measured limits. |
 | `docs/board/PROTOCOL.md` | Lane board line format. |
 | `docs/board/inbox.log` | Append-only lane signals. |
 | `docs/spikes/` | Host, worker, and call-site measurements. Includes the removed dummy hook and dummy MCP server sources. |

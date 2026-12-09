@@ -11,6 +11,7 @@ import sys
 import threading
 import time
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -27,7 +28,7 @@ from eh.task_desk import LANES, WORKERS
 from eh.policy import Policy, fits, program_key
 from eh.sessions import SessionError, open_session
 from eh.snapshot import Snapshot, SnapshotError
-from eh import memory, memdb, consultant, model_pass
+from eh import memory, memdb, consultant, model_pass, reviewer
 from eh.mcp_entry import Entry, load_sealed
 from eh.drafts import fingerprint
 
@@ -169,6 +170,25 @@ def record_run(job, phase, detail=""):
         job.event("Memory · the task record could not be written · " + str(exc)[:200])
 
 
+def asked_text(row, store=None):
+    """What the operator asked for: the task and every later non-chat message of theirs across all rounds."""
+    if store is not None and row.get("id"):
+        with store.db() as db:
+            later = [
+                r["text"] for r in db.execute(
+                    "SELECT text FROM project_messages WHERE id=? AND role IN ('Operator','You') "
+                    "AND channel NOT IN ('chat','auto') ORDER BY seq",
+                    (row["id"],),
+                )
+            ]
+    else:
+        later = [
+            m["text"] for m in row.get("messages") or []
+            if m.get("role") in ("Operator", "You") and m.get("channel") not in ("chat", "auto")
+        ]
+    return "\n\n".join(dict.fromkeys([row["task"], *later]))
+
+
 NOT_DONE = re.compile(r"^\s*(?:[-*]\s*)?STEP NOT DONE:\s*(.+)$", re.M)
 
 
@@ -192,7 +212,7 @@ def grant_programs(job, row, spec):
             job.event(f"Program approved · {key} · " + ("you allowed it" if key in yours else "you approved the plan that lists it"))
             continue
         if key + "@" + stamp not in decided:
-            allowed, _, reason = fits(program, row["task"], row["plan"])
+            allowed, _, reason = fits(program, asked_text(row, job.store), row["plan"])
             decided[key + "@" + stamp] = [allowed, reason]
         allowed, reason = decided[key + "@" + stamp]
         if allowed:
@@ -673,6 +693,56 @@ class Turn:
                 db.execute("UPDATE project_turns SET finished=?,prompt=?,answer=?,outcome=? WHERE seq=?",
                            (time.time(), clean(self.sent)[:200000], clean(answer)[:200000], outcome, seq))
 
+    @contextmanager
+    def _keep_pulse(self):
+        """Keep the runner heartbeat fresh during long local operations (reviewer, program grants, git snapshots)."""
+        stop_pulse = threading.Event()
+
+        def beat():
+            while not stop_pulse.wait(15.0):
+                if self.question is not None or self.agent:
+                    continue
+                try:
+                    with self.store.db() as db:
+                        db.execute(
+                            "UPDATE project_runs SET pulse=? WHERE id=? AND generation=? AND cancelled=0",
+                            (time.time(), self.id, self.generation),
+                        )
+                except Exception:
+                    pass
+
+        thread = threading.Thread(target=beat, daemon=True)
+        thread.start()
+        try:
+            yield
+        finally:
+            stop_pulse.set()
+            thread.join(timeout=1.0)
+
+    def second_voice(self, what, lane, first, second):
+        """Ask the independent reviewer what a plan or a report leaves out. A reviewer that cannot answer stops nothing."""
+        chosen = reviewer.pick(lane)
+        if not chosen:
+            self.event("Reviewer · not asked · no model program is available for it")
+            return []
+        name = (LANES | WORKERS)[chosen][0]
+        self.event(f"Reviewer · {name} compares the " + ("plan with your request" if what == "plan" else "builder's report with the plan"))
+        try:
+            with self._keep_pulse():
+                gaps = (reviewer.plan_gaps if what == "plan" else reviewer.report_gaps)(chosen, first, second)
+        except InterruptedError:
+            raise
+        except Exception as exc:
+            self.event(f"Reviewer · {name} could not be asked, so nothing was compared · " + str(exc)[:300])
+            return []
+        self.event(f"Reviewer · {name} · " + ("nothing is left out" if not gaps else
+                                               f"{len(gaps)} point(s) left out: " + " | ".join(gaps)[:900]))
+        if gaps:
+            self.message("Harness", ("The reviewer (" + name + ") found that the plan leaves out: " if what == "plan" else
+                                     "The reviewer (" + name + ") found plan steps the builder did not carry out: ")
+                         + " | ".join(gaps)[:1500])
+        return gaps
+
     def remember_auto(self, **changes):
         with self.store.db() as db:
             row = db.execute("SELECT auto FROM project_runs WHERE id=?", (self.id,)).fetchone()
@@ -707,7 +777,7 @@ class Turn:
             job = self.store.state(self.id)["job"]
             records.mkdir(parents=True, exist_ok=True)
             self.grant_log = str(records / "grants.jsonl")
-            grant = dict(mode=job.get("mode") or "", task=job["task"], plan=job.get("plan") or "", log=self.grant_log)
+            grant = dict(mode=job.get("mode") or "", task=asked_text(job, self.store), plan=job.get("plan") or "", log=self.grant_log)
         policy = Policy(project, "write" if writing else "read", allowed,
                         effective_check(row["check_cmd"]) if writing and row and row["check_cmd"] else "", servers,
                         programs=getattr(self, "programs", ()) if writing else (), grant=grant)
@@ -716,7 +786,8 @@ class Turn:
         if not chat:
             snapshot = Snapshot(project, workspace / "snapshots")
             try:
-                record = snapshot.take()
+                with self._keep_pulse():
+                    record = snapshot.take()
             except (SnapshotError, OSError, subprocess.SubprocessError) as exc:
                 raise ValueError("The project could not be recorded before the turn, so the agent was not started. "
                                  + str(exc)) from exc
@@ -759,7 +830,8 @@ class Turn:
                     self.event("The earlier session could not be continued · starting a new one")
         finally:
             if snapshot:
-                self.undo_unapproved(snapshot, record, allowed, records)
+                with self._keep_pulse():
+                    self.undo_unapproved(snapshot, record, allowed, records)
         self.preview(spoken(answer))
         if session.session_id and not chat:
             with self.store.db() as db:
@@ -834,8 +906,13 @@ class Turn:
                     unattended = (
                         f"This task runs unattended in {'goal' if mode == 'goal' else 'automatic'} mode. No operator reads along. "
                         "Messages from Harness come from the unattended controller that acts for the operator. "
-                        "Settle open points yourself with the most conservative assumption that fits the task and state "
-                        "that assumption as a plan step. Return needs_input only when no safe assumption exists. "
+                        "An assumption may fill in a detail the request leaves open, and it is stated as a plan step. "
+                        "An assumption never removes, weakens or postpones something the request asks for. A requested "
+                        "step that looks hard or needs a program stays in the plan as a step, with the program in "
+                        "programs: the harness decides whether it may start, and a step that then cannot be carried out "
+                        "is reported by the builder, not dropped by you. An independent reviewer compares your plan "
+                        "with the request before the build starts and sends back a plan that leaves something out. "
+                        "Return needs_input only when no safe assumption exists. "
                         + ("The harness builds, runs the check itself and sends you the evidence again until the check "
                            "passes. The plan must name a check command that exits with 0 only when the goal is reached. "
                            "Reach the goal by changing the work, never by weakening the check or the tests it runs. "
@@ -1022,6 +1099,13 @@ class Turn:
                             if row["authority"] and set(spec["files"]) - set(contract.bindings["candidate_files"]):
                                 raise ValueError("The plan lists files outside the sealed rules of this task. Allowed: "
                                                  + ", ".join(contract.bindings["candidate_files"]))
+                            gaps = self.second_voice("plan", lane, asked_text(row, self.store), format_plan(spec)) if mode else []
+                            if gaps:
+                                raise ValueError(
+                                    "An independent reviewer compared the plan with the operator's request. The plan "
+                                    "leaves out or weakens: " + " | ".join(gaps) + "\nPut each of these back as a plan "
+                                    "step that is carried out. A step that needs a program lists it in programs. Do not "
+                                    "replace a requested step by an assumption that it cannot be done.")
                             break
                         except ValueError as exc:
                             # Keep what the planner said. A long investigation must not vanish with the failed turn.
@@ -1117,7 +1201,8 @@ class Turn:
                         raise ValueError(
                             "An approved file resolves outside the project."
                         )
-                    self.programs = grant_programs(self, row, spec)
+                    with self._keep_pulse():
+                        self.programs = grant_programs(self, row, spec)
                     authorization = dict(
                         task_id=self.id,
                         project=self.store.project,
@@ -1202,9 +1287,11 @@ class Turn:
                     )
                     prompt = (
                         SESSION.format(limits="Only the listed files can be written. Any other change is refused and "
-                                       "undone. Shell commands are limited to look-only ones and the approved check"
-                                       + (": " + effective_check(row["check_cmd"]) if row["check_cmd"] else "") + ". "
-                                       "Helper agents you start work under the same limits.") + "\n"
+                                       "undone. Shell commands are limited to look-only ones, the approved check"
+                                       + (": " + effective_check(row["check_cmd"]) if row["check_cmd"] else "")
+                                       + (", and approved programs (" + ", ".join(self.programs) + ") started alone"
+                                          if self.programs else "")
+                                       + ". Helper agents you start work under the same limits.") + "\n"
                         + standing_notes(self.store)
                         + memory_lines(self, row["task"] + " " + str(spec.get("goal") or "") + " "
                                    + " ".join(spec.get("files") or []), "builder") +
@@ -1266,8 +1353,15 @@ class Turn:
                         record_run(self, "Worker blocked", blocker)
                         return
                     self.update(answer=answer)
+                ran_worker = phase == "Executing"
                 phase = "Worker finished"
-                skipped = NOT_DONE.findall(self.store.state(self.id)["job"]["answer"] or "")
+                report = self.store.state(self.id)["job"]["answer"] or ""
+                skipped = NOT_DONE.findall(report)
+                if ran_worker and row.get("mode") and report and row["plan"]:
+                    # Unattended, the builder is not the only one who says whether every step was carried out.
+                    skipped += [gap for gap in self.second_voice("report", row["lane"], row["plan"], report)
+                                if gap not in skipped]
+                check_error = ""
                 if row["check_cmd"]:
                     self.update(phase="Checking", pid=None)
                     check = effective_check(row["check_cmd"])
@@ -1283,17 +1377,19 @@ class Turn:
                     if code:
                         missing = [name for name in (row["spec"] or {}).get("files", [])
                                    if not (Path(self.store.project) / name).is_file()]
-                        summary = check_failure(code, self.check_tail, missing)
-                        self.event(summary)
-                        self.update(error=summary)
-                if skipped and phase != "Check failed":
-                    # A passing check does not cover a step the builder left out.
+                        check_error = check_failure(code, self.check_tail, missing)
+                        self.event(check_error)
+                        self.update(error=check_error)
+                if skipped:
+                    # A passing check does not cover a step the builder left out, and a failing check still keeps those gaps.
                     summary = ("Not finished · " + ("the check passed, but " if phase == "Check passed" else "")
-                               + f"the builder reported {len(skipped)} plan step(s) as not done: " + " | ".join(skipped)[:900])
+                               + f"{len(skipped)} plan step(s) are not done: " + " | ".join(skipped)[:900])
                     self.event(summary)
                     self.message("Harness", summary)
-                    self.update(error=summary)
-                    self.check_tail, phase = summary, "Check failed"
+                    combined = (check_error + "\n" + summary) if phase == "Check failed" and check_error else summary
+                    self.update(error=combined)
+                    self.check_tail = combined
+                    phase = "Check failed"
                 if row["authority"] and phase != "Check failed":
                     self.update(phase="Reviewing")
                     code = self.process(
