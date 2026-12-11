@@ -30,7 +30,7 @@ Terms as this tree uses them. Where the code's word is narrower than the design 
 
 **Controller.** `controller.sqlite3`, the LiH step machine. Sometimes used loosely for both databases. This documentation says LiH controller or job-life controller when the difference matters.
 
-**Decay class.** One of `instruction`, `decision`, `lesson`, `state`, or the admission option `drop`. The labels `never`, `slow`, and `hours` are not a timer in this tree.
+**Decay class.** One of `instruction`, `decision`, `lesson`, `state`, or the admission option `drop`. In `memory.Keeper`, `hours` is 8 hours, `slow` is 30 days, and `instruction` does not expire. The OpenSearch store uses its own half-lives. See [09-memory.md](09-memory.md).
 
 **Decision file.** `decision.json` written by a gate run. Contains `allow`, per-rule results, observations, and context digests.
 
@@ -130,6 +130,18 @@ Terms as this tree uses them. Where the code's word is narrower than the design 
 
 **Uncoupled.** Job-life flag set when the main line is red, including when an advance toward MERGED or CLOSED is refused.
 
-**Worker.** The implementation lane. Receives the handoff and must return a JSON edit list. Not the gate worker. The gate worker is a function inside `lih.enforcer`, not an LLM.
+**Builder.** The screen word for the implementation lane. On a task it edits the approved files inside its own CLI session. On `ehar build` it returns a JSON edit list and the harness applies it. The gate worker is a function inside `lih.enforcer`, not an LLM.
+
+**Planner.** The model that reads the project and writes the plan. A planning turn is read-only.
+
+**Round.** One pass from a plan to its outcome. A new plan starts a new round. Stored in `project_rounds`.
+
+**Sealed rules.** The screen word for an attached authority folder and its pin. LiH runs them after the check. The builder cannot edit the folder.
+
+**Standing notes.** Operator lines in `memory.sqlite3`. The first five that fit the budget are given to every planner and builder turn.
+
+**Undone.** A watched file the turn changed outside the approved list. The harness restores the recorded bytes and keeps the agent's copy under `session-<lane>/undone`.
+
+**Worker.** The lane key in `WORKERS`. The screen says Builder. On the sealed-copy path the worker's stdout is the edit list.
 
 **Workspace.** The operator directory (`--workspace`), containing the SQLite file, the sealed map, optional version directories, builds, and by default the demo.

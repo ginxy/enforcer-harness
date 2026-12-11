@@ -2,7 +2,7 @@
 
 The operator names which subscription pays. The harness does not rotate accounts, and it does not read `GEMINI_API_KEY` to reach Neon.
 
-Project turns use the Hermes model transport and headless streaming CLI adapters in `scripts/project_job.py`. The older task desk adapter also uses these lane IDs for the evidence examples and assisted drafts. See [Hermes project sessions](19-hermes-project-sessions.md).
+A Task-page turn opens a live session through `src/eh/sessions.py`. The same lane ids are used. `task_desk.invoke` is the headless one-shot used by `ehar build`, by a task-desk draft, and by the shell's `/host` endpoint. That helper runs in a temp directory with the plan or read-only flags below. See [Live turns](21-live-turns.md).
 
 ## The table the task desk actually calls
 
@@ -30,13 +30,13 @@ From `src/eh/task_desk.py`. `installed` is `shutil.which(cli)` at request time.
 
 `neon` and `neon-worker` are different model ids on purpose. The test `test_nonexistent_planner_is_visible_and_neon_roles_are_distinct` locks that.
 
-Hermes is not in either table. Hermes is the chat host for inspect, propose, and preview. It is not offered as a planner or a worker.
+Hermes is not used in Enforcer Harness v2 (`docs/decisions/003-native-textual-harness.md`). The terminal cockpit is native Python Textual (`src/eh/tui/`), the inline CLI is Rich (`src/eh/inline_cli.py`), and the native draft assistant (`src/eh/draft_assist.py` / `ehar ask`) calls your chosen subscription CLI directly in read-only mode.
 
 `claude`'s `opus` argument is the provider alias. `README.md` says the Anthropic `opus` identifier is a provider-managed alias. `opus-google` is a different route to an Opus-class model through `agy`, on the Google login.
 
-## Flags, again, because they are the confinement
+## Flags on the headless helper
 
-Every `invoke` uses a temporary directory as `cwd` for build planning and for the worker. Project planning and configuration drafting use the project directory, with the same flags.
+`invoke` uses a temporary directory as `cwd`. A live Task-page session uses the project directory and the policy in chapter 21. The flags in this table are the confinement of the helper, which is the sealed-copy build and the draft assistant's one-shot.
 
 | CLI | Confinement the harness passes | Output the harness trusts |
 |---|---|---|
@@ -62,16 +62,17 @@ A missing executable raises before the process starts and names the CLI to insta
 
 ## The OS guard, as specified and as shipped
 
-`001-host.md` says that until an `agy` pre-tool hook exists, an `agy` lane is refused at an OS guard and at the single MCP entry. The guard is described as stopping `git push`, `rebase`, `reset --hard`, and writes into the archive, with the sandbox left on.
+`docs/decisions/001-host.md` expected an OS guard because, at the time of that note, `agy` had no pre-tool hook. `docs/decisions/002-provider-sessions.md` replaces that paragraph.
 
-What the shipped task desk does instead:
+What a live turn does:
 
-- Passes `agy --sandbox` and `--mode plan`.
-- Points build invocations at an empty temp directory.
-- Ignores every side effect except the captured text.
-- Applies edits only through `apply_edits`.
+- `policy.py` refuses a write outside the approved files and refuses a shell command that is not look-only, the approved check, or an approved program.
+- `agent_hook.py` is installed for `agy` and `claude` for the length of the turn, and is self-tested before the session starts.
+- `snapshot.py` puts back watched files the turn was not allowed to change.
 
-There is no Python module in `src/eh` that intercepts `CreateProcess` and filters git verbs. LiH `logic/shell.py` and `logic/hooks.py` can classify shell commands for the v2 drive. They are not installed around `agy`. Treat the OS-guard paragraph as a requirement the sandbox-and-temp-dir path is standing in for, not as a second program you can read under `src/eh`.
+`task_desk.invoke` still passes `agy --sandbox` and `--mode plan`, still uses a temp directory, and still keeps only the captured text. `ehar build` still applies edits only through `apply_edits`.
+
+There is no Python module that intercepts `CreateProcess` for every program on the machine. The teeth row `os-guard` still has an empty program cell. A program the policy allowed can change the machine, and the snapshot repairs only watched files inside the project. LiH `logic/shell.py` and `logic/hooks.py` are not wrapped around the vendor CLIs.
 
 ## Local consultant model
 
@@ -79,29 +80,33 @@ Separate from the lanes. No network account.
 
 | Piece | Pin in this tree |
 |---|---|
-| Weights | Qwen3-0.6B, quant `Q4_K_M`, file name `qwen3-0.6b-q4.gguf`, from the Unsloth Hugging Face repo if downloaded |
-| Engine | llama.cpp build b12977, `llama-cli.exe` and `llama-server.exe` |
-| Threads | 4 |
-| Context | 512 for the id readout, 1024 for the server distribution |
+| Weights | `Qwen3-4B-Instruct-2507`, quant `Q4_K_M` (Apache-2.0), file name `qwen3-4b-instruct-2507-q4.gguf` (override with `EHAR_DECISION_WEIGHTS`) |
+| Engine | llama.cpp build b12977, warm `llama-server.exe` (`IDLE_SECONDS = 90.0`) and `llama-cli.exe` |
+| Threads | Dynamic: `min(16, max(4, cpu_count // 2))` |
+| Context | `16384` (`CONTEXT_SIZE = 16384`) |
 | Fine-tune | no-go |
 
 The download URL is in `model_pass.py`. A portable ZIP already contains the files under `runtime/`, and those paths win over the cache.
+
+## Independent second-voice reviewer (`src/eh/reviewer.py`)
+
+During unattended Automatic and Goal runs, `src/eh/reviewer.py` runs an independent read-only review on a different installed vendor CLI (configurable via `EHAR_REVIEWER`) comparing unattended plans and builder reports against requests and plans. A `REVIEW CONCERN:` verdict triggers a replan automatically. Set `EHAR_REVIEWER=off` to disable.
 
 ## Other pinned tools
 
 | Tool | Where the pin lives | Used for |
 |---|---|---|
-| Python | `vendor/lih/.venv` from `uv sync --locked`, or `runtime/python` in the ZIP | Cockpit, gate, pytest |
+| Python | `vendor/lih/.venv` from `uv sync --locked`, or `runtime/python` in the ZIP (`textual==8.2.8`, `rich==15.0.0`, `jsonschema==4.25.1`, `pytest==8.4.2`, `pytest-asyncio==1.5.0`) | Native TUI, Inline CLI, Cockpit, gate, pytest |
 | Node | 22.23.5, or any Node 22 the installer found | Chat example's Node server, lean-ctx's neighborhood |
-| OPA | `vendor/lih/tools.json` asset hash, S2 notes 1.21.4 windows-amd64 | `data.lih.decision` and v2 derive/decide |
-| lean-ctx-bin | 3.12.13 in the S5 note and the README | `lean-ctx read` of candidate files |
-| Hermes | v0.23.4 | Chat only |
+| OPA | `vendor/lih/tools.json` asset hash, 1.21.4 windows-amd64 | `data.lih.decision` and v2 derive/decide |
+| lean-ctx-bin | 3.12.13 in the S5 note and the README | `lean-ctx read`, search, outline, repomap |
+| OpenSearch (optional) | `C:\Tools\OpenSearch\<newest>` or `EH_OPENSEARCH_HOME` | Hybrid BM25 + neural RRF project memory (`127.0.0.1:9210`) |
 
 Java is not required for `ehar`. Quint model checking is optional inside the vendor tree.
 
 ## One orchestrator
 
-`TaskDesk.lock` is one lock per cockpit process, not one lock per lane. A Neon plan blocks a Codex draft until it returns. The build then runs the planner and the worker one after the other, never together. `PROJECT.md` allows a second orchestrator only when a sealed law names one. The consultant catalog `split` defaults toward `deny`. No build code reads that catalog. The practical enforcement today is the single lock and the single pair of invokes.
+`TaskDesk.lock` is one lock per cockpit process for sealed-copy builds and drafts. A live project allows one busy phase at a time (`project_active`). The planner session and the builder session run one after the other. `PROJECT.md` allows a second orchestrator only when a sealed law names one. The consultant catalog `split` defaults toward `deny`. No build code reads that catalog. The teeth row `one-orchestrator` is still an empty program cell. The practical enforcement today is the single busy phase, the task-desk lock, and the single pair of sessions.
 
 ## Quota
 

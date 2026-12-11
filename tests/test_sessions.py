@@ -35,6 +35,9 @@ def test_write_turn_allows_only_the_approved_files(tmp_path):
     assert not policy.agy("write_file", {})[0]  # A write that names no file is refused.
     assert not policy.agy("some_new_tool", {})[0]  # So is a tool the harness does not know.
     assert policy.agy("mcp_eh_call", {})[0] and not policy.agy("mcp_other_call", {})[0]
+    assert policy.agy("call_mcp_tool", {"ServerName": "eh", "ToolName": "call", "Arguments": {}})[0]
+    assert not policy.agy("call_mcp_tool", {"ServerName": "other", "ToolName": "call", "Arguments": {}})[0]
+    assert not policy.agy("call_mcp_tool", {})[0]
     assert policy.claude("mcp__eh__call", {})[0] and not policy.claude("mcp__other__call", {})[0]
     assert policy.agy("exit_plan_mode", {"plan": "x"})[0]
 

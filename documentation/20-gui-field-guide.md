@@ -1,373 +1,163 @@
 # GUI field guide
 
-Open [html/index.html](html/index.html) in a browser. It is a picture of the cockpit in `src/eh/ui`. The story buttons move that picture. The right-hand column already explains every part of the page on screen. A click only jumps to that part. Each field also carries the first sentence of its explanation under the control.
+Open [html/index.html](html/index.html) in a browser. It is a picture of the cockpit in `src/eh/ui`. The story buttons move that picture through a small task, a sealed-rules repair, and the Under the hood pages. The right-hand column explains the part you click. A click only jumps. Each control also carries a short line under it.
 
-Nothing in that page starts Hermes, calls a model, writes a file, or seals an authority.
+Nothing in that page starts a model, writes a file, or seals a rule folder. The mechanism behind a real turn is [21-live-turns.md](21-live-turns.md). The command list is [04-operator-surfaces.md](04-operator-surfaces.md).
 
 ## Words that are easy to mix up
 
-Each word has one meaning here. A second meaning is named as a different thing.
-
 | Word | Meaning on this cockpit | Where you meet it | Your part |
 |---|---|---|---|
-| Sealed gate | A frozen rule folder plus the pin you approved. LiH runs it only after you attach it. | Project setup, then the Enforcer top card | You decide to prepare and attach. The card afterwards is a report. |
-| Sealed candidate | The files frozen for a measurement, named by a fingerprint. Not a person. Not a draft law. | EVIDENCE-SUBJECT on Logic, and SUBJECT on the project gate | You read the report. |
-| Changed subjects | That fingerprint, or the contract fingerprint, moved while facts were being collected. | EVIDENCE-SUBJECT | A report. The observer records it and does not allow the run. |
-| Observer | The collector for one rule. It gathers facts. It does not decide allow. | Logic, rule evidence, Draft observer binding | You read it. Drafting a binding is a later decision on Configuration. |
-| Check passed | Your command exited 0. | Project status and the Verify pill | A report of the command. Not a receipt. |
-| Receipt | Written only after the sealed measurement allows the run. | Workflow, last node. intact demo has one. false-green has none. | You read it. |
-| BLOCKED on a task | The sealed measurement did not allow the run. | Project status, Enforcer, PROJECT-CHECKS | A report. You decide the next edit on Project. |
-| BLOCKED on Logic | That chat rule’s own check passed, and a prerequisite failed. | CHAT-NO-DISCLOSURE when CHAT-FOREIGN failed | A report of the saved demo. Not the task gate. |
-| decision · slow | A Memory decay label for a note worth keeping. Not a clock. | Memory, the Decay line | You only read the label. |
-| Gate decision | The recorded allow or refusal. | Enforcer, and `decision.json` in a real run | A report. |
-| Configuration decision | Eligible tightening, or Human review required. | Configuration preview | You decide to seal or to hold. |
-| Consultant decision | One option from a fixed menu. Never the word PASS. | Decision page | You can ask. The answer is advice. |
-| Draft on Configuration | A proposal that is not sealed yet. | Configuration | You decide later. |
-| Draft on MCP | A route or chain that is not in the frozen table, so a call is refused. | draft.route | A refusal. Not a proposal you can finish from that row. |
-| Pin | The 64-character fingerprint of a sealed rule folder. | Attach gate, editing pin | You approve it when you attach. |
-| Held | A handoff that did not start because a field was empty. | Memory, under the check button | A report about the boxes. Not Stopped, and not gate BLOCKED. |
-| Enforce on Decision | A scoring bias. Yes is easier for the advisor to pick. | The option table | Not the owner flag `ENFORCE_OWNER`. |
-
-The real cockpit is the browser that `ehar` opens on Project. This chapter uses the same labels as that page. Two worked examples run through the picture:
-
-- **Create welcome.txt** is a live project task with one editable file and a check command, and no sealed gate.
-- **Repair the owner check** is a plan that requires a gate, set beside the historical `false-green` demo.
+| Planner | The model that reads the project and writes the plan. A planning turn cannot change files. | Settings, the conversation label | You choose it before the task, and you can switch it between turns. |
+| Builder | The model that changes files after you approve. It can write only the files the plan lists. | Settings, the Build stage | You approve one plan. A changed plan needs a new approval. |
+| Check command | A command the harness runs itself after the build. The agent's report is not the result. | Settings, the Check stage | You read it before approval. You can replace it with `/test`. |
+| Check passed | That command exited 0. | The now-box | A report of the command. A receipt is a separate file. |
+| Sealed rules | A reviewed, fingerprinted folder of checks. The builder cannot edit it. | Settings, Rules in force, Rule checker | You prepare and attach, or you launch with `--authority` and `--pin`. |
+| Verification failed | LiH measured the project and did not allow it. Phase `Gate BLOCKED`. No receipt. | Now-box, rule checker | You read the failed rules and ask for a new plan. |
+| Verified | LiH allowed the run and wrote a receipt. Phase `Gate DONE`. | Now-box, rule checker links | You read the receipt. It is local evidence. |
+| Refused | The agent asked for a tool outside the rules of the turn. The tool did not run. | What the agents did | A report. The turn continues, except Grok, which ends the turn and is sent the reason. |
+| Put back | A watched file changed outside the approved list. The recorded bytes were restored. The agent's copy is under `undone`. | What the agents did | A report. Files you edit by hand during the turn are put back the same way. |
+| Round | One pass from a plan to its outcome. | Left column | You read it. A new plan starts a new round. |
+| Automatic | One pass. The harness approves, builds, and checks, then stops with the result. | How it runs | You choose it. You can switch back to step by step. |
+| Goal | Automatic, repeated, until the check and the sealed rules pass or the attempt budget is used. | How it runs, `/goal` | You set the budget. The same failure four times stops and asks you. |
+| Standing notes | Lines you want every agent to know, in every task of this project. | Memory and lean-ctx | You write them. The first five that fit are injected. |
+| Project memory | The local search store. The harness writes task records and `LESSON:` lines and recalls matches. | Memory and lean-ctx, section 4 | You can search and add. Turns run when the node is down. |
+| Pin | The 64-character fingerprint of a sealed rule folder. | Attach sealed rules | You approve it when you attach. |
+| Receipt | Written only after the sealed measurement allows the run. | Rule checker links. The intact demo has one. false-green has none. | You read it. |
+| Teeth gap | A rule row whose program cell is empty. Nothing refuses that row yet. | Inspect recorded evidence | You read the gap. An empty cell is not a pass. |
 
 ## How the header is organised
 
-Three buttons stay visible: **Project**, **Enforcer**, and **Help**.
+Three buttons stay visible: **Task**, **Accounts**, and **Help**.
 
-**Inspection tools** holds Tasks, Logic, Contract map, Configuration, MCP, Memory, and Decision.
+**Under the hood** holds Rules in force, What the agents did, Connector (MCP), Memory and lean-ctx, and Rule checker.
 
-**Evidence run** and **Refresh** sit in the header on the inspection tools and on Help. They are hidden on Project and Enforcer. The run is `intact` or `false-green`. Those are historical demos from the first cockpit launch. `intact` ends DONE and has a receipt. `false-green` ends BLOCKED and has no receipt, because the Python flag `ENFORCE_OWNER` was left `False`.
+The evidence-run selector is not in the header. Recorded demos open from the rule checker, under **Inspect recorded evidence**. `intact` ends DONE and has a receipt. `false-green` ends BLOCKED and has no receipt, because the Python flag `ENFORCE_OWNER` was left `False`.
 
-The big phase banner (phase, run id, first blocking obligation, candidate and authority digests) is hidden on Tasks, Project, and Enforcer. On the other pages it describes the evidence run, not the file the worker just wrote.
-
-A green **page guide** appears on Logic, Contract map, Configuration, MCP, Memory, and Decision. Project has no built-in field guide. That is what this chapter and the picture are for.
+The big phase banner of the older inspection pages is not on these screens. The now-box on Task is the live status.
 
 ## What belongs to the live task
 
-A project task lives in the operator SQLite database: phase, messages, events, spec, approval, check command, and gate binding. The editable folder is the project. The planning folder is the operator workspace, under `%LOCALAPPDATA%\EnforcerHarness` unless you passed `--workspace`. The planning folder stays outside the editable project when a gate is attached.
+A task lives in `operator.sqlite3`: phase, messages, rounds, turns, events, spec, approval, check command, mode, and sealed-rules binding. The editable folder is the project. The workspace holds the database, the snapshot git store, `project-jobs`, and standing notes. With a sealed folder attached, that folder and the workspace stay outside the editable project.
 
-Hermes calls tools. The signed-in CLI (`agy`, `grok`, `claude`, or `codex`) is only the model. The worker may change only the files named in the approved plan. A tool path outside the project is refused. A patch mode named `patch` is refused. The allowed write is a whole-file replace.
+The builder may change only the files named in the approved plan. The policy refuses every other write. The snapshot restores watched files that changed anyway.
 
-One task in a project may be active. The runner heartbeat is stale after 10 seconds and the phase becomes Interrupted after about 90 seconds. Files already written stay on disk.
+One task in a project may be in a busy phase. The heartbeat is stale after 10 seconds without a sign of life. A lost turn becomes Interrupted. Files already written stay, subject to the undo rules.
 
 ## Story: Create welcome.txt
 
-The task sentence is: create `welcome.txt` whose first line is `Welcome`. The project folder in the picture is `C:\work\notes`.
+The task sentence is: create `welcome.txt` containing `Hello from Enforcer`, and propose a command to check its contents. The project folder in the picture is `C:\work\notes`. Sealed rules stay off.
 
-The orchestrator returns a spec shaped like this:
+The plan the picture shows:
 
 | Field | Example |
 |---|---|
 | Goal | Add a one-line welcome file at the project root. |
-| Steps | Create `welcome.txt`. Write `Welcome` on the first line. |
-| Files the worker may change | `welcome.txt` |
-| Acceptance | The file exists. The first line is `Welcome`. |
-| Worker startup memory | The editable file is `welcome.txt`. The check command reads that file. |
-| Independent check | `Get-Content welcome.txt` |
+| Steps | Create `welcome.txt`. Write `Hello from Enforcer` as the only line. |
+| Files the builder may change | `welcome.txt` |
+| Acceptance | The file exists. Its contents are `Hello from Enforcer`. |
+| Notes in the plan | The check command reads that file. |
+| Check command | `Get-Content welcome.txt` |
 | `requires_gate` | false |
 
-Memory is at most five lines. File paths are relative and cannot contain `..`.
+### 1. Ready
 
-### Ready
+The now-box says **What do you want done?** The message box holds the task. **How it runs** is Step by step. Sending posts `plan`. Nothing in the project changes during planning.
 
-Status is **Ready to plan**. The composer button says **Create project plan**. The checkbox **Require a pinned gate before execution** is visible only before the task exists. Leave it off for this story. Turning it on makes a pin mandatory even if the plan itself does not ask for one.
+### 2. Planning
 
-### Planning
+The phase is Planning. The stage rail marks Plan. The now-box says the planner is working and nothing can change yet. The reply streams into the conversation. **Stop** posts `stop`. Text you send during this phase posts `ask` and the planning continues. **Stop it and replan with this** posts `steer`: the turn stops and a new plan starts from your sentence.
 
-The phase is Planning. The heartbeat line shows elapsed time, Hermes PID, and process PID. The composer button changes to **Interrupt and replan with message**. Sending a sentence now stops the turn and plans again. Files already written are kept.
+### 3. Plan ready
 
-### Plan ready
+The now-box says **Your turn: read the plan and approve it** and names `welcome.txt`. The plan card shows goal, steps, files, acceptance, and the check command. **Approve the plan and start building** posts `execute`. In the terminal, `yes` is the same action. Any other sentence posts `discuss` or `/revise`.
 
-The Plan panel shows the spec. **Approve plan and start worker** is enabled. **Run check** stays disabled until a worker report exists. The setup row **LiH verification** says **No pinned gate configured for this task**. The stage rail shows Plan done and Approve active.
+Approving records the revision. A later plan, even one that lists the same file, needs a new approval.
 
-**Revise plan** asks for a new spec and clears approval. You approve the new revision before another execute.
+### 4. Building
 
-### Worker writing
+The phase is Executing. The now-box says the builder can change only `welcome.txt`. The step-by-step log shows tool lines as they happen. A write to any other file is a Refused line. A watched file that changes anyway becomes a Put back line when the turn ends.
 
-Approve starts the worker. The phase is Executing. Activity shows `Hermes tool write_file welcome.txt`. **Stop running process** ends the provider process and leaves the files. **Message orchestrator** focuses the composer so a correction can interrupt the turn.
+### 5. Check passed
 
-### Check passed
+The harness runs `Get-Content welcome.txt` itself. Exit 0 becomes **Done · the check passed**. There is no receipt, because this task has no sealed rules. The builder's report is in the conversation. Typing a new sentence asks the planner for a change, which is a new plan and a new approval.
 
-**Run check** runs `Get-Content welcome.txt` in the project and stores the output and the exit code. Exit 0 becomes **Check passed**.
+### 6. Rules in force
 
-Check passed is the command. It is not a LiH receipt. The receipt node in the workflow stays pending, because no authority was pinned and no gate process ran.
+Open Under the hood, Rules in force. The latest turn is a write turn. Files it may change: `welcome.txt`. Commands: the look-only list, plus the check command. The three safeguard rows show how many tools were allowed, whether the before-tool hook was installed for that CLI, and whether the snapshot ran. The sealed-rules row says none are attached.
 
-### Enforcer after the check
+### 7. What the agents did
 
-The live card says **No pinned gate configured for this task**. The rule graph is empty: rules appear when a proposal is prepared or a pin is attached. The collapsed card **Inspect recorded evidence · intact** is the old demo. Open it and the LiH track is DONE, with a receipt. That receipt belongs to the intact chat candidate from the bundled measurement. It does not certify `welcome.txt`.
+The tiles count Allowed, Refused, Put back, and Connector calls. This picture has one allowed write and nothing put back. The filter **Only refused and put back** is empty on purpose.
 
 ## Story: Repair the owner check
 
-The task sentence matches the Tasks example: restore the Python chat service’s owner check to match the Node implementation. The editable file is `python/chat_service.py`. The check command is `python -m pytest tests/test_chat.py -q`. The plan sets `requires_gate` true, so the worker cannot start until a sealed authority is attached.
+The task sentence is: restore the Python chat service's owner check to match the Node implementation. The plan requires sealed rules. The picture uses the false-green demo as the recorded evidence beside the live task.
 
-### Tasks is a different desk
+### 1. Sealed rules required
 
-The Tasks page can **Draft a configuration change** or **Build and verify an example**. Build copies the selected demo, runs a planner and a worker on that copy, applies exact edits, and ticks LiH. That is the older 18 KB example path. It is not the Project page. Project edits the live folder, inside the plan’s file list.
+The plan is ready and names the Python file. The now-box says **This task needs sealed rules first**. **Let the planner prepare them** posts `prepare_gate`. The builder cannot start while the pin is missing. `/gate require` makes this true even when the plan itself did not ask.
 
-**Set up example task** opens `false-green` with the repair sentence filled in.
+### 2. Prepared, waiting for review
 
-### Gate missing
+The planner's proposal lists checks (a content check on the owner flag, a JSON shape, a hash) and human review items. The now-box says **Your turn: review the sealed rules**. **Attach these rules** posts `bind_gate` with the folder and the pin the harness computed. Attaching does not approve the plan and does not start the builder.
 
-Status becomes **Setup required · worker idle**. The next sentence says to prepare verification or attach an authority. **Approve plan and start worker** is disabled. **Set up required verification** is on the header. **Review plan to start worker** is hidden.
+### 3. Approve
 
-The stage rail still marks Approve active, because the phase is Plan ready and a spec exists. The workflow picture does not. Its **Verification setup** node stays amber until a pin is stored. Trust the disabled Approve button and the status line together.
+With the pin attached, the now-box returns to **Your turn: read the plan and approve it**. Approval starts the builder for the files in the plan. The check runs first. LiH runs after a passing check.
 
-### Prepare, then attach
+### 4. Verification failed
 
-**Prepare verification with orchestrator** asks for checks and manual items. The harness seals the checks in the planning workspace and writes `verification-review.json`. The model does not write the seal.
+The picture's result is **The result breaks a sealed rule**. That is phase Gate BLOCKED. The check may have exited 0. The receipt is absent. **Let the planner fix the plan** sends the failed rule ids and reasons to the planner. In goal mode the same handoff happens without a click, until the attempt budget or the repeated-failure stop.
 
-A check is one of:
+### 5. Rule checker, live card
 
-- `contains`, a required string in a plan file
-- `json`, a path through objects and arrays, with optional `where`, `minimum`, `maximum`, or exact `value`
-- `sha256`, a known digest
+The top card follows this task. The diagram shows each sealed rule, its statement, its observer, and Passed, Not checked yet, or the failure. In this picture `CHAT-FOREIGN` failed because `ENFORCE_OWNER` is still false, and `CHAT-NO-DISCLOSURE` is blocked by that prerequisite. Links appear when `decision.json` and `receipt.json` exist on disk. This step has a decision and no receipt.
 
-There are 1 to 60 checks. Every file is one of the plan’s files. Manual items, such as comparing a JSON body in a browser, stay outside the automated verdict.
+### 6. Recorded evidence
 
-The picture’s proposal is one contains check: `python/chat_service.py` must contain `ENFORCE_OWNER = True`, plus one manual browser comparison.
+**Inspect recorded evidence** loads the historical run. false-green is BLOCKED, attempts 1, no receipt. intact, on the other story's evidence control, is DONE with one receipt. The teeth table lists nine rows. Six name a program. Three are gaps: `os-guard`, `one-orchestrator`, `secrets-stay-out`. A Draft button on a row opens the Configuration editor for that item. The editor is not in the header. Sealing rules are in [11-drafts-preview-seal.md](11-drafts-preview-seal.md).
 
-**Review and attach gate** binds the sealed folder and the 64-character SHA-256. **Attach verified authority** is the same bind when you already have a folder and a pin from somewhere else. A wrong pin does not attach. The project files are not edited.
+### 7. Goal mode stopped
 
-The sealed contract is four rules, in order:
+**How it runs** is Goal, attempt budget 8. The now-box says **Goal mode stopped · it needs you** and gives the reason, in this picture the same failure four times. **Continue automatically** posts the mode again, which is the order to go on. **Switch to step by step** returns approvals to you. The cockpit keeps taking steps while the process is alive, including when the browser and the terminal are closed.
 
-1. **SUBJECT** identifies the candidate files.
-2. **INVENTORY** requires SUBJECT and observes the approved checks.
-3. **NO-SKIPS** requires INVENTORY and requires every check to run.
-4. **PROJECT-CHECKS** requires NO-SKIPS and requires every content condition to pass.
+## Accounts, connector, and memory
 
-Your contains, json, and sha256 checks are measured inside PROJECT-CHECKS. They are not extra nodes.
+### Accounts
 
-### After the pin
+Four cards. Each names the vendor, whether the CLI is installed, whether it is signed in, and the model ids that use it. **Sign in** opens that vendor's own window. The harness does not see the password. **Check again** re-reads the CLIs. Grok's card stays at Installed until a session in this project has finished, because that CLI has no sign-in query.
 
-**LiH verification** says **Gate waiting for implementation and a passing check**. Approve is enabled. The gate process runs after the worker report, and only if the check did not fail. An empty check command skips the check and the gate can run after implementation.
+### Memory and lean-ctx
 
-### Gate BLOCKED
+The page is the order an agent meets context.
 
-In the picture the worker left `ENFORCE_OWNER = False`. PROJECT-CHECKS is FAIL: the file does not contain the required text. SUBJECT, INVENTORY, and NO-SKIPS are PASS. The live card says **Recorded gate decision · BLOCKED**. There is no receipt.
+1. **Its own conversation.** The session id stored for this lane. The next turn resumes it.
+2. **Notes in the plan.** Up to five lines the planner put in the approved plan.
+3. **Standing notes.** Your lines. Kind is a standing rule (never expires), a decision or a lesson (slow), or state (hours). **Remember this** stores one line. The first five that fit 2800 characters are given to every turn. A sixth line remains stored and can be recalled.
+4. **Project memory.** The local OpenSearch node. After a build the harness writes the task record. A builder reply may end with up to three `LESSON:` lines, which are stored as lessons. Search ranks the way a turn's recall ranks. **Start the memory node** is shown when the program is installed and the node is down. Turns run either way.
+5. **lean-ctx.** Reads the approved plan back before each build, finds places for the first planning turn, and answers `project.search`, `project.outline`, and `project.map`. It does not hold the project memory.
 
-A failed project gate does not rewrite the historical demo, and the demo does not rewrite the project.
+### Connector
 
-### The collapsed demo
-
-**Inspect recorded evidence · false-green** is the chat contract measurement, not the four project rules.
-
-| Piece | What the picture shows |
-|---|---|
-| LiH phase | BLOCKED |
-| Last event | `verification.blocked`, gate worker, VERIFY_PENDING → BLOCKED |
-| verify job | attempts 1, done, link to the gate decision |
-| receipt | Unavailable. The line under the table is **No receipt recorded.** |
-| intact, for contrast | DONE, `receipt.recorded`, one receipt |
-
-The 2026-12-05 measurement’s false-green verify job starts `05d7d1b89fd149c2`. The intact receipt starts `125d3346bee81259`. Those are the bundled demo, not a digest you should paste as if it were today’s file. The picture says so.
-
-Guards on that card:
-
-| From | Event | Who |
-|---|---|---|
-| BUILDING | `implementation.finished` | The agent, and only as a request for verification |
-| VERIFY_PENDING | `verification.passed` | The gate worker |
-| VERIFY_PENDING | `verification.blocked` | The gate worker |
-| RECEIPT_PENDING | `receipt.recorded` | The receipt worker |
-
-The agent channel cannot emit `verification.passed`. A second `implementation.finished` after the run has left BUILDING is an illegal step.
-
-### Job life is a second machine
-
-ENDED → READING → READ → STAMPED → MERGED → CLOSED.
-
-READING requires an existing evidence file. MERGED and CLOSED also require a green main. A red main stops those two phases.
-
-The demo card stays on ENDED. The example build and the project runner do not emit the `advance` events that would walk the rest of the track. MERGED is not the LiH phase DONE. READING is not a pass.
-
-### Teeth
-
-| Rule | Program | Check without a supplied file |
-|---|---|---|
-| claim-has-file | `eh.teeth.file_named` | fail |
-| red-main-stops | empty | gap |
-| agent-cannot-pass | empty | gap |
-
-`fail` means the program ran and returned false, here because no path was supplied. `gap` means the cell names nothing the judge can call. A gap is not a pass. The ticker still implements red-main and the agent-channel refusal in code. The empty cell means the teeth table will not report those rows as pass.
-
-**Draft** on a row opens Configuration on that item.
-
-## Logic
-
-The picker **Feature or contract** chooses what the page is reading.
-
-**Portable direct-chat isolation** is the chat contract for the evidence run. It is not the project gate on Enforcer.
-
-The verdict column uses one rule from the cockpit:
-
-- PASS stays PASS when `blocked_by` is empty.
-- PASS becomes the word **BLOCKED** when `blocked_by` is not empty.
-- FAIL stays FAIL, including when you might have expected the word BLOCKED.
-- UNKNOWN and ERROR stay themselves.
-
-The false-green picture uses this chain. It is a teaching picture of that rule, not a paste of `decision.json`. The real Logic page lists all 13 chat rules. Also on that page, and not drawn in the chain: TEST-RED-PROOF, CHAT-PERSISTENCE, FLOW-REVIEW, FLOW-REVISION.
-
-| Law | Own status | Shown as | Why |
-|---|---|---|---|
-| EVIDENCE-SUBJECT | PASS | PASS | The recorded subject matches the bound candidate. |
-| TEST-INVENTORY | PASS | PASS | The suite was listed. An empty suite is not green. |
-| TEST-NO-SKIPS | PASS | PASS | No skip marker. |
-| TEST-GREEN | FAIL | FAIL | pytest failed the foreign-owner assertion. |
-| CHAT-OWNER | PASS | PASS | The owner read returned the transcript. |
-| CHAT-FOREIGN | FAIL | FAIL | A stranger saw transcript content. `ENFORCE_OWNER` was False. |
-| CHAT-MISSING | PASS | PASS | A missing chat returned public not-found. |
-| CHAT-NO-DISCLOSURE | PASS | BLOCKED | Its own check passed. It requires CHAT-FOREIGN, which failed. |
-| CHAT-PORTABLE | PASS | BLOCKED | Same prerequisite failure. |
-
-Click a law. The detail card shows the statement, the prerequisites, blocked by, the observer, and `data.lih.check(binding)`. **Draft law** and **Draft observer binding** open Configuration. They do not seal.
-
-CHAT-FOREIGN is bound to observer `api`, check `case`, case `foreign-owner-hidden`. Changing an observer binding re-judges stored observations in the preview. It does not start the servers again.
-
-On `intact` the same laws are a clean pass and the banner says **No further job scheduled.** On `false-green` the banner says **Hold receipt.**
-
-### Taskboard features
-
-Choose `tasks-core` and the page leaves the chat evidence. The card is a design preview of the sealed map: derived scope, a feature-by-law matrix, and the sentence **Unverified · no observation was collected for this map in the selected chat run.** That is a missing measurement, not a pass. Adding a path to a feature’s write scope widens who may write. The preview calls that expanded write scope and holds it for a person. It does not auto-seal.
-
-## Configuration
-
-This page edits a proposal against the evidence run’s authority pin. It does not edit the project folder. The current editing pin is the digest of the authority you are editing. A draft stores that base. A newer pin makes an older approval stale.
-
-**Automatically seal validated tightenings on save** starts off. When it is on, an operator **Save draft** of an eligible tightening also seals it. A Hermes `propose` never takes that path. Hermes tools on the draft connector are inspect, propose, and preview.
-
-Item types are law, observer, feature, map-law, transition, and teeth. `id` and `from` stay read-only.
-
-**Save draft** records the proposal. **Preview saved draft** fills the impact card: decision, reason, errors, affected obligations, jobs, and rights. The seal button’s label follows the decision.
-
-### Eligible tightening
-
-Law CHAT-OWNER, requires change from `EVIDENCE-SUBJECT` to `EVIDENCE-SUBJECT` plus `TEST-GREEN`. Every other field stays the same.
-
-| Preview field | Value |
-|---|---|
-| Decision | Eligible tightening |
-| Reason | Only prerequisites were added to the same mandatory law. |
-| Obligations | CHAT-OWNER and every law that requires it, including CHAT-PERSISTENCE and CHAT-PORTABLE |
-| intact | Allow, next action receipt |
-| false-green | Block, next action hold |
-
-**Seal reviewed tightening** writes a new authority version. The old false-green decision stays on the old pin. The project folder is not edited. A task uses the new pin only after you attach it.
-
-### Weakening
-
-CHAT-NO-DISCLOSURE loses CHAT-FOREIGN from requires.
-
-| Preview field | Value |
-|---|---|
-| Decision | Human review required |
-| Reason | Weakening: an existing mandatory prerequisite is removed. |
-| Button | Record review hold |
-| New pin | none |
-
-Auto-seal will not pick this up.
-
-### Teeth program
-
-A proposed program is not imported. Only an empty name or `eh.teeth.file_named` is judged. Any other name, such as `eh.teeth.unknown`, previews as gap, with the error **Missing or unresolved teeth program.** Clearing a program that previously had a name sets the reason **Weakening: the enforcing program was removed.** The decision stays a review hold.
-
-### Transition
-
-Changing ENDED’s next phase, for example to MERGED, sets the reason **Changed transition grants a different next-phase right.** The preview runs three scenarios and shows the phase each table reaches:
-
-- green main, with a file
-- red main, with a file
-- missing file
-
-The file check applies when the next phase is READING. A jump from ENDED to MERGED skips that check. A red main still refuses MERGED and CLOSED. The decision stays a review hold. The chat authority pin is not edited.
-
-**Recorded decisions** at the bottom is the operator log of those reviews. It is not the demo’s `decision.json`.
-
-## The other inspection tools
-
-### Contract map
-
-The cockpit embeds the LiH report in an iframe, anchored at the map. Nodes are mandatory rules. Arrows run from a prerequisite to the rule that needs it. The picture draws the same chat chain so the arrows are visible without the server. The iframe follows Evidence run. It is not the four-node project gate.
-
-### MCP
-
-The sealed entry advertises `call` and `run_pipeline`.
-
-| Route | Seal | What it runs |
-|---|---|---|
-| chat.read | Sealed | Local fixture child |
-| draft.route | Unsealed, so a call is refused | Fixture child |
-| contract.context | Sealed | Contract reader |
-| candidate.sources | Sealed | lean-ctx reader |
-| project.plan | Sealed | The approved plan handed to the worker |
-
-`chat.pipeline` is a sealed fixture result. `build.context` runs `contract.context` then `candidate.sources`. The same chain requested three times becomes a draft. Running that draft id is refused.
-
-The Hermes draft assistant is a different connector, `scripts/ehar_drafts.py`. Its tools are inspect, propose, and preview.
-
-### Memory
-
-This page checks two pieces of text against the saved demo named in Evidence run. You can edit the boxes and press the button. The result is stored on that demo. It is not sent to a model, and the project folder does not change. The five-line cap is the same cap as worker startup memory on the Plan panel. The text in these boxes is a different copy.
-
-**Decay** is four labels, not a clock. Nothing here deletes a note when time passes.
-
-- **instruction · never** is text you want kept until you replace it. `never` does not expire it.
-- **decision · slow** is a note about a choice. It is not `decision.json`, not the Configuration review, and not the consultant.
-- **lesson · slow** is a note about something that went wrong. `slow` is not a number of days.
-- **state · hours** is a temporary fact. The program does not delete it after an hour. The project phase is not this state.
-
-**Startup text** is the exact lines that would be placed in front of a model. The cap is five physical lines. A sixth line refuses the whole text. The sample is five lines: phase BUILDING, job verify, authority pinned, candidate chat, gate required.
-
-**Character budget** is the maximum number of characters. The usual number is 2800. Over the budget, the whole text is refused. It is not truncated.
-
-**Last accepted startup injection** is the last text that passed the check for this evidence run. A later refusal does not replace it. You only read it.
-
-**Handoff packet** is five fields the harness wants before a worker turn is treated as fully specified. On a real project the harness fills them from the approved plan. This card tries a packet against the demo. Filling the boxes does not start a worker.
-
-- **phase** is a name for where the work is supposed to be. The sample says READING. That is the job-life word, not the large status line on Project. The check only cares that the field is not empty. Typing DONE does not mark a gate passed.
-- **obligations** names the checks still open. The sample says verify. Empty is a refusal. A name here does not run that job.
-- **evidence_path** is where the measurement file is. The sample leaves it empty on purpose.
-- **next_job** is the kind of work the handoff says comes next. verify means run the measurement. It does not mean the measurement passed.
-- **digest** is the rule-folder fingerprint, normally 64 hex characters. The sample uses abc so the field is visible. abc is not a real pin, and typing one here does not attach it.
-
-**Check injection and handoff** runs both checks and stores the result on the evidence run. You decide to press it.
-
-**Held · missing evidence_path** is the sample result. Held means the handoff did not start. Fill that box and press the button again and the handoff is complete. Six physical lines in Startup text refuse the whole injection instead. Held is not the phase Stopped, and not a gate BLOCKED.
-
-Recall of an accepted plan uses `lean-ctx read -m full --fresh`. That command is not a control on this page.
-
-### Decision
-
-The consultant picks one catalog option. It does not emit PASS.
-
-The stuck catalog is wait, schedule, draft-stop, and continue. A stuck situation that is not matched returns draft-stop without the CPU model. **Consult with no scores** can abstain: the screen says **Shared hold**. **Run frozen CPU readout** asks the local llama.cpp model, Qwen3-0.6B, for probabilities when that server and its weights are present.
-
-`prior`, `margin`, and `threshold` are the score knobs. A failed project check may record a stuck consultation on the task. That record is advice. It is not a sealed allow.
-
-### Help
-
-The Help tab repeats the short glossary and shows `ehar chat`. The example ask is: in false-green, draft a change that adds TEST-GREEN as a prerequisite of CHAT-OWNER, then preview it. You Refresh, open Configuration, and reopen the draft id. The phase banner stays visible on Help, because the cockpit hides it only on Tasks, Project, and Enforcer.
-
-## Phases you will see on Project
-
-| Phase | Next action in the cockpit |
-|---|---|
-| Planning | Wait. The orchestrator is writing the plan. |
-| Discussing | Wait for the reply. |
-| Plan ready | Review files and check, then approve. If a gate is missing, prepare or attach it first. |
-| Executing | Watch Activity. A message interrupts and replans. |
-| Worker finished | Review the report and the check command. |
-| Checking | Watch the check output. |
-| Check passed | Read the report. This is not a receipt. |
-| Check failed | Revise or rerun the check. The gate does not start. |
-| Reviewing | Wait for the LiH decision. |
-| Gate DONE | Open the decision and the receipt. |
-| Gate BLOCKED | Read the failed obligations and revise. |
-| Gate ERROR | Read the verification error before a retry. |
-| Failed, Stopped, Interrupted | Read Activity. Resume with a message when you are ready. |
+The server name is `eh`. Routes the agent can call include `project.plan`, `project.search`, `project.outline`, `project.map`, `project.memory`, `contract.context`, and `candidate.sources`. `chat.read` is a fixed sample. `draft.route` is unsealed and always refuses. The call list on this page records agent calls from 7 December 2026 on. The harness's own plan read-back is counted separately as handover checks.
 
 ## Terminal words for the same actions
 
-The Hermes terminal and Project share the phase. `/plan`, `/execute`, `/test`, `/stop`, `/orchestrator`, `/gate prepare`, `/gate review`, and `/gate attach` are the terminal forms of the buttons above. A correction typed during a turn interrupts and replans, the same way **Interrupt and replan with message** does.
+| On the Task page | In the terminal |
+|---|---|
+| Send, on an empty task | Type the task and press Enter |
+| Approve the plan and start building | `yes` or `/execute` |
+| Stop | `/stop` |
+| Stop it and replan with this | `/steer TEXT` |
+| Let the planner prepare them | `/gate prepare` |
+| Attach these rules | `/gate attach` |
+| Run the check | `/check` |
+| Let the planner fix the plan | `/resolve` or `/revise TEXT` |
+| Allow a program and continue | `/allow` |
+| How it runs, Automatic | `/auto` |
+| How it runs, Goal | `/goal N` |
+| Switch to step by step | `/manual` |
+| Open this task in the terminal | You are already there. `/gui` opens the browser |
+
+The full command list is the table in [04-operator-surfaces.md](04-operator-surfaces.md).

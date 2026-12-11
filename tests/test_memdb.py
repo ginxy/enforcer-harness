@@ -93,3 +93,44 @@ def test_an_outline_is_refused_outside_the_project(tmp_path):
     import pytest
     with pytest.raises(ValueError):
         memory.outline(tmp_path, "../elsewhere.py")
+
+
+def test_lean_scan_timeout_is_cached_and_uses_fast_fallback(tmp_path, monkeypatch):
+    import subprocess
+
+    monkeypatch.delenv("EH_LEAN_SEARCH", raising=False)
+    memory._SCAN_SKIP.clear()
+    try:
+        (tmp_path / "stats.py").write_text("def median(values):\n    return sorted(values)[len(values)//2]\n", encoding="utf-8")
+        (tmp_path / "venv").mkdir()
+        (tmp_path / "venv" / "ignored.py").write_text("def median(values):\n    pass\n", encoding="utf-8")
+
+        calls = []
+
+        def slow_run(*args, **kwargs):
+            calls.append(args[0])
+            raise subprocess.TimeoutExpired(args[0], kwargs.get("timeout", 1))
+
+        monkeypatch.setattr(memory, "lean_ctx_binary", lambda: "fake-lean-ctx")
+        monkeypatch.setattr(memory.subprocess, "run", slow_run)
+
+        first = memory.places(tmp_path, "median")
+        assert len(calls) == 1
+        assert [h["file"] for h in first] == ["stats.py"]
+        assert first[0]["line"] == 1
+
+        # Second call hits circuit breaker and skips subprocess.run
+        second = memory.places(tmp_path, "median")
+        assert len(calls) == 1
+        assert [h["file"] for h in second] == ["stats.py"]
+
+        # repo_map also caches its timeout and returns fallback symbols
+        rm1 = memory.repo_map(tmp_path)
+        assert len(calls) == 2
+        assert "stats.py: median" in rm1
+        assert "venv" not in rm1
+        rm2 = memory.repo_map(tmp_path)
+        assert len(calls) == 2
+        assert rm2 == rm1
+    finally:
+        memory._SCAN_SKIP.clear()

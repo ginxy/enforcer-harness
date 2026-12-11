@@ -400,6 +400,9 @@ class Runs:
                         "The turn changed. Review its current state and send your message again."
                     )
                 self.open_round(db, identifier, "Your correction: " + note.strip(), now, "Redirected by you")
+                if row["mode"]:
+                    auto = self._reset_auto_for_operator(row["auto"])
+                    db.execute("UPDATE project_runs SET auto=? WHERE id=?", (json.dumps(auto), identifier))
                 db.execute(
                     "INSERT INTO project_messages(id,role,text) VALUES (?,'You',?)",
                     (identifier, note.strip()),
@@ -617,6 +620,9 @@ class Runs:
                         cause = args.get("cause") if args.get("auto") is True else ""
                         self.open_round(db, identifier, cause or (
                             "You asked the planner to fix the plan" if action == "resolve" else "Your message: " + note), now)
+                    if action in ("revise", "resolve") and args.get("auto") is not True and row["mode"]:
+                        auto = self._reset_auto_for_operator(row["auto"])
+                        db.execute("UPDATE project_runs SET auto=? WHERE id=?", (json.dumps(auto), identifier))
                     db.execute(
                         "INSERT INTO project_messages(id,role,text) VALUES (?,?,?)",
                         (identifier, author, note),
@@ -726,6 +732,16 @@ class Runs:
         db.execute("UPDATE project_runs SET round=? WHERE id=?", (current + 1, identifier))
         db.execute("INSERT OR REPLACE INTO project_rounds(id,round,started,cause) VALUES (?,?,?,?)",
                    (identifier, current + 1, now, " ".join(cause.split())[:300]))
+
+    @staticmethod
+    def _reset_auto_for_operator(raw_auto):
+        """A manual revision or steering message starts a fresh unattended budget and unlocks a planner-set check."""
+        auto = json.loads(raw_auto or "{}")
+        auto.update(attempts=0, repeats=0, signature="", halted=None, reached=None,
+                    asks=0, asked="", retries=0, pending_retry=None, wait_until=0)
+        if not auto.get("check_fixed"):
+            auto["check"] = ""
+        return auto
 
     def auto_settings(self, args, lane, round_number):
         """Validate the unattended mode an operator chose. Returns the mode and its stored settings."""

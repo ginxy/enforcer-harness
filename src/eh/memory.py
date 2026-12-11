@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -132,6 +133,25 @@ class _Committed:
                 self.db.rollback()
 
 
+_SCAN_COMMANDS = {"semantic-search", "repomap"}
+_SCAN_SKIP: dict[tuple[str, str], float] = {}
+_SKIP_DIRS = {
+    ".git", ".hg", ".svn", "__pycache__", ".pytest_cache", ".mypy_cache",
+    ".ruff_cache", ".venv", "venv", "node_modules", ".agents", "dist", "build",
+    "models", "voices", "backups", "logs", "kokoro", "listen", "chats",
+    "memory", "wt",
+}
+_TEXT_EXTS = {
+    ".py", ".js", ".ts", ".tsx", ".jsx", ".json", ".md", ".txt", ".toml",
+    ".yaml", ".yml", ".ini", ".cfg", ".cs", ".rs", ".go", ".sh", ".ps1",
+    ".bat", ".cmd", ".html", ".css", ".tcss", ".sql", ".rego",
+}
+_SYMBOL_RE = re.compile(
+    r"^(?:async\s+def|def|class|function|export\s+(?:async\s+)?function|export\s+class)\s+([A-Za-z_]\w*)",
+    re.M,
+)
+
+
 def lean_ctx_binary() -> str | None:
     shim = shutil.which("lean-ctx.cmd")
     if shim:
@@ -154,16 +174,123 @@ def lean(args: list[str], cwd, timeout: float = 15.0) -> str:
     binary = lean_ctx_binary()
     if binary is None or os.environ.get("EH_LEAN_SEARCH") == "0":
         return ""
+    scan_key = (str(Path(cwd).resolve()), args[0]) if args and args[0] in _SCAN_COMMANDS else None
+    if scan_key and _SCAN_SKIP.get(scan_key, 0.0) > time.monotonic():
+        return ""
     try:
         result = subprocess.run([binary, *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
                                 timeout=timeout, check=False, cwd=str(cwd), stdin=subprocess.DEVNULL,
                                 env={**os.environ, "LEAN_CTX_NO_ONBOARD": "1", "NO_COLOR": "1"})
     except (OSError, subprocess.TimeoutExpired):
+        if scan_key:
+            _SCAN_SKIP[scan_key] = time.monotonic() + 600.0
         return ""
-    return result.stdout if result.returncode == 0 else ""
+    if result.returncode != 0:
+        if scan_key:
+            _SCAN_SKIP[scan_key] = time.monotonic() + 600.0
+        return ""
+    return result.stdout
 
 
-def places(project, query: str, k: int = 8, timeout: float = 15.0) -> list[dict]:
+def _walk_source_files(project, *, max_files: int = 1500, budget_s: float = 0.8) -> list[Path]:
+    root = Path(project).resolve()
+    if not root.is_dir():
+        return []
+    found: list[Path] = []
+    deadline = time.monotonic() + budget_s
+    for current, dirnames, filenames in os.walk(root):
+        if time.monotonic() > deadline or len(found) >= max_files:
+            break
+        dirnames[:] = sorted(
+            d for d in dirnames
+            if d not in _SKIP_DIRS and not d.startswith((".", "venv_", "llamacpp"))
+        )
+        base = Path(current)
+        for name in sorted(filenames):
+            if len(found) >= max_files or time.monotonic() > deadline:
+                break
+            path = base / name
+            if path.suffix.lower() not in _TEXT_EXTS:
+                continue
+            try:
+                if path.stat().st_size > 256 * 1024:
+                    continue
+            except OSError:
+                continue
+            found.append(path)
+    return found
+
+
+def _fallback_places(project, query: str, k: int = 8) -> list[dict]:
+    tokens = list(dict.fromkeys(re.findall(r"[a-z0-9_]{3,}", str(query or "").lower())))[:8]
+    if not tokens:
+        return []
+    root = Path(project).resolve()
+    files = _walk_source_files(root)
+    if not files:
+        return []
+    scored: list[tuple[int, str, int]] = []
+    deadline = time.monotonic() + 0.8
+    for path in files:
+        if time.monotonic() > deadline:
+            break
+        rel = path.relative_to(root).as_posix()
+        rel_lower = rel.lower()
+        score = sum(3 for t in tokens if t in rel_lower)
+        line_no = 1
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        text_lower = text.lower()
+        body_hits = [t for t in tokens if t in text_lower]
+        score += len(body_hits)
+        if score <= 0:
+            continue
+        if body_hits:
+            first_pos = min(text_lower.find(t) for t in body_hits)
+            line_no = text.count("\n", 0, first_pos) + 1
+        scored.append((score, rel, line_no))
+    scored.sort(key=lambda item: (-item[0], item[1]))
+    return [
+        {"file": rel, "line": line_no, "symbol": "", "kind": "Match"}
+        for _, rel, line_no in scored[:k]
+    ]
+
+
+def _fallback_repo_map(project, tokens: int = 1200) -> str:
+    root = Path(project).resolve()
+    files = _walk_source_files(root, max_files=600, budget_s=0.8)
+    if not files:
+        return ""
+    budget = max(200, int(tokens) * 4)
+    lines: list[str] = []
+    used = 0
+    deadline = time.monotonic() + 0.8
+    for path in files:
+        if time.monotonic() > deadline:
+            break
+        rel = path.relative_to(root).as_posix()
+        syms: list[str] = []
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+            for match in _SYMBOL_RE.finditer(text):
+                name = match.group(1)
+                if name not in syms:
+                    syms.append(name)
+                if len(syms) >= 6:
+                    break
+        except OSError:
+            pass
+        entry = f"{rel}: {', '.join(syms)}" if syms else rel
+        if used + len(entry) + 1 > budget:
+            break
+        lines.append(entry)
+        used += len(entry) + 1
+    return "\n".join(lines)
+
+
+def places(project, query: str, k: int = 8, timeout: float = 3.5) -> list[dict]:
     """Where a request most likely lands in the project: lean-ctx search over its index, best first."""
     query = " ".join(str(query or "").split())[:300]
     if not query:
@@ -173,9 +300,17 @@ def places(project, query: str, k: int = 8, timeout: float = 15.0) -> list[dict]
     try:
         hits = json.loads(out[start:out.rindex("]") + 1]) if start >= 0 else []
     except ValueError:
+        hits = []
+    parsed = [
+        dict(file=str(h.get("file", "")), line=h.get("line"), symbol=str(h.get("symbol", "")),
+             kind=str(h.get("kind", "")))
+        for h in hits if isinstance(h, dict) and h.get("file")
+    ]
+    if parsed:
+        return parsed
+    if os.environ.get("EH_LEAN_SEARCH") == "0":
         return []
-    return [dict(file=str(h.get("file", "")), line=h.get("line"), symbol=str(h.get("symbol", "")),
-                 kind=str(h.get("kind", ""))) for h in hits if isinstance(h, dict) and h.get("file")]
+    return _fallback_places(project, query, k)
 
 
 def orientation(project, task: str, budget: int = 1500) -> str:
@@ -204,7 +339,14 @@ def outline(project, file: str) -> str:
 
 def repo_map(project, tokens: int = 1200) -> str:
     """The project's most connected files and their symbols, within a token budget."""
-    return lean(["repomap", "--max-tokens", str(tokens)], project, 45) or "lean-ctx returned no map for this project."
+    out = lean(["repomap", "--max-tokens", str(tokens)], project, 5.0)
+    if out:
+        return out
+    if os.environ.get("EH_LEAN_SEARCH") != "0":
+        fallback = _fallback_repo_map(project, tokens)
+        if fallback:
+            return fallback
+    return "lean-ctx returned no map for this project."
 
 
 def recall(path: Path) -> str:

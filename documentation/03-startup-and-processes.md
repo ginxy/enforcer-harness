@@ -19,25 +19,30 @@ python scripts/ehar.py <quoted args>
 
 Ctrl+C is swallowed by the launcher (`CancelKeyPress` sets `Cancel = true`) so the child Python sees the console interrupt. The launcher returns the child's exit code.
 
-## Command verbs
+## Command verbs (v2 Zero-Hermes CLI)
 
-`scripts/ehar.py` defaults to `start` unless `--ask` is set, which defaults to `chat`.
+`scripts/ehar.py` defaults to launching the **Native Textual Cockpit TUI** (`tui` / `start`). No Hermes installation is required.
 
 | Invocation | Behavior |
 |---|---|
-| `ehar` | Start or reuse the cockpit. Print the URL. Open the browser. Open the Enforcer Hermes TUI. |
-| `ehar --no-browser` | Same, without opening a browser. |
+| `ehar` (or `ehar tui`) | Start or reuse the cockpit server (`127.0.0.1:8765–8775`) and open the Native Textual Cockpit TUI immediately (`< 0.4 s`, no forced browser pop-up). |
+| `ehar --browser` | Start cockpit, open the synchronized browser GUI, and launch the Native Textual TUI. |
+| `ehar --inline` | Run the Direct Rich Streaming CLI directly inside your normal PowerShell scrollback buffer. |
+| `ehar --theme <name>` | Launch the TUI with any of the 10 curated themes (`obsidian-iris`, `tokyo-night`, `catppuccin-mocha`, `rose-pine`, `nord`, `dracula`, `flexoki`, `gruvbox`, `catppuccin-latte`, `rose-pine-dawn`). Persisted in `last-session.json`. |
 | `ehar --project <dir>` | Planning directory. Default is the current directory. Must be a directory. |
-| `ehar --run false-green` | Evidence run bound into the UI and the terminal. Default `intact`. |
-| `ehar --port N` | Fixed port. If omitted, the launcher scans `8765` through `8775`. |
-| `ehar --workspace <dir>` | Operator store. Default `%LOCALAPPDATA%\EnforcerHarness\cockpit`, or `EHAR_WORKSPACE` when set. |
-| `ehar --demo <dir>` | Existing enforcer demo. Default `<workspace>\demo`. Created by `lih.enforcer.demo` on first use. |
-| `ehar gui` | Start the cockpit and wait. Browser-only session. |
-| `ehar chat` | Start the cockpit, ensure Hermes profile, open `hermes chat`. |
-| `ehar --ask "..."` | One Hermes request (`--oneshot`) and exit. |
-| `ehar chat --profile <name> --workspace <dir>` | A different Hermes profile for a different workspace. |
-| `ehar inspect\|save\|reopen\|preview\|approve\|feature` | Forwards to `scripts/cockpit.py` with `--input` when given. Does not start the long-running server. |
-| `ehar build --run false-green --task "..."` | Build the selected example. Exit 0 when phase is DONE, else 2. |
+| `ehar --planner <id> --worker <id>` | Preselect planner and builder lanes (`neon`, `neon-worker`, `grok`, `codex`, `opus`, `opus-google`). |
+| `ehar --run false-green` | Evidence run bound into the UI and Rules tab. Default `intact`. |
+| `ehar --port N --workspace <dir> --demo <dir>` | Override loopback port, operator SQLite workspace, or LiH demo directory. |
+| `ehar gui` | Start the cockpit and open the synchronized Browser GUI only. |
+| `ehar status` / `ehar diff` | Print formatted Rich task summary or live `in_scope`/`unscoped`/`undone/` diffs and exit. |
+| `ehar accounts` / `ehar login <provider>` | Print subscription CLI install/sign-in cards or launch a vendor sign-in window (`agy`, `grok`, `codex`, `claude`). |
+| `ehar plan "<request>"` | Start a read-only planning turn and stream progress inline. |
+| `ehar auto "<request>" [--check CMD]` | Run one unattended pass (`plan -> gate -> approve -> build -> check`) and stream inline. |
+| `ehar goal "<request>" [--attempts N] [--check CMD]` | Run Goal mode with locked check until check & gate pass. |
+| `ehar ask "<question>" [--run false-green]` | Native Hermes-free subscription operator assistant (`POST /assist` -> `src/eh/draft_assist.py`). |
+| `ehar stop-daemon` | Cleanly shut down a background cockpit daemon via `POST /shutdown`. |
+| `ehar inspect\|save\|reopen\|preview\|approve\|feature` | One-shot JSON operator actions forwarded to `scripts/cockpit.py`. |
+| `ehar build --run false-green --task "..."` | Build the selected sealed-copy example. Exit 0 when phase is DONE, else 2. |
 | `ehar build --authority <dir> --pin <sha256> --candidate <dir> --task "..."` | Build an operator-supplied sealed authority. All three flags are required together. |
 
 Orchestrator default for `build` is `neon`. Worker default is `neon-worker`. Both must be keys of `LANES` and `WORKERS` in `src/eh/task_desk.py`, and their CLIs must be on `PATH`.
@@ -67,11 +72,11 @@ Health JSON must equal:
   "run": "intact",
   "authority": "",
   "pin": "",
-  "protocol": 5
+  "protocol": 13
 }
 ```
 
-If the port already serves that exact body, the CLI reuses it and does not spawn a second server. If it serves anything else, startup fails and tells the operator to pass `--port` or the other workspace's launch options. A server this CLI spawned is terminated on the way out (`terminate`, then `kill` after 5 seconds). A reused server is left running.
+If the port already serves that exact body, the CLI reuses it and does not spawn a second server. If it serves anything else, startup fails and tells the operator to pass `--port` or the other workspace's launch options. **Smart Daemon Retention (v2)**: When exiting the TUI (`Ctrl+Q`) or inline CLI, if a live turn is busy or unattended `/auto` / `/goal` mode is active, `ehar.py` leaves the background cockpit server running so unattended work continues uninterrupted. Re-running `ehar` reattaches to the live SSE stream; `ehar stop-daemon` (or `/shutdown`) explicitly terminates the daemon.
 
 ## HTTP surface
 
@@ -87,55 +92,49 @@ POST additionally requires:
 | Method | Path | Body |
 |---|---|---|
 | GET | `/` | `src/eh/ui/index.html` |
-| GET | `/app.js`, `/style.css`, `/guide.js` | UI assets. `Cache-Control: no-store`. |
+| GET | `/app.js`, `/style.css`, `/guide.js`, `/flow.js`, `/project.js`, `/inside.js` | UI assets. `Cache-Control: no-store`. |
 | GET | `/favicon.ico` | 204 empty |
-| GET | `/health` | Identity object above |
-| GET | `/session?run=` | Project, installed lanes, workers, last 10 task rows for this project and run |
-| GET | `/progress?run=` | `{active: {run, model, stage} \| null}` while a task holds the lock |
-| GET | `/api?run=` | Full inspect payload |
+| GET | `/health` | Identity object above (`protocol: 13`) |
+| GET | `/events` | **Server-Sent Events (`text/event-stream`)** real-time push stream of task state, live output, and safeguard events (`< 80 ms` latency, heartbeat keepalives) |
+| GET | `/diff` | Working-tree unified diffs categorized `in_scope` vs `unscoped` plus reverted `undone/` files (`src/eh/diff_view.py`). Query `id` |
+| GET | `/project` | Live task snapshot. `id` selects a task. `rules=1` adds the sealed-rule graph |
+| GET | `/round` | One round's messages. Query `id` and `round` |
+| GET | `/turn` | One agent turn's prompt and reply. Query `id` and `seq` |
+| GET | `/accounts` | Provider install and sign-in. `fresh=1` bypasses the 60 second cache |
+| GET | `/memory` | Project-memory search. Query `q` |
+| GET | `/inside` | Under-the-hood payload for the selected task |
+| GET | `/session?run=` | Project, installed lanes, workers, last 10 task-desk rows for this project and run |
+| GET | `/progress?run=` | `{active: {run, model, stage} \| null}` while a task-desk submit holds the lock |
+| GET | `/api?run=` | Full inspect payload for the historical run |
 | GET | `/report?run=` | LiH dashboard HTML for that run |
 | GET | `/evidence/<key>` | A file previously registered by digest. Re-hashed on read. A change is HTTP 400 "Changed evidence". `text/plain`. |
-| POST | `/task?run=` | `{lane, mode, task, worker?, kind?, key?}` |
+| POST | `/project` | `{action, id, revision, ...}` forwarded to `Runs.command` |
+| POST | `/assist` | Native Hermes-free subscription operator assistant (`src/eh/draft_assist.py`) for recorded LiH runs & draft guidance |
+| POST | `/terminal` | Opens native v2 `ehar --no-browser` Textual TUI in a new console for this task |
+| POST | `/shutdown` | Cleanly shuts down the loopback cockpit daemon (`ehar stop-daemon`) |
+| POST | `/login` | `{"provider": "agy"\|"grok"\|"codex"\|"claude"}` starts that vendor's sign-in |
+| POST | `/memory` | Add, forget, or start the project-memory node |
+| POST | `/browser` | Opens the cockpit URL |
+| POST | `/task?run=` | Task-desk submit: `{lane, mode, task, worker?, kind?, key?}`. Used by `ehar build` and the older task form |
 | POST | `/action?run=` | `{action, ...}` forwarded to `Operator.execute` |
 
-The UI poll for progress is every 1.2 seconds during a submit. The terminal client waits up to 1100 seconds for `/task`, which covers the five-minute CLI timeout plus verification.
+The Task page polls `/project` about once a second while a phase is busy. The terminal client waits up to 1100 seconds for a request. A live vendor session can run up to three hours (`EHAR_TURN_LIMIT`).
+
+After the server starts listening it starts two daemon threads. One calls `autopilot.tick` every 2 seconds. The other calls `memdb.boot` unless `EH_MEMDB` is `0`. A failure in either thread is printed and the server stays up. The cockpit also publishes `EHAR_MCP`, the `eh` stdio server each agent session is offered.
 
 Errors the handler expects (`ValueError`, `KeyError`, `TypeError`, `OSError`, `RuntimeError`) become HTTP 400 `{"error": "<message>"}`. A browser that navigates away mid-response is ignored (`ConnectionError` on write).
 
 There is no authentication beyond loopback, the Host check, and the POST Origin check. Any local process can call the API. The server does not talk to a cloud API of its own. Model calls are subprocesses of the cockpit process, so they run as the user who launched `ehar`.
 
-## Project terminal
+## Native Terminal Cockpit & Operator Assistant (Zero Hermes)
 
-The Hermes terminal and browser Project page submit project actions to `POST /project` and observe durable state via `GET /project`. The selected subscription CLI supplies inference to a Hermes agent. See [Hermes project sessions](19-hermes-project-sessions.md) for approval, orchestration, execution and recovery.
+Both the Native Textual Cockpit TUI (`src/eh/tui/app.py`), the Direct Rich Inline CLI (`src/eh/inline_cli.py`), and the Browser Task page subscribe to the same cockpit server (`GET /events`, `GET /project`, `GET /diff`, `POST /project`). Each turn is a live session in the selected vendor CLI (`agy`, `grok`, `codex`, `claude`).
 
-## Hermes chat process
+The legacy v1 `ehar chat` Hermes draft flow has been replaced by:
+- **Native Draft / Preview / Monotone-Seal Workbench** directly inside Tab `[4] Rules, LiH & Drafts` of the Textual Cockpit TUI, and
+- **`ehar ask "<question>" --run <name>`** (`POST /assist` -> `src/eh/draft_assist.py`), which reads the recorded run and invokes your chosen subscription CLI read-only without Hermes.
 
-`prepare_hermes`:
-
-- Requires the `hermes` executable.
-- Profile name must be lowercase alphanumeric and not `default`. Default profile is `ehar`.
-- Creates the profile with `hermes profile create <name> --no-alias --no-skills` when `hermes -p <name> config path` says it does not exist.
-- Sets `mcp_servers.enforcer_harness` to:
-
-```text
-command: <the python that is running ehar>
-args:    scripts/ehar_drafts.py --workspace <workspace> --demo <demo>
-```
-
-- If that key is already set to a different command or args, startup refuses. The message says to pick another `--profile` for this checkout or workspace.
-- Does not overwrite an identical registration.
-
-Chat is then:
-
-```text
-hermes -p <profile> chat --cli --in <project> --toolsets enforcer_harness
-```
-
-`--ask` adds `--oneshot --query`. The environment gets `HERMES_EPHEMERAL_SYSTEM_PROMPT` telling the model to inspect, propose with only the fields that should change, preview with the saved id and base, and report the draft id. The prompt states that only the gate worker can issue a verification pass. The launched run name is included as the default.
-
-`hermes -p ehar setup` is the documented way to pick the Hermes model or log in. The harness does not set that model. It prints whatever `hermes config get model` returns.
-
-The dashboard plugin is not registered by the installer. `integrations/hermes/eh-cockpit/dashboard/manifest.json` names a tab "Enforcer Harness". `index.js` renders a link to `http://127.0.0.1:8765/`. The cockpit must already be running. The plugin does not proxy the API.
+See [22-native-terminal-cockpit.md](22-native-terminal-cockpit.md) and [21-live-turns.md](21-live-turns.md).
 
 ## Direct CLI actions
 

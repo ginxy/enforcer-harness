@@ -1,6 +1,6 @@
 # Stores and files
 
-Nothing in the product path is a network database. State is files under the workspace, the demo, and each build directory.
+State is files under the workspace, the demo, and each build directory. Project memory is a local OpenSearch node on `127.0.0.1`. It is not a remote service. `EH_MEMDB=0` leaves it unstarted.
 
 ## Locations
 
@@ -8,7 +8,12 @@ Nothing in the product path is a network database. State is files under the work
 |---|---|---|
 | `%LOCALAPPDATA%\EnforcerHarness\cockpit` | First `ehar`, unless `--workspace` or `EHAR_WORKSPACE` | Default operator workspace. |
 | `<workspace>\demo` | `lih.enforcer.demo` when missing | `authority/`, `intact/`, `false-green/`, `experiment.json`. |
-| `<workspace>\operator.sqlite3` | `Drafts` | Versions, drafts, decisions, activity, policy, map pin. |
+| `<workspace>\operator.sqlite3` | `Drafts` and `Runs` | Versions, drafts, decisions, activity, policy, map pin, and the project tables (`project_runs`, `project_messages`, `project_rounds`, `project_turns`, `project_sessions`, `project_events`, `project_agents`). |
+| `<workspace>\memory.sqlite3` | `memory.Keeper` | Standing notes and their classes. |
+| `<workspace>\snapshots\.git` | `Snapshot` | File record used to undo a turn. The project's own git directory is never this store. |
+| `<workspace>\project-jobs\<task>\` | `project_job` | `Task-<id>.md`, and `session-<lane>/` with `policy.json`, `grants.jsonl`, and `undone/`. |
+| `<workspace>\enforcer-project.json` | `bind_folder` | Binds this workspace to a project directory and a demo. Format `enforcer-project-v1`. |
+| `%LOCALAPPDATA%\EnforcerHarness\memdb` | `memdb` | OpenSearch data and logs for project memory. HTTP on `127.0.0.1:9210` unless `EH_MEMDB_URL` is set. |
 | `<workspace>\map-<uuid>\` | First `Drafts` init | Sealed copy of `maps/taskboard.json` and the logic assets the sealer copies. |
 | `<workspace>\versions\<uuid>\` | A sealed tightening | New chat authority. The versions table points at it. |
 | `<workspace>\builds\build-<12 hex>\` | `build()` | One attempt. Not deleted on failure. |

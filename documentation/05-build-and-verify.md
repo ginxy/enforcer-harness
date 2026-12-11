@@ -1,6 +1,6 @@
 # Build and verify
 
-`src/eh/build_run.py` is the only path that turns model output into a candidate and then into a LiH verdict. Plan mode and draft mode never call it.
+`src/eh/build_run.py` is the sealed-copy path. It turns model output into a candidate copy and then into a LiH verdict. The Task page does not call it. A task edits the project directory under the turn policy in [21-live-turns.md](21-live-turns.md), and LiH runs afterwards only when sealed rules are attached. Plan mode and draft mode on the task desk never call `build_run`.
 
 ## Inputs
 
