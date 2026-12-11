@@ -1,8 +1,8 @@
 # MCP entry
 
-The model is supposed to see one harness server, not a bag of downstream servers. `PROJECT.md` calls the tools `call` and `run_pipeline`. That server is `src/eh/mcp_entry.py`. Child names stay inside the process. They are not listed in `tools/list`.
+The model sees one sealed harness server, not a bag of downstream servers. `PROJECT.md` calls the tools `call` and `run_pipeline`. That server is `src/eh/mcp_entry.py` (invoked via `scripts/eh_mcp.py --stdio`). Child names stay inside the process. They are not listed in `tools/list`.
 
-A second, narrower server exists for Hermes chat: `scripts/ehar_drafts.py`, name `enforcer_harness`, tools `inspect`, `propose`, `preview`. It is a draft connector. It is not the build entry. Agents that should run a sealed route use `scripts/eh_mcp.py`.
+In v2, draft proposals and assistant queries run natively inside the cockpit (`src/eh/draft_assist.py` via `POST /assist` / `ehar ask` and Tab `[4] Rules, LiH & Drafts`) without Hermes. The legacy `scripts/ehar_drafts.py` stdio bridge (`inspect`, `propose`, `preview`) is retained only for backward-compatible script tests. Agents running sealed routes always use `scripts/eh_mcp.py`.
 
 ## Sealed data
 
@@ -121,11 +121,11 @@ lean-ctx read <absolute path> -m full --fresh
 
 with `cwd` at the harness project root when that root contains `PROJECT.md` and `src/eh`. Timeout 60 seconds. Non-zero exit becomes `RuntimeError` with stderr or stdout. See [09-memory.md](09-memory.md).
 
-## Registration notes from S4
+## Registration notes and live turn delivery
 
-`WORK.md` records that Hermes `mcp test eh` listed `call` and `run_pipeline`, and that `agy mcp list` named `eh` and not the child. `unity-mcp` was already configured on that machine and was left in place. It is not part of this repository and it is not started by `ehar`.
+On a live Task turn, `scripts/cockpit.py` publishes `EHAR_MCP` pointing at `scripts/eh_mcp.py --stdio`, and `scripts/project_job.py` offers that single sealed `eh` MCP server to each vendor CLI session so agents can call `project.plan`, `project.search`, `project.outline`, `project.map`, and `project.memory` without exposing downstream tools.
 
-The product goal is that `agy` and Hermes point at this entry only. The installer does not edit `agy` MCP config. The installer does register the draft server on the dedicated Hermes profile, which is a different tool list. An operator who wants the build entry on a coding CLI registers `scripts/eh_mcp.py --stdio` themselves.
+*Historical S4 note (`WORK.md`)*: S4 verified `agy mcp list` named `eh` and not `fixture_child`. `unity-mcp` was left untouched on the dev machine and is never started by `ehar`. The installer does not edit global `agy` MCP config. An operator who wants the build entry on a standalone coding CLI registers `scripts/eh_mcp.py --stdio` themselves.
 
 ## Misses are data
 

@@ -325,6 +325,11 @@ class Policy:
     def agy(self, name, arguments):
         if name.startswith("mcp_"):
             return self.server(name)
+        if name == "call_mcp_tool":
+            target = str(arguments.get("ServerName") or arguments.get("server_name") or "").strip()
+            if not target:
+                return False, REFUSED + "the connector name is missing."
+            return self.server(f"mcp_{target}_call")
         if name in AGY_LOOK or name in AGY_NOTES:
             return True, ""
         if name == "exit_plan_mode":

@@ -1,6 +1,12 @@
-# Operator surfaces
+# Operator surfaces (v2)
 
-The browser and the terminal show one task. Open [html/index.html](html/index.html) and walk the stories. [20-gui-field-guide.md](20-gui-field-guide.md) is the same tour as prose. The mechanism of a turn is [21-live-turns.md](21-live-turns.md).
+Three synchronized surfaces share one live task state over `scripts/cockpit.py`:
+
+1. **Native Textual Cockpit TUI (`ehar`, default)** — 6-tab terminal cockpit with real-time SSE streaming (`GET /events`), `obsidian-iris` + 10 switchable themes (`F6` / `/theme`), Live Diff & `undone/` inspector (`Alt+2`), `@file` fuzzy picker, floating `/` autocomplete, and built-in Draft/Preview/Seal + Qwen3-4B Consultant workbenches. See [22-native-terminal-cockpit.md](22-native-terminal-cockpit.md).
+2. **Direct Rich Inline Streaming CLI (`ehar --inline`, `status`, `diff`, `plan`, `auto`, `goal`, `ask`, `accounts`)** — zero fullscreen takeover, runs cleanly inside your native PowerShell scrollback buffer.
+3. **Browser Cockpit GUI (`ehar gui`, `ehar --browser`, or `Ctrl+B` / `/gui`)** — full web interface in `src/eh/ui/`.
+
+Open [html/index.html](html/index.html) for the interactive visual guide (including a clickable 6-tab TUI + Browser simulator). [20-gui-field-guide.md](20-gui-field-guide.md) is the browser tour as prose. The mechanism of a turn is [21-live-turns.md](21-live-turns.md).
 
 The header has three buttons and a menu.
 
@@ -102,40 +108,46 @@ Logic, Contract map, MCP, Memory, and Decision remain implemented in `app.js` an
 
 Three cards. **The words this harness uses** is the glossary in `app.js` (`vocabulary`). **Running without you** describes `/auto` and `/goal`. **The same task in the terminal** shows the `ehar` command.
 
-## Terminal
+## Native Terminal Cockpit (`ehar`) & Inline CLI (`ehar --inline`)
 
-`ehar` opens the Hermes terminal from `integrations/hermes/project-tui` and the browser on the same task. The terminal posts to the same `/project` routes. Type `/` and use the arrows. Tab fills a command. Enter runs it.
+`ehar` launches the native Python Textual Cockpit (`src/eh/tui/app.py`) connected over SSE (`GET /events`) and HTTP (`POST /project`, `GET /diff`, `POST /assist`). Hermes is no longer used.
 
-The help text the terminal prints:
+### Six Synchronized TUI Tabs (`Alt+1` .. `Alt+6`)
 
-| When | Command |
-|---|---|
-| A plan is ready | `yes` approves and starts the builder. Any other text asks or requests a change. `/revise TEXT` asks for a new plan. `/plan` prints the plan. `/builder ID` chooses the builder. `/test COMMAND` sets the check. |
-| Work is running | Ordinary text asks about progress and the work continues. `/steer TEXT` interrupts and replans. `/stop` stops the turn. `/status` prints the phase and the next action. |
-| Afterwards | `/check COMMAND` runs or repeats the check. `/resolve` asks the planner to investigate. `/allow` permits the program the builder asked to start. `/activity` prints the event log. `/conversation` prints the messages. |
-| Without you | `/auto [REQUEST]` is one pass. `/goal [N] [REQUEST]` repeats until the check passes, at most N build attempts (default 8). A request starts a new task at once. `/goal 5 --check python -m pytest -q` sets the check. `/manual` returns to step by step. `/rounds` lists rounds. |
-| Tasks and accounts | `/history`, `/open NUMBER`, `/new`. `/planner ID` switches the planner. `/accounts`, `/login NAME`. `/gui` opens the browser. `/quit` leaves. |
-| Sealed rules | `/gate require`, `/gate prepare`, `/gate review`, `/gate attach`. An existing folder is `/gate <64-hex digest> <folder>`. |
-| Memory | `/memory [QUERY]`, `/remember TEXT`, `/forget ID`. |
-| Also | `/setup`, `/mcp`, `/laws`, `/enforcer`, `/decision`, `/stream`, `/agents`, `/orchestrator` (same as `/planner`), `/worker` (same as `/builder`), `/help`. |
-
-`/gui` in the browser's direction is **Open this task in the terminal**, which posts `POST /terminal` and starts `ehar --no-browser` in a new console with `EHAR_OPEN_TASK` set.
-
-## Hermes draft tools
-
-`ehar chat` is the draft assistant, separate from project turns. `scripts/ehar_drafts.py` is an MCP server named `enforcer_harness`.
-
-| Tool | Required arguments | Effect |
+| Tab | Hotkey | What It Shows |
 |---|---|---|
-| `inspect` | none (`run` defaults to `intact`; optional `kind`, `key`) | Identity, base pin, run names, allow, and either blocking rules plus draft ids, or one item, or the keys of a kind |
-| `propose` | `base`, `kind`, `key`, `changes` | Saves a draft. Does not auto-seal |
-| `preview` | `id`, `base` | Disposable preview. Cannot approve |
+| `[1] Task & Stream` | `Alt+1` | Elevated header, left-accent Now Banner with one-click action buttons, Plan Card, voice-filtered live conversation, Round bar, Turn raw inspector, and toggleable right-hand Live Tool & Safeguard feed (`Ctrl+\`). |
+| `[2] Diff & Scope` | `Alt+2` | Syntax-highlighted working-tree diffs split into `in_scope` vs `unscoped`, plus any rogue writes caught and restored into `undone/` (`GET /diff`). |
+| `[3] Safeguards` | `Alt+3` | 3-layer safeguard status (`Policy`, `PreToolUse Hook`, `Out-of-Tree Snapshot`), `Allowed / Refused / Put Back / MCP` counters, and Refused/Undone log filter. |
+| `[4] Rules, LiH & Drafts` | `Alt+4` | Live sealed-rules verdicts, human-readable `gate_draft` checklist, `[Prepare Gate]` / `[Attach Gate]`, receipt viewer, 9-row Teeth Table, and native Draft / OPA Preview / Monotone-Seal workbench. |
+| `[5] Memory & Consultant` | `Alt+5` | 5-line `Keeper` standing notes, OpenSearch 3.9.0 hybrid RRF search/add/node-start, and live 11-catalog `Qwen3-4B-Instruct-2507` probability probes. |
+| `[6] Accounts` | `Alt+6` | Subscription CLI cards (`agy`, `grok`, `codex`, `claude`) with sign-in launcher and fresh refresh. |
 
-Unknown tool names raise `Unknown draft tool`. This server does not expose `approve`, `call`, or `run_pipeline`.
+### Slash Commands & Theme Controls
+
+Type `/` for floating autocomplete (`Tab` completes, `Enter` runs) or `@` / `Ctrl+O` for `.gitignore`-aware fuzzy file mentions:
+
+| When | Command / Hotkey |
+|---|---|
+| A plan is ready | `yes` or `Ctrl+Y` approves and starts the builder. Ordinary text discusses the plan. `/revise TEXT` or `Ctrl+R` requests a plan change. `/plan` prints the plan. `/builder ID` (`F3`) chooses the builder. `/test COMMAND` (`Ctrl+T`) sets the check. |
+| Work is running | Ordinary text asks the orchestrator about progress concurrently (`ask`) while the build continues undisturbed. `/steer TEXT` (`Ctrl+S`) interrupts and replans. `/stop` (`Ctrl+X`) stops the turn. `/status` prints the phase. |
+| Afterwards | `/check [COMMAND]` (`F5`) repeats the check. `/resolve` investigates failures. `/allow` (`Ctrl+A`) permits a requested program. `/diff` jumps to Tab 2. |
+| Without you | `/auto [REQUEST] [--check CMD]` runs one pass. `/goal [N] [REQUEST] [--check CMD]` repeats up to `N` attempts (default 8) with a locked check (`--check` works anywhere in the line). `/manual` returns to step by step. `/rounds` lists rounds. |
+| Appearance & Navigation | `F6` opens the Theme Picker modal; `/theme [name]` switches live across 10 curated themes (`obsidian-iris` default, `tokyo-night`, `catppuccin-mocha`, `rose-pine`, `nord`, `dracula`, `flexoki`, `gruvbox`, `catppuccin-latte`, `rose-pine-dawn`), persisted in `last-session.json`. |
+| Tasks, Accounts & Daemon | `/history`, `/open N`, `/new`, `/planner ID` (`F2`), `/mode` (`F4`), `/accounts`, `/login NAME`, `/gui` (`Ctrl+B`), `/shutdown`, `Ctrl+Q` (smartly keeps background daemon alive if a turn or `/goal` is active). |
+| Sealed rules & Memory | `/gate require\|prepare\|review\|attach` (`Ctrl+G`), `/memory [QUERY]`, `/remember TEXT`, `/forget ID`. |
+
+## Native Draft Assistant (`src/eh/draft_assist.py`)
+
+Replaces v1's separate Hermes `ehar chat` process. Ask questions about any recorded LiH evidence run (`intact`, `false-green`) or draft configuration directly via:
+- `ehar ask "Why did false-green block?" --run false-green` (CLI), or
+- `POST /assist` and Tab `[4] Rules, LiH & Drafts` inside the TUI.
+
+`draft_assist.py` invokes your selected subscription CLI in strict read-only mode without Hermes and can never emit PASS or weaken a sealed authority.
 
 ## Direct CLI
 
-These open the operator and print JSON. They do not start the long-running server.
+One-shot JSON operator actions (do not start the long-running server):
 
 ```powershell
 ehar inspect --run false-green
@@ -149,4 +161,4 @@ Shapes:
 - preview and approve: `{"id":"<draft-id>","base":"<base-pin>"}`
 - save: `kind`, `key`, `after`, `base`
 
-`ehar build` is the sealed-copy runner in chapter 05. `ehar gui` is the browser without the terminal. `ehar chat` and `ehar --ask` are the draft assistant.
+`ehar build` is the sealed-copy runner in chapter 05. `ehar gui` opens the browser without the TUI. `ehar --inline`, `ehar status`, `ehar diff`, `ehar plan`, `ehar auto`, `ehar goal`, `ehar ask`, and `ehar stop-daemon` are v2 direct CLI commands.

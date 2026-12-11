@@ -1,10 +1,10 @@
 # Architecture
 
-The screen you work in is the cockpit in `src/eh/ui`. The header is Task, Accounts, and Help, plus Under the hood (rules of the turn, decisions, connector, memory, rule checker). The clickable tour is [html/index.html](html/index.html). Field-by-field prose is [20-gui-field-guide.md](20-gui-field-guide.md). A turn's mechanism is [21-live-turns.md](21-live-turns.md).
+The screens you work in are the **Native Textual Terminal Cockpit** (`src/eh/tui/`), the **Direct Rich Inline Streaming CLI** (`src/eh/inline_cli.py`), and the synchronized **Browser Cockpit** (`src/eh/ui/`). All three talk to one loopback HTTP + SSE server (`scripts/cockpit.py`, `PROTOCOL = 13`). The interactive web documentation portal is [html/index.html](html/index.html), the visual architecture blueprint is [../harness-diagram.html](../harness-diagram.html), the terminal guide is [22-native-terminal-cockpit.md](22-native-terminal-cockpit.md), and a turn's mechanism is [21-live-turns.md](21-live-turns.md).
 
-On a current `ehar` launch, each planner and builder turn is a live session in `agy`, `grok`, `claude`, or `codex`. The CLI runs its own tools. The harness judges every tool request and undoes file changes outside the approved plan. Hermes is the terminal shell. The sealed-copy build (`ehar build`, 18 KB of declared source, JSON edits applied by the harness) is still there. The Task page does not call it.
+On a current v2 `ehar` launch, each planner and builder turn is a live session in `agy`, `grok`, `claude`, or `codex`. The CLI runs its own tools. The harness judges every tool request and undoes file changes outside the approved plan. **Hermes is no longer required or used** (`docs/decisions/003-native-textual-harness.md`). The sealed-copy build (`ehar build`, 18 KB of declared source, JSON edits applied by the harness) remains intact.
 
-The product the operator starts is one local sidecar. Those CLIs do not own the rules. LiH, under `vendor/lih`, owns meaning and measurement. `src/eh` owns project runs, the turn policy, the snapshot, the job-life ticker, the teeth table, the MCP entry, memory, the consultant, drafts, and the task desk.
+The product the operator starts is one local sidecar. Those CLIs do not own the rules. LiH, under `vendor/lih`, owns meaning and measurement. `src/eh` owns project runs, the turn policy, the snapshot, the diff/undone engine, the job-life ticker, the teeth table, the MCP entry, memory, the consultant, drafts, the native draft assistant, the Textual TUI, the Rich Inline CLI, and the task desk.
 
 ```text
 user
@@ -13,14 +13,15 @@ user
         |
         +-- python scripts/ehar.py
               |
-              +-- python scripts/cockpit.py          127.0.0.1
-              |     browser: Task, Accounts, Under the hood, Help
+              +-- python scripts/cockpit.py          127.0.0.1 (HTTP + SSE /events)
+              |     browser UI: Task, Accounts, Under the hood, Help
               |     autopilot tick every 2 seconds
               |     project memory boot (unless EH_MEMDB=0)
               |
-              +-- Hermes terminal (the shell)        POST /project
+              +-- Native Textual Cockpit TUI (default)  GET /events · GET /diff · POST /project · POST /assist
+              |     6 tabs · obsidian-iris + 10 themes (F6 / /theme) · @file · /autocomplete
               |
-              +-- hermes chat (optional)             inspect, propose, preview
+              +-- Direct Rich Inline CLI (--inline / plan / auto / goal / diff / status / ask)
 
 Live project turn (Turn._orchestrate)
   |
@@ -45,8 +46,12 @@ Sealed-copy build (TaskDesk / ehar build)
 | Piece | Path | Process |
 |---|---|---|
 | Launcher | `launcher/Program.cs`, installed as `%LOCALAPPDATA%\EnforcerHarness\bin\ehar.exe` | Starts the project Python with `scripts/ehar.py`. Quotes arguments the Windows way. |
-| CLI | `scripts/ehar.py` | Cockpit lifecycle, Hermes terminal, draft chat, direct `build`. |
-| HTTP cockpit | `scripts/cockpit.py` | One thread per request. Serves `src/eh/ui` and JSON. Drives autopilot and the memory node. |
+| CLI | `scripts/ehar.py` | Cockpit lifecycle, Native Textual TUI, Inline Rich CLI, native `ask`, smart daemon retention, direct `build`. |
+| HTTP + SSE cockpit | `scripts/cockpit.py` | Multi-threaded (`daemon_threads=True`). Serves `src/eh/ui`, JSON API, SSE `/events`, `/diff`, `/assist`, `/shutdown`. Drives autopilot and OpenSearch boot. |
+| Native Terminal TUI | `src/eh/tui/` | Textual 8.2.8 6-tab cockpit (`app.py`, `themes.py`, `theme.tcss`, `state.py`, `client.py`, `modals.py`) with `obsidian-iris` + 10 themes. |
+| Direct Inline CLI | `src/eh/inline_cli.py` | Rich 15.0.0 streaming scrollback REPL & one-shot verbs (`status`, `diff`, `accounts`, `login`, `plan`, `auto`, `goal`, `ask`, `stop-daemon`). |
+| Live Diff & Undone | `src/eh/diff_view.py` | Working-tree diff categorized `in_scope` vs `unscoped` plus `undone/` reverted-edit inspection (`GET /diff`). |
+| Native Draft Assistant | `src/eh/draft_assist.py` | Hermes-free operator draft assistant (`POST /assist` / `ehar ask`) calling subscription lanes directly. |
 | Project runs | `src/eh/project_runs.py`, `scripts/project_job.py` | Task phases, commands, and one live turn. |
 | Turn policy | `src/eh/policy.py`, `src/eh/agent_hook.py`, `src/eh/snapshot.py` | Judge tool requests, hook `agy` and `claude`, undo out-of-plan files. |
 | Sessions | `src/eh/sessions.py`, `src/eh/accounts.py` | Vendor CLI sessions and sign-in probes. |
@@ -56,16 +61,15 @@ Sealed-copy build (TaskDesk / ehar build)
 | Build runner | `src/eh/build_run.py` | Copy, context pipeline, edits, LiH ticks, job-life tick. |
 | LiH step enforcer | `vendor/lih/src/lih/enforcer.py` | The controller that runs the gate and writes the receipt. |
 | Job-life ticker | `src/eh/ticker.py` | Second SQLite controller. Does not call the gate. |
-| MCP entry | `src/eh/mcp_entry.py`, `scripts/eh_mcp.py` | One server. Advertises `call` and `run_pipeline`. |
-| Hermes draft bridge | `scripts/ehar_drafts.py` | A second MCP server for the chat profile only: `inspect`, `propose`, `preview`. |
-| Memory policy | `src/eh/memory.py` | Inject cap, handoff completeness, lean-ctx read. |
-| Consultant | `src/eh/consultant.py` | Catalog selection. No free text. No PASS. |
-| CPU readout | `src/eh/model_pass.py` | llama.cpp plus Qwen3-0.6B. |
-| Teeth | `src/eh/teeth.py`, `src/eh/teeth.json` | Named programs. Empty cell is a gap. |
-| UI | `src/eh/ui/` | Static HTML, CSS, JS. No CDN. No build step. `project.js` is the Task page. `inside.js` is Under the hood. |
-| Autopilot | `src/eh/autopilot.py` | Next command for automatic and goal mode. |
-| Project memory | `src/eh/memdb.py` | OpenSearch node, recall, lessons. |
-| Hermes tab | `integrations/hermes/eh-cockpit/` | Dashboard plugin that links to `http://127.0.0.1:8765/`. |
+| MCP entry | `src/eh/mcp_entry.py`, `scripts/eh_mcp.py` | Single sealed MCP server. Advertises `call` and `run_pipeline`. |
+| Memory policy | `src/eh/memory.py` | Inject cap (5 lines / 2800 chars), handoff completeness, lean-ctx read. |
+| Consultant | `src/eh/consultant.py` | 11 catalogs. No free text. No PASS. |
+| CPU readout | `src/eh/model_pass.py` | Warm `llama-server.exe` (`CONTEXT_SIZE = 16384`, `IDLE_SECONDS = 90`) plus `Qwen3-4B-Instruct-2507` (`Q4_K_M`, Apache-2.0). |
+| Second-voice reviewer | `src/eh/reviewer.py` | Independent second vendor CLI checking unattended plans and builder reports (`REVIEW CONCERN:` triggers replan). |
+| Teeth | `src/eh/teeth.py`, `src/eh/teeth.json` | 9 named rules (6 enforced programs, 3 visible gap rows). Empty cell is a gap. |
+| Browser UI | `src/eh/ui/` | Static HTML, CSS, JS. No CDN. No build step. `project.js` is the Task page. `inside.js` is Under the hood. |
+| Autopilot | `src/eh/autopilot.py` | Fixed decision table for automatic (`/auto`) and goal (`/goal`) mode. |
+| Project memory | `src/eh/memdb.py` | OpenSearch 3.9.0 node (`127.0.0.1:9210`), hybrid BM25 + neural RRF recall, lessons, outbox. |
 | LiH | `vendor/lih` | Contract, Rego, observers, enforcer, v2 logic engine, examples. |
 
 `src/eh/__init__.py` states the boundary in one line: laws stay in `vendor/lih`, and this package does not grant PASS.

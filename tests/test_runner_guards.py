@@ -91,3 +91,40 @@ def test_plan_json_is_read_out_of_surrounding_prose(job):
 def test_blocker_marker_is_found_behind_a_decoration_line():
     assert reported_blocker("--- a/scene.json\nWORKER BLOCKED: no spring link exists\nDetails") == "no spring link exists"
     assert reported_blocker("All files are ready for verification.\n" * 3) == ""
+
+
+def test_plan_fields_normalizes_in_project_paths_and_batches_errors(tmp_path, job):
+    sub = tmp_path / "sub"
+    sub.mkdir()
+    abs_inside = str(sub / "a.py")
+    spec = job.plan_fields(json.dumps(dict(PLAN, files=[abs_inside, "./sub/a.py"])), tmp_path)
+    assert spec["files"] == ["sub/a.py"]
+
+    bad_plan = dict(PLAN, files=["../outside.txt"], check="echo one\necho two")
+    with pytest.raises(ValueError) as exc:
+        job.plan_fields(json.dumps(bad_plan), tmp_path)
+    msg = str(exc.value)
+    assert "lies outside the project" in msg
+    assert "one line" in msg
+
+
+def test_reviewer_gets_a_correction_turn_after_structural_retries(tmp_path, monkeypatch, job):
+    store, project = workspace(tmp_path)
+    insert(store, project, "Planning", "", mode="goal")
+    replies = [
+        json.dumps(dict(PLAN, files=["../outside.txt"], check="echo ok")),
+        json.dumps(dict(PLAN, files=["a.txt"], check="echo one\necho two")),
+        json.dumps(dict(PLAN, files=["a.txt"], check="echo ok")),
+        json.dumps(dict(PLAN, files=["a.txt"], steps=["write", "verify live"], check="echo ok")),
+    ]
+    monkeypatch.setattr(job.Turn, "orchestrate", lambda *args: replies.pop(0))
+    monkeypatch.setattr(job.reviewer, "pick", lambda lane: "codex")
+    monkeypatch.setattr(
+        job.reviewer,
+        "plan_gaps",
+        lambda lane, req, plan: [] if "verify live" in plan else ["Missing live verification step"],
+    )
+    job.Turn(store, "t", "g").run()
+    current = store.state("t")["job"]
+    assert current["phase"] == "Plan ready", current["error"]
+    assert "verify live" in current["plan"]

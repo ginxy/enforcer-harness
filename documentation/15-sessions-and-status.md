@@ -52,15 +52,15 @@ Not a numbered session. `WORK.md` records:
 
 The code that matches that note is `task_desk.py`, `build_run.py`, `cockpit_backend.py`, `scripts/ehar.py`, `scripts/cockpit.py`, and `src/eh/ui`.
 
-## Provider sessions (2026-12-07)
+## Provider sessions, Autopilot, Memory, Qwen3-4B & Native v2 Terminal Cockpit (2026-12-07 to 2026-12-10)
 
-Not a numbered session. `docs/decisions/002-provider-sessions.md` and [21-live-turns.md](21-live-turns.md) are the record.
+Not a numbered session. `docs/decisions/002-provider-sessions.md`, `docs/decisions/003-native-textual-harness.md`, [21-live-turns.md](21-live-turns.md), and [22-native-terminal-cockpit.md](22-native-terminal-cockpit.md) are the record.
 
-- Planner and builder turns run in `agy`, `grok`, `codex`, and `claude`. Hermes remains the terminal shell.
-- New modules: `policy.py`, `sessions.py`, `agent_hook.py`, `snapshot.py`, `accounts.py`. Tests: `tests/test_sessions.py`, `tests/fake_acp_agent.py`.
-- The Task page, the Accounts page, and the four Under the hood pages are the operator surface. Automatic and goal mode are `autopilot.py`, ticked by the cockpit every 2 seconds.
-- Project memory is `memdb.py`. Standing notes are `memory.Keeper`.
-- S8 through S11 stay pending. The 2026-12-07 work did not run the live orchestrator draft S8 still requires.
+- Planner and builder turns run directly as live sessions in `agy`, `grok`, `codex`, and `claude` behind three turn safeguards (`policy.py`, `agent_hook.py`, `snapshot.py`).
+- Unattended Automatic (`/auto`) and Goal (`/goal`) mode shipped in `autopilot.py`, paired with the independent second-voice reviewer (`reviewer.py`) and local `Qwen3-4B-Instruct-2507` warm `llama-server.exe` (`model_pass.py`) powering dual-order `policy.fits`.
+- Project memory (`memdb.py`, OpenSearch 3.9.0 hybrid BM25 + neural RRF) and standing notes (`memory.Keeper`) shipped alongside `lean-ctx`.
+- **Enforcer Harness v2 (Zero-Hermes Native Terminal)**: Replaced the Hermes shell with a native Python Textual 6-tab Cockpit TUI (`src/eh/tui/`, `obsidian-iris` + 10 live themes), Direct Rich Inline Streaming CLI (`src/eh/inline_cli.py`), real-time SSE `/events`, Live Diff & `undone/` inspector (`GET /diff`), native subscription draft assistant (`POST /assist` / `src/eh/draft_assist.py`), smart background daemon retention, and a 5-workflow live multi-process E2E test suite (`tests/test_e2e_workflows.py`).
+- S8 through S11 remain pending as formal ledger sessions.
 
 ## Not done
 

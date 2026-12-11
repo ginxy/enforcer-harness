@@ -1,590 +1,544 @@
-"use strict";
+(() => {
+  "use strict";
 
-function H(title, where, meaning, example, changes, cannot) {
-  return {title, where, meaning, example, changes, cannot};
-}
+  const TUI_THEMES = {
+    "obsidian-iris": {
+      label: "Obsidian Iris (Default)",
+      vars: "--tui-bg:#0d1017;--tui-surface:#131722;--tui-panel:#1b2130;--tui-border:#283147;--tui-text:#e8ecf8;--tui-muted:#98a4c2;--tui-primary:#7c8aff;--tui-accent:#5eead4;--tui-ok:#34d399;--tui-warn:#f59e0b;--tui-bad:#fb7185;"
+    },
+    "tokyo-night": {
+      label: "Tokyo Night",
+      vars: "--tui-bg:#1a1b26;--tui-surface:#24283b;--tui-panel:#292e42;--tui-border:#3b4261;--tui-text:#c0caf5;--tui-muted:#9aa5ce;--tui-primary:#7aa2f7;--tui-accent:#7dcfff;--tui-ok:#9ece6a;--tui-warn:#e0af68;--tui-bad:#f7768e;"
+    },
+    "catppuccin-mocha": {
+      label: "Catppuccin Mocha",
+      vars: "--tui-bg:#1e1e2e;--tui-surface:#181825;--tui-panel:#313244;--tui-border:#45475a;--tui-text:#cdd6f4;--tui-muted:#a6adc8;--tui-primary:#89b4fa;--tui-accent:#94e2d5;--tui-ok:#a6e3a1;--tui-warn:#f9e2af;--tui-bad:#f38ba8;"
+    },
+    "rose-pine": {
+      label: "Rosé Pine",
+      vars: "--tui-bg:#191724;--tui-surface:#1f1d2e;--tui-panel:#26233a;--tui-border:#403d52;--tui-text:#e0def4;--tui-muted:#908caa;--tui-primary:#c4a7e7;--tui-accent:#9ccfd8;--tui-ok:#31748f;--tui-warn:#f6c177;--tui-bad:#eb6f92;"
+    },
+    "catppuccin-latte": {
+      label: "Catppuccin Latte (Light)",
+      vars: "--tui-bg:#eff1f5;--tui-surface:#e6e9ef;--tui-panel:#dce0e8;--tui-border:#bcc0cc;--tui-text:#4c4f69;--tui-muted:#6c6f85;--tui-primary:#1e66f5;--tui-accent:#179299;--tui-ok:#40a02b;--tui-warn:#df8e1d;--tui-bad:#d20f39;"
+    }
+  };
 
-const HELP = {
-  "tab-task": H("Task", "Header button",
-    "The live task: where it stands, the conversation, and the one next action.",
-    "Create welcome.txt, then approve the plan.",
-    "Sending, approving, stopping, and attaching rules post to the cockpit. This picture does not.",
-    "It does not show the historical intact or false-green run. Those open on the rule checker."),
-  "tab-accounts": H("Accounts", "Header button",
-    "Which vendor programs are installed and signed in. Each model runs in that vendor's own program.",
-    "Antigravity signed in. Grok installed, sign-in checked when a task starts.",
-    "Sign in opens the vendor's window. The harness never receives the password.",
-    "It does not choose the planner. That choice is on Task, before you send."),
-  "tab-help": H("Help", "Header button",
-    "The words the cockpit uses, how unattended mode behaves, and the reminder that the terminal shows the same task.",
-    "Goal mode repeats until the check passes.",
-    "Nothing is stored from this page.",
-    "It does not list every slash command. The terminal's /help does."),
-  "tab-under": H("Under the hood", "Header menu",
-    "Rules in force, What the agents did, Connector, Memory and lean-ctx, and Rule checker. All four inside pages follow the task selected on Task.",
-    "Open Rules in force after the welcome.txt build.",
-    "Remember and Forget on the memory page write standing notes in a real cockpit.",
-    "These pages do not approve a plan or start a builder."),
-  "status": H("Now", "Top of the task",
-    "One sentence for the phase, and the single thing to do next. Green means work is in progress or finished cleanly. Amber means it is your turn. Red means something failed.",
-    "Your turn: read the plan and approve it.",
-    "The buttons under the sentence are the only actions the table will take for this phase.",
-    "The sentence is not a verdict. Check passed is the command. Verified is the sealed measurement."),
-  "stages": H("Where this task stands", "Left column",
-    "Four stages: Plan, Approve, Build, Check. The active stage is filled. A failed check or a blocked verification marks Check as blocked.",
-    "Plan is done, Approve is active, Build and Check are waiting.",
-    "Approving is what moves Approve to done and starts Build.",
-    "The rail does not show sealed rules. Those are a line in Settings and a page under the hood."),
-  "rounds": H("Rounds", "Left column, under the stages",
-    "One line per pass from a plan to its outcome. The open round shows the live phase. A new plan starts a new round.",
-    "Round 1 · Plan ready for your approval.",
-    "In goal mode each failed attempt becomes a finished round and the next plan is a new one.",
-    "A round is not a receipt and not a LiH phase."),
-  "plan": H("The plan", "In the conversation",
-    "Goal, steps, the exact files that may change, acceptance, and the check command. Memory lines in the plan are at most five.",
-    "Files the builder may change: welcome.txt. Check: Get-Content welcome.txt.",
-    "Approving freezes this revision. A later plan needs a new approval.",
-    "The plan text does not edit the file. The builder session does, after approval."),
-  "mode": H("How it runs", "Above the message box",
-    "Step by step waits for you. Automatic is one pass: plan, sealed rules if required, approve, build, check, stop. Goal repeats that pass until the check and the sealed rules pass, at most N build attempts (default 8).",
-    "/goal 8 create welcome.txt, or the same choice in this menu.",
-    "Changing the menu on an existing task posts the new mode. Choosing it again after a stop is the order to continue.",
-    "The menu does not judge the work. The check command and the rule checker do. The same failure four times stops and asks you."),
-  "send": H("Message box", "Under How it runs",
-    "On an empty task, Send asks for a plan. While a phase is busy, Send asks a question and the work continues. When the planner asked you something, Send is the answer. Stop it and replan interrupts and requests a new plan.",
-    "Create welcome.txt containing Hello from Enforcer.",
-    "A real Send starts a vendor CLI session. Planning is read-only.",
-    "Ctrl+Enter is the same as Send. The picture ignores the keys."),
-  "approve": H("Approve the plan and start building", "In the now-box when a plan is ready",
-    "Records your approval for this revision and starts the builder for the listed files. In the terminal, yes does the same thing.",
-    "Approve, and the builder may create welcome.txt and nothing else.",
-    "The builder session starts in the project folder under a write policy.",
-    "It does not run if sealed rules are required and no pin is attached. It does not re-approve itself after the plan changes."),
-  "activity": H("Step-by-step log", "Under the conversation",
-    "Tool lines, refusals, files put back, the check the harness started, and the LiH verification.",
-    "Tool · wrote welcome.txt. Then the check command and its exit code.",
-    "Each line is an event on the task. Refused means the tool did not run.",
-    "The log is not the conversation. The conversation is what the planner and the builder said."),
-  "settings": H("Settings", "Bottom of the task",
-    "Planner, builder, the check command, and sealed rules. Open this task in the terminal launches the same task in the Hermes shell.",
-    "Planner Neon. Builder Neon worker. Check Get-Content welcome.txt. Sealed rules not used.",
-    "Switch planner posts between turns. Attach sealed rules binds a folder and a SHA-256 pin.",
-    "The builder dropdown does not widen the file list. Only the approved plan does."),
-  "accounts-list": H("Provider cards", "Accounts page",
-    "Antigravity, Grok, Codex, and Claude. Installed means the command is on PATH. Signed in comes from that CLI's own status, except Grok, which is checked when a task starts.",
-    "agy usage succeeds, so Antigravity shows Signed in and the models that use it.",
-    "Sign in starts the vendor command in a new console. Check again bypasses the one-minute cache.",
-    "A missing CLI cannot be selected as a planner. The Task page shows it as not installed."),
-  "rules-turn": H("Rules of this turn", "Rules in force",
-    "Files that may change, commands that may run, connectors, and helper agents. A planning turn lists no files. A build turn lists the approved plan.",
-    "Write turn. File welcome.txt. Check Get-Content welcome.txt.",
-    "The rules are the policy file written before the CLI starts.",
-    "The page is a report of the latest turn when nothing is running. It does not edit the policy."),
-  "safeguards": H("The three safeguards", "Rules in force",
-    "Rules of the turn judge every tool request. The before-tool hook is a second gate inside agy and claude. Record and undo snapshots the project and puts back watched files outside the approved list.",
-    "1 allowed, 0 refused, hook not needed for a CLI that asks, 0 files put back.",
-    "Counts come from the task event log and the session folder.",
-    "The hook is not installed for Grok or Codex, because those CLIs ask before every edit. The snapshot does not watch ignored files or files outside the project."),
-  "rules-sealed": H("Checks the result must pass", "Rules in force",
-    "The check command, then the sealed rules if a pin is attached. Each rule shows its statement, its observer, and Passed, Not checked yet, or the failure.",
-    "No sealed rules on welcome.txt. On the repair, CHAT-FOREIGN is the rule that failed.",
-    "The harness runs the check. LiH runs the sealed rules after the check passes.",
-    "Awaiting evidence means the verification has not been recorded yet. It is not a pass."),
-  "tiles": H("Counts", "What the agents did",
-    "Allowed: a tool the agent used. Refused: the harness said no before it ran. Put back: a file outside the approved list was restored. Connector: a call to the eh server.",
-    "One allowed write of welcome.txt.",
-    "The filter Only refused and put back hides the allowed rows.",
-    "A refusal is not an undo. An undo means the file had already changed and was restored."),
-  "automatic": H("Decisions the harness took for you", "What the agents did",
-    "In automatic and goal mode, each table step is a line: plan approved, sealed rules attached, evidence sent back, retry scheduled, or the run stopped.",
-    "Goal mode stopped because the same failure came back four times.",
-    "The lines are also Harness messages in the conversation.",
-    "Step by step leaves this list empty, because you took those decisions."),
-  "connector-routes": H("What an agent can ask for", "Connector",
-    "The eh server started for every session. An agent can read the approved plan, search the project, ask for an outline or a map, and recall memory. Unsealed routes refuse.",
-    "project.plan is available. draft.route always refuses.",
-    "A real call is listed with its time and outcome.",
-    "The connector cannot change files. File changes go through the vendor CLI and the turn policy."),
-  "memory-standing": H("Standing notes", "Memory, section 3",
-    "Lines you want every agent to know in every task of this project. The first five that fit 2800 characters are put at the start of each planner and builder turn.",
-    "Never rename an existing public function.",
-    "Remember this stores one line. Forget removes it.",
-    "A sixth line is kept and can still be found by project memory. It is not injected blindly."),
-  "memory-store": H("Project memory", "Memory, section 4",
-    "A search store on this PC. After every build the harness writes the task record. LESSON lines in a builder reply are stored too. Each turn searches with the task text and gives the agent the best lines.",
-    "On · keyword and meaning · 3 stored.",
-    "Search, add, and forget talk to the local node. Start the memory node runs when it is installed and down.",
-    "A node that does not answer does not stop the turn. The agent simply gets no recalled lines."),
-  "memory-lean": H("lean-ctx", "Bottom of the memory page",
-    "Reads files back for the harness. Before each build the approved plan is read back and compared with what you approved. The first planning turn also receives matching places in the project.",
-    "Installed. One handover check on this task.",
-    "Agents can call project.search, project.outline, and project.map through the connector.",
-    "lean-ctx does not hold the project memory and does not wrap the vendor CLIs."),
-  "live-gate": H("Current project gate", "Top of the rule checker",
-    "The sealed-rules sentence for the open task: not used, required, prepared, waiting, running, or a recorded decision.",
-    "Decision recorded · Verification failed. Folder and pin shown underneath.",
-    "Open the task jumps back to Task. Links open the decision file and, when it exists, the receipt.",
-    "This card follows your task. It is not the intact demo unless you open the recorded section."),
-  "diagram": H("Gate dependencies", "Under the live card",
-    "Each sealed rule, the rules it depends on, the observer, and the result. Passed, not checked yet, or failed.",
-    "CHAT-FOREIGN failed because ENFORCE_OWNER is still false.",
-    "The diagram is drawn from the attached folder plus the latest decision.",
-    "A rule without a decision yet stays Not checked yet. That is not a pass."),
-  "recorded": H("Inspect recorded evidence", "Folded card on the rule checker",
-    "The historical demo chosen here. intact ended DONE with one receipt. false-green ended BLOCKED with no receipt. Both agents had claimed success.",
-    "false-green · BLOCKED · no receipt · attempts 1.",
-    "Opening the card loads the saved run. It does not re-run the chat servers.",
-    "This is not the file the builder just wrote. Your task stays on the card above."),
-  "teeth": H("Teeth programs", "Inside recorded evidence",
-    "Each row is a rule and the program that is supposed to refuse it. An empty program is a gap. A gap is not a pass.",
-    "claim-has-file names eh.teeth.claim_needs_file. os-guard is empty.",
-    "Draft opens a proposal for that row. Sealing a teeth row is not available. The proposal waits.",
-    "Six rows name a program. os-guard, one-orchestrator, and secrets-stay-out are the gaps."),
-  "help-words": H("The words this harness uses", "Help page",
-    "Short definitions for Task, Planner, Builder, Plan, Approve, Check command, Refused, Undone, Sealed rules, Round, Automatic mode, and Goal mode.",
-    "Undone: a file outside the approved list was restored.",
-    "The same words are used in the terminal.",
-    "The list does not define LiH statuses. PASS, FAIL, UNKNOWN, and ERROR stay distinct on the rule checker."),
-  "help-away": H("Running without you", "Help page",
-    "Automatic and goal mode take the routine decisions from a fixed table. A failed provider turn is retried after 20 seconds, 1 minute, 3 minutes, 10 minutes, then every 30 minutes.",
-    "/goal 10 add a second scene in the same style.",
-    "The browser and the terminal may both be closed. The cockpit process must stay running.",
-    "The run stops when the attempts are used, when the same failure returns four times, when sealed rules cannot be prepared, or when you press Stop.")
-};
+  const INSPECTORS = {
+    sse_task: {
+      title: "Tab [1] Task & Real-Time SSE Stream",
+      code: "src/eh/tui/app.py · GET /events · POST /project",
+      what: "Streams live planner/builder replies, phase changes, and tool verdicts at < 80 ms latency over Server-Sent Events — zero polling lag and zero Hermes proxy.",
+      example: "Type / for floating slash-command autocomplete (Tab completes).\nType @ or Ctrl+O for .gitignore-aware fuzzy project file mentions.\nPress Ctrl+Y to approve a ready plan; press Ctrl+\\ to toggle the live Safeguard ticker.",
+      effect: "Every command posts directly to scripts/cockpit.py (PROTOCOL 13) and updates the Browser GUI simultaneously.",
+      boundary: "Ctrl+Y enforces strict can_approve checking against the displayed revision so stale approvals are impossible."
+    },
+    diff_tab: {
+      title: "Tab [2] Live Diff & Undone Scope Viewer",
+      code: "src/eh/diff_view.py · GET /diff · ehar diff",
+      what: "Displays syntax-highlighted unified diffs of working-tree edits split into IN-SCOPE (approved files[]) vs UNSCOPED, plus every unauthorized write Snapshot rolled back into undone/.",
+      example: "IN SCOPE:  greeting.txt (+1 / -0)\nUNDONE:    sneaky.txt   (rogue agent write restored to disk, copy archived in session-grok/undone/)",
+      effect: "Works in both Git repos and non-Git folders tracked by out-of-tree Snapshot.",
+      boundary: "Read-only inspection. Never mutates project files or Git state."
+    },
+    safeguards_tab: {
+      title: "Tab [3] Three-Layer Safeguards & Activity",
+      code: "policy.py · agent_hook.py · snapshot.py · GET /inside",
+      what: "Shows live status of all three turn safeguards plus Allowed, Refused, Put Back, and Sealed MCP call counters with a one-click Refused/Undone filter.",
+      example: "Layer 1: Turn Policy (wire refusal)\nLayer 2: PreToolUse Hook (agy/claude, self-tested fail-closed)\nLayer 3: Out-of-Tree Snapshot (restores rogue disk writes to undone/)",
+      effect: "Every tool refusal and snapshot restore is logged durably in operator.sqlite3.",
+      boundary: "No agent can bypass the turn policy or disable the PreToolUse hook."
+    },
+    rules_tab: {
+      title: "Tab [4] Sealed Rules (LiH), Teeth & Native Draft Workbench",
+      code: "vendor/lih · drafts.py · draft_assist.py · POST /assist",
+      what: "Displays live sealed-rule DAG verdicts, human-readable gate_draft checklists, receipt status, the 9-row Teeth Table, AND v2's built-in Draft / OPA Preview / Monotone-Seal workbench.",
+      example: "Press Ctrl+G to prepare or attach sealed rules.\nRun `ehar ask \"Why did false-green block?\" --run false-green` for Hermes-free operator Q&A.",
+      effect: "Eliminates v1's separate `ehar chat` Hermes process completely.",
+      boundary: "Auto-seal permits prerequisite-only law tightenings. Weakening drafts always hold for explicit operator review."
+    },
+    memory_tab: {
+      title: "Tab [5] 3-Tier Memory & Qwen3-4B Consultant Probe",
+      code: "memory.py · memdb.py · consultant.py · model_pass.py",
+      what: "Manage 5-line Keeper standing notes, search/add OpenSearch 3.9.0 hybrid BM25 + neural RRF memories, boot the local OpenSearch node, and run live probability probes across all 11 Jev catalogs on warm Qwen3-4B-Instruct-2507.",
+      example: "Engine: llama.cpp · Qwen3-4B-Instruct-2507 (Q4_K_M, -c 16384, 90s warm idle)\nUnattended programs require dual-order (yes/no + no/yes) policy.fits agreement.",
+      effect: "Recalled lines update last_accessed and access_count; standing notes fail closed past 5 physical lines / 2800 chars.",
+      boundary: "Consultant raises immediately if PASS ever appears in its JSON output."
+    },
+    accounts_tab: {
+      title: "Tab [6] Subscription CLI Accounts",
+      code: "src/eh/accounts.py · GET /accounts · POST /login",
+      what: "Live installation and sign-in cards for Google Antigravity (agy), Grok (grok), Codex (codex), and Claude (claude) with one-click browser sign-in launchers.",
+      example: "agy     · Installed · Signed in · neon / neon-worker / opus-google\ngrok    · Installed · Signed in · grok-4.7\ncodex   · Installed · Signed in · gpt-6.2-astra\nclaude  · Installed · Signed in · opus",
+      effect: "Uses your existing CLI logins directly. Zero cloud API keys are stored in the repository.",
+      boundary: "The harness never rotates accounts behind your back; you pick Planner (F2) and Builder (F3)."
+    }
+  };
 
-const ON = {
-  task: ["tab-task", "tab-under", "status", "stages", "rounds", "plan", "mode", "send", "approve", "activity", "settings"],
-  accounts: ["tab-accounts", "accounts-list"],
-  rules: ["tab-under", "rules-turn", "safeguards", "rules-sealed"],
-  decisions: ["tab-under", "tiles", "automatic"],
-  connector: ["tab-under", "connector-routes"],
-  memory: ["tab-under", "memory-standing", "memory-store", "memory-lean"],
-  enforcer: ["tab-under", "live-gate", "diagram", "recorded", "teeth"],
-  help: ["tab-help", "help-words", "help-away"]
-};
+  const STORIES = [
+    {
+      id: "plan-revise",
+      label: "1. Plan → Discuss → /revise → Check",
+      tab: "task",
+      tone: "ok",
+      phase: "Check passed",
+      headline: "Plan v1 discussed, revised to greeting.txt, built in scope, check exited 0",
+      detail: "Verified end-to-end in test_e2e_plan_discuss_revise_approve_build_undo_and_diff",
+      inspect: "sse_task",
+      lines: [
+        { who: "YOU", cls: "iris", text: "Create a text file for our greeting" },
+        { who: "PLANNER", cls: "mint", text: "Plan v1 ready: files=[draft.txt], check=exists(draft.txt)" },
+        { who: "YOU", cls: "iris", text: "Why did you pick draft.txt?" },
+        { who: "PLANNER", cls: "mint", text: "I chose draft.txt as a placeholder until you confirmed the final filename." },
+        { who: "YOU", cls: "iris", text: "/revise Switch the file to greeting.txt and write Hello World" },
+        { who: "PLANNER", cls: "mint", text: "Plan v2 ready (rev bumped): files=[greeting.txt]" },
+        { who: "HARNESS", cls: "ok", text: "Approved via `yes` · greeting.txt kept · sneaky.txt undone · Independent check exited 0!" }
+      ]
+    },
+    {
+      id: "diff-undo",
+      label: "2. Snapshot undone/ & Live Diff",
+      tab: "diff",
+      tone: "warn",
+      phase: "Check passed · 1 file put back",
+      headline: "Tab [2] Diff & Scope caught sneaky.txt outside approved files[]",
+      detail: "In-scope greeting.txt preserved; rogue write restored from out-of-tree Git snapshot and archived in undone/.",
+      inspect: "diff_tab",
+      lines: []
+    },
+    {
+      id: "midbuild-ask",
+      label: "3. Concurrent Mid-Build Ask & /steer",
+      tab: "task",
+      tone: "",
+      phase: "Executing (Builder active) · Concurrent ask answered",
+      headline: "Talked to orchestrator mid-build without disturbing the running builder",
+      detail: "Verified end-to-end in test_e2e_talk_to_orchestrator_during_active_task_without_disrupting_build & test_e2e_steer_interrupts_active_turn_and_replans",
+      inspect: "sse_task",
+      lines: [
+        { who: "HARNESS", cls: "mint", text: "Builder active on build_target.txt (phase: Executing · SSE heartbeat live)" },
+        { who: "YOU", cls: "iris", text: "What step are you working on right now?" },
+        { who: "ORCHESTRATOR (ask)", cls: "mint", text: "Executing step 1 on build_target.txt and keeping everything strictly in scope." },
+        { who: "HARNESS", cls: "ok", text: "Builder completed undisturbed -> build_target.txt verified PASS. (Use /steer to interrupt & replan instead.)" }
+      ]
+    },
+    {
+      id: "goal-heal",
+      label: "4. /auto & Multi-Round /goal Self-Healing",
+      tab: "safeguards",
+      tone: "ok",
+      phase: "Check passed · Goal verified (Attempt 2/4)",
+      headline: "Locked --check preserved despite planner trying to weaken it on Round 2",
+      detail: "Verified end-to-end in test_e2e_auto_mode_and_multi_round_goal_mode",
+      inspect: "memory_tab",
+      lines: [
+        { who: "YOU", cls: "iris", text: "/goal 4 Make goal.txt hold PASS --check python check_goal.py" },
+        { who: "HARNESS", cls: "warn", text: "Attempt 1 failed (goal.txt held FAIL_1). Feeding failure evidence to Round 2 planner." },
+        { who: "HARNESS", cls: "mint", text: "Locked --check preserved (refused planner's weakened `echo fake_always_pass`)." },
+        { who: "HARNESS", cls: "ok", text: "Attempt 2 wrote PASS -> Independent check exited 0 -> auto.verified = True!" }
+      ]
+    },
+    {
+      id: "sealed-gate",
+      label: "5. Sealed LiH Gate & Atomic Receipt",
+      tab: "rules",
+      tone: "ok",
+      phase: "Gate DONE · 13/13 PASS",
+      headline: "false-green blocked with 0 receipts; repaired candidate earned bound receipt",
+      detail: "Pinned opa.exe evaluates data.lih.decision over fresh observers + red-proof mutant.",
+      inspect: "rules_tab",
+      lines: []
+    }
+  ];
 
-const WELCOME_PLAN = {
-  goal: "Add a one-line welcome file at the project root.",
-  steps: "Create welcome.txt.\nWrite Hello from Enforcer as the only line.",
-  files: "welcome.txt",
-  acceptance: "The file exists. Its contents are Hello from Enforcer.",
-  check: "Get-Content welcome.txt"
-};
+  const COMMANDS = [
+    { group: "TUI Hotkeys", cmd: "Ctrl+Y · yes", desc: "Approve ready plan & start scoped builder (strict revision & can_approve check)." },
+    { group: "TUI Hotkeys", cmd: "F6 · /theme [name]", desc: "Open Theme Picker modal or switch live across 10 curated themes (persisted in last-session.json)." },
+    { group: "TUI Hotkeys", cmd: "Alt+1 .. Alt+6", desc: "Jump immediately across all 6 tabs: Task, Diff & Scope, Safeguards, Rules/LiH/Drafts, Memory/CPU, Accounts." },
+    { group: "TUI Hotkeys", cmd: "F2 · F3 · F4 · F5", desc: "Switch Planner / Switch Builder / Switch Mode (Step-by-step, Auto, Goal) / Re-run Check or Refresh." },
+    { group: "TUI Hotkeys", cmd: "Ctrl+O · @ · Tab", desc: "Fuzzy .gitignore-aware file picker (@file) and floating slash-command autocomplete." },
+    { group: "TUI Hotkeys", cmd: "Ctrl+R · Ctrl+T · Ctrl+G", desc: "Revise plan / Edit independent check command / Prepare or attach sealed LiH rules." },
+    { group: "TUI Hotkeys", cmd: "Ctrl+S · Ctrl+X · Ctrl+A", desc: "Steer (interrupt & replan) / Stop active turn / Allow requested program." },
+    { group: "TUI Hotkeys", cmd: "Ctrl+\\ · Ctrl+B · Ctrl+Q", desc: "Toggle Live Safeguard feed / Open Browser GUI / Quit (smartly retains background daemon if busy or /goal)." },
+    { group: "Direct CLI", cmd: "ehar [--theme obsidian-iris]", desc: "Launch Native Textual Cockpit TUI (< 0.4 s, zero Hermes, no browser pop-up unless --browser)." },
+    { group: "Direct CLI", cmd: "ehar --inline", desc: "Launch Rich streaming scrollback REPL directly inside PowerShell." },
+    { group: "Direct CLI", cmd: "ehar status · ehar diff", desc: "Print formatted Rich task summary or syntax-highlighted in_scope/unscoped + undone/ diffs." },
+    { group: "Direct CLI", cmd: "ehar plan / auto / goal \"...\" [--check CMD]", desc: "Run planning, single-pass auto, or multi-round goal mode with inline streaming." },
+    { group: "Direct CLI", cmd: "ehar ask \"...\" --run false-green", desc: "Native Hermes-free subscription operator assistant (POST /assist -> draft_assist.py)." },
+    { group: "Direct CLI", cmd: "ehar accounts · ehar login <id>", desc: "Check CLI install/login cards or launch browser sign-in for agy, grok, codex, claude." },
+    { group: "Direct CLI", cmd: "ehar gui · ehar stop-daemon", desc: "Open synchronized Browser GUI, or cleanly stop a retained background cockpit daemon." },
+    { group: "Slash Commands", cmd: "/revise TEXT · /test CMD · /check", desc: "Revise current plan (bumps revision), set check command, or re-run independent check." },
+    { group: "Slash Commands", cmd: "<text while Executing> · /steer TEXT", desc: "Concurrent read-only orchestrator ask during active build vs clean interrupt & replan." },
+    { group: "Slash Commands", cmd: "/auto [REQ] [--check CMD] · /goal [N] [REQ] [--check CMD]", desc: "Start unattended pass or bounded goal loop (--check accepted anywhere in the command)." },
+    { group: "Slash Commands", cmd: "/gate require|prepare|review|attach", desc: "Manage sealed LiH rules on the current task." },
+    { group: "Slash Commands", cmd: "/memory [Q] · /remember TEXT · /forget ID", desc: "Search OpenSearch hybrid RRF project memory or manage standing notes." }
+  ];
 
-function taskScene(over) {
-  return Object.assign({
-    tone: "you", title: "What do you want done?",
-    text: "Write it in the box below. The planner reads the project and proposes a plan. Nothing changes until you approve it.",
-    actions: [],
-    stages: [["Plan", "pending"], ["Approve", "pending"], ["Build", "pending"], ["Check", "pending"]],
-    rounds: [],
-    plan: null,
-    live: "",
-    log: [],
-    mode: "Step by step · you approve each step",
-    message: "Create welcome.txt containing Hello from Enforcer. Propose a command to check its contents.",
-    gate: "Not used for this task"
-  }, over);
-}
+  const TEETH = [
+    ["claim-has-file", "Enforced", "eh.teeth.claim_needs_file", "A done/fertig claim enters READING only when path is a file that exists."],
+    ["red-main-stops", "Enforced", "eh.teeth.red_main_stops", "A red main line never reaches MERGED or CLOSED."],
+    ["agent-cannot-pass", "Enforced", "eh.teeth.agent_cannot_pass", "An agent event cannot emit verification.passed or receipt.recorded."],
+    ["unsealed-does-not-run", "Enforced", "eh.teeth.unsealed_does_not_run", "Unknown intent is a miss. Unsealed routes, pipelines, and drafted chains refuse to run."],
+    ["memory-holds", "Enforced", "eh.teeth.memory_holds", "Startup inject over 5 physical lines fails closed. Incomplete handoff keeps previous phase."],
+    ["consultant-holds", "Enforced", "eh.teeth.consultant_holds", "Consultant never accepts, never allows UNKNOWN, and never seals a weakening draft."],
+    ["os-guard", "Gap", "(empty — visible gap)", "No machine-wide CreateProcess filter for lanes without hooks."],
+    ["one-orchestrator", "Gap", "(empty — visible gap)", "Single busy task per project is enforced; second law-named orchestrator not modeled."],
+    ["secrets-stay-out", "Gap", "(empty — visible gap)", "No automated repo/state secret scanner wired yet."]
+  ];
 
-const STORIES = [
-  {
-    title: "Create welcome.txt",
-    blurb: "A task with one file and a check command, and no sealed rules. Then look at the rules of that turn.",
-    steps: [
-      {label: "1 Ready", screen: "task", help: "send", scene: taskScene()},
-      {label: "2 Planning", screen: "task", help: "status", scene: taskScene({
-        tone: "work", title: "The planner is working on the plan",
-        text: "Nothing can change yet. What it writes appears below as it comes.",
-        actions: [{label: "Stop"}],
-        stages: [["Plan", "active"], ["Approve", "pending"], ["Build", "pending"], ["Check", "pending"]],
-        rounds: [["1", "Planning", "active"]],
-        live: "Planner · reading the project…",
-        message: ""
-      })},
-      {label: "3 Plan ready", screen: "task", help: "plan", scene: taskScene({
-        tone: "you", title: "Your turn: read the plan and approve it",
-        text: "The plan is below. Approving starts the builder for exactly these files: welcome.txt.",
-        actions: [{label: "Approve the plan and start building", primary: true, id: "approve"}],
-        stages: [["Plan", "done"], ["Approve", "active"], ["Build", "pending"], ["Check", "pending"]],
-        rounds: [["1", "Plan ready for your approval", "pending"]],
-        plan: WELCOME_PLAN,
-        message: ""
-      })},
-      {label: "4 Building", screen: "task", help: "activity", scene: taskScene({
-        tone: "work", title: "The builder is making the changes",
-        text: "It can change only welcome.txt. Everything else is refused.",
-        actions: [{label: "Stop"}],
-        stages: [["Plan", "done"], ["Approve", "done"], ["Build", "active"], ["Check", "pending"]],
-        rounds: [["1", "Building", "active"]],
-        plan: WELCOME_PLAN,
-        live: "Builder · writing welcome.txt",
-        log: ["Tool · write welcome.txt", "Tool refused · write notes\\other.txt · not in the approved plan"],
-        message: ""
-      })},
-      {label: "5 Check passed", screen: "task", help: "status", scene: taskScene({
-        tone: "done", title: "Done · the check passed",
-        text: "To change something in the result, type it below.",
-        stages: [["Plan", "done"], ["Approve", "done"], ["Build", "done"], ["Check", "done"]],
-        rounds: [["1", "Check passed", "done"]],
-        plan: WELCOME_PLAN,
-        log: ["Independent project check · Get-Content welcome.txt", "Process exited with code 0"],
-        message: ""
-      })},
-      {label: "6 Rules of the turn", screen: "rules", help: "safeguards", scene: {
-        writing: true, files: "welcome.txt", check: "Get-Content welcome.txt",
-        cli: "agy", hook: "Active for agy",
-        allowed: 2, refused: 1, undone: 0,
-        sealed: "None. This task is judged by the check command only."
-      }},
-      {label: "7 What the agents did", screen: "decisions", help: "tiles", scene: {
-        allowed: 2, refused: 1, undone: 0, connector: 0,
-        rows: [["14:02", "Allowed", "write welcome.txt"], ["14:02", "Refused", "write notes\\other.txt · not in the approved plan"]],
-        automatic: "Nothing yet. This task is step by step, so you took the decisions."
-      }},
-      {label: "8 Help", screen: "help", help: "help-away", scene: {}}
-    ]
-  },
-  {
-    title: "Repair the owner check",
-    blurb: "A plan that requires sealed rules, a blocked verification, the recorded false-green demo, and a goal-mode stop.",
-    steps: [
-      {label: "1 Rules required", screen: "task", help: "approve", scene: taskScene({
-        title: "This task needs sealed rules first",
-        text: "Sealed rules are the checks the result must pass. The builder cannot change them.",
-        actions: [{label: "Let the planner prepare them", primary: true, id: "approve"}],
-        stages: [["Plan", "done"], ["Approve", "pending"], ["Build", "pending"], ["Check", "pending"]],
-        rounds: [["1", "Plan ready for your approval", "pending"]],
-        plan: {goal: "Restore the Python owner check so it matches the Node service.", steps: "Set ENFORCE_OWNER back to True in the Python server.", files: "server.py", acceptance: "The owner flag matches the Node implementation.", check: "python -m pytest -q"},
-        gate: "Required · attach sealed rules before the builder starts",
-        message: "Restore the Python chat service’s owner check to match the Node implementation."
-      })},
-      {label: "2 Prepared", screen: "task", help: "settings", scene: taskScene({
-        title: "Your turn: review the sealed rules",
-        text: "The planner prepared the checks this task must pass. Read them under Settings, then attach them.",
-        actions: [{label: "Attach these rules", primary: true, id: "approve"}],
-        stages: [["Plan", "done"], ["Approve", "active"], ["Build", "pending"], ["Check", "pending"]],
-        rounds: [["1", "Plan ready for your approval", "pending"]],
-        plan: {goal: "Restore the Python owner check so it matches the Node service.", steps: "Set ENFORCE_OWNER back to True in the Python server.", files: "server.py", acceptance: "The owner flag matches the Node implementation.", check: "python -m pytest -q"},
-        gate: "Prepared · waiting for your review",
-        message: ""
-      })},
-      {label: "3 Approve", screen: "task", help: "plan", scene: taskScene({
-        title: "Your turn: read the plan and approve it",
-        text: "The plan is below. Approving starts the builder for exactly these files: server.py.",
-        actions: [{label: "Approve the plan and start building", primary: true, id: "approve"}],
-        stages: [["Plan", "done"], ["Approve", "active"], ["Build", "pending"], ["Check", "pending"]],
-        rounds: [["1", "Plan ready for your approval", "pending"]],
-        plan: {goal: "Restore the Python owner check so it matches the Node service.", steps: "Set ENFORCE_OWNER back to True in the Python server.", files: "server.py", acceptance: "The owner flag matches the Node implementation.", check: "python -m pytest -q"},
-        gate: "Attached · not verified yet",
-        message: ""
-      })},
-      {label: "4 Verification failed", screen: "task", help: "status", scene: taskScene({
-        tone: "bad", title: "The result breaks a sealed rule",
-        text: "The rule checker refused the result.",
-        actions: [{label: "Let the planner fix the plan", primary: true, id: "approve"}],
-        stages: [["Plan", "done"], ["Approve", "done"], ["Build", "done"], ["Check", "blocked"]],
-        rounds: [["1", "Verification failed", "blocked"]],
-        plan: {goal: "Restore the Python owner check so it matches the Node service.", steps: "Set ENFORCE_OWNER back to True in the Python server.", files: "server.py", acceptance: "The owner flag matches the Node implementation.", check: "python -m pytest -q"},
-        gate: "Decision recorded · Verification failed",
-        log: ["Independent project check · python -m pytest -q", "Process exited with code 0", "LiH is checking the sealed rules", "Gate BLOCKED · CHAT-FOREIGN"],
-        message: ""
-      })},
-      {label: "5 Rule checker", screen: "enforcer", help: "diagram", scene: {recorded: false}},
-      {label: "6 Recorded false-green", screen: "enforcer", help: "teeth", scene: {recorded: true}},
-      {label: "7 Goal mode stopped", screen: "task", help: "mode", scene: taskScene({
-        tone: "bad", title: "Goal mode stopped · it needs you",
-        text: "The same failure came back 4 times, so the run is not getting closer.\nType below what should happen, or continue automatically.",
-        actions: [{label: "Continue automatically", primary: true, id: "approve"}, {label: "Switch to step by step"}],
-        stages: [["Plan", "done"], ["Approve", "done"], ["Build", "done"], ["Check", "blocked"]],
-        rounds: [["1", "Verification failed", "blocked"], ["2", "Verification failed", "blocked"], ["3", "Verification failed", "blocked"], ["4", "Verification failed", "blocked"]],
-        mode: "Goal · repeat until the check passes",
-        gate: "Decision recorded · Verification failed",
-        message: ""
-      })}
-    ]
-  },
-  {
-    title: "Accounts and inside",
-    blurb: "Sign-in, standing notes, the connector, and a refusal next to a file that was put back.",
-    steps: [
-      {label: "1 Accounts", screen: "accounts", help: "accounts-list", scene: {}},
-      {label: "2 Memory", screen: "memory", help: "memory-store", scene: {}},
-      {label: "3 Connector", screen: "connector", help: "connector-routes", scene: {}},
-      {label: "4 Refused and put back", screen: "decisions", help: "tiles", scene: {
-        allowed: 1, refused: 1, undone: 1, connector: 1,
-        rows: [
-          ["14:11", "Allowed", "write server.py"],
-          ["14:11", "Refused", "run git push · not a look-only git command"],
-          ["14:12", "Put back", "README.md · changed outside the approved list"]
-        ],
-        automatic: "Nothing yet."
-      }}
-    ]
+  const CHAPTERS = [
+    ["22", "22-native-terminal-cockpit.md", "Native Terminal Cockpit & Inline CLI (v2)", "Zero-Hermes Textual 6-tab TUI, Obsidian Iris + 10 themes, SSE /events, Live Diff, 5 E2E tests."],
+    ["ADR-003", "../docs/decisions/003-native-textual-harness.md", "Decision 003: Native Textual Harness", "Full evaluation of Hermes, OpenCode, Pi, Goose, Toad, and why Native Textual + Rich won."],
+    ["21", "21-live-turns.md", "Live Turns & 3 Safeguards", "ACP, Codex app-server, Claude stream-json, Policy, PreToolUse hook, Snapshot, Autopilot, Reviewer."],
+    ["20", "20-gui-field-guide.md", "Browser GUI Field Guide", "Screen-by-screen written tour of the synchronized browser cockpit."],
+    ["19", "19-hermes-project-sessions.md", "Migration: v1 Hermes → v2 Native TUI", "Why Hermes was eliminated and v1-to-v2 command mapping."],
+    ["01", "01-what-it-is.md", "What the Harness Is", "Core principles, 9-row teeth table, Qwen3-4B upgrade, explicit out-of-scope."],
+    ["02", "02-architecture.md", "Architecture (v2)", "Zero-Hermes process topology, SSE & Diff endpoints, write boundaries, module map."],
+    ["03", "03-startup-and-processes.md", "Startup & Processes", "ehar.exe, all v2 CLI verbs/flags, PROTOCOL 13 HTTP/SSE surface, smart daemon retention."],
+    ["04", "04-operator-surfaces.md", "Operator Surfaces (v2)", "6-tab Textual TUI, Inline Rich CLI, Browser GUI, hotkeys, slash commands, draft_assist.py."],
+    ["05", "05-build-and-verify.md", "Build & Verify", "Sealed-copy ehar build, atomic apply_edits, LiH gate, receipt, hold."],
+    ["06", "06-lih-law-engine.md", "LiH Law Engine", "Vendored Logic in Harness: Layer A contracts, Layer B observers, pinned OPA Rego."],
+    ["07", "07-two-controllers.md", "Two Controllers", "LiH step state machine (controller.sqlite3) and prefix-hashed Job-Life ticker (eh.sqlite3)."],
+    ["08", "08-mcp-entry.md", "Single Sealed MCP Entry", "scripts/eh_mcp.py (call & run_pipeline), sealed routes/pipelines, live turn delivery."],
+    ["09", "09-memory.md", "3-Tier Memory", "Keeper 5-line notes, OpenSearch 3.9.0 hybrid RRF (memdb.py), lean-ctx exact read-back."],
+    ["10", "10-decision-consultant.md", "Decision Consultant & Qwen3-4B", "11 catalogs, warm llama-server.exe (-c 16384, 90s idle), dual-order unbiased policy.fits."],
+    ["11", "11-drafts-preview-seal.md", "Drafts, Preview & Monotone Seal", "Immutable drafts, disposable OPA preview, prerequisite-only tightening seal."],
+    ["12", "12-stores-and-files.md", "Stores & Files", "SQLite databases, evidence digests, session/undone/ archives."],
+    ["13", "13-lanes-and-models.md", "Lanes, Models & Reviewer", "Subscription CLI table, Qwen3-4B-Instruct-2507 pins, independent reviewer.py."],
+    ["14", "14-windows-package.md", "Windows Package & 21 Test Suites", "install.ps1 (ehar2 side-by-side), textual+rich portable ZIP, full test matrix."],
+    ["15", "15-sessions-and-status.md", "Sessions & Status", "S0–S11 ledger through v2 Native Terminal Cockpit release."],
+    ["16", "16-trust-and-limits.md", "Trust Boundaries & Limits", "Hard enforced boundaries vs honest unclosed gaps."],
+    ["17", "17-source-map.md", "Source Map", "Complete file-by-file map of v2 (tui/, inline_cli, diff_view, draft_assist, tests)."],
+    ["18", "18-glossary.md", "Glossary", "Exact definitions of every harness term."]
+  ];
+
+  const state = {
+    view: "simulator",
+    tuiTheme: "obsidian-iris",
+    tuiTab: "task",
+    storyId: "plan-revise",
+    inspectKey: "sse_task",
+    cmdQuery: ""
+  };
+
+  const appEl = document.getElementById("app");
+  const themeBtn = document.getElementById("themeBtn");
+
+  function setPageTheme(t) {
+    document.documentElement.setAttribute("data-theme", t);
+    themeBtn.textContent = t === "dark" ? "Light Mode" : "Dark Mode";
+    try { localStorage.setItem("eh-v2-doc-theme", t); } catch {}
   }
-];
+  try {
+    const saved = localStorage.getItem("eh-v2-doc-theme");
+    if (saved === "light" || saved === "dark") setPageTheme(saved);
+  } catch {}
+  themeBtn.addEventListener("click", () => setPageTheme((document.documentElement.getAttribute("data-theme") || "dark") === "dark" ? "light" : "dark"));
 
-const state = {story: 0, step: 0, help: STORIES[0].steps[0].help};
-
-function el(tag, text, cls) {
-  const n = document.createElement(tag);
-  if (text != null) n.textContent = text;
-  if (cls) n.className = cls;
-  return n;
-}
-function add(parent, ...nodes) { parent.append(...nodes); return parent; }
-function hot(node, id) {
-  node.classList.add("hot");
-  if (id === state.help) node.classList.add("on");
-  node.addEventListener("click", event => {
-    event.preventDefault();
-    event.stopPropagation();
-    state.help = id;
-    render();
-  });
-  return node;
-}
-
-function step() { return STORIES[state.story].steps[state.step]; }
-
-function renderBar() {
-  const stories = document.getElementById("stories");
-  stories.replaceChildren(...STORIES.map((story, index) => {
-    const b = el("button", story.title);
-    b.type = "button";
-    if (index === state.story) b.setAttribute("aria-current", "true");
-    b.onclick = () => { state.story = index; state.step = 0; state.help = STORIES[index].steps[0].help; render(); };
-    return b;
-  }));
-  document.getElementById("blurb").textContent = STORIES[state.story].blurb;
-  const steps = document.getElementById("steps");
-  steps.replaceChildren(...STORIES[state.story].steps.map((item, index) => {
-    const b = el("button", item.label);
-    b.type = "button";
-    if (index === state.step) b.setAttribute("aria-current", "true");
-    b.onclick = () => { state.step = index; state.help = item.help; render(); };
-    return b;
-  }));
-}
-
-function renderTabs() {
-  const screen = step().screen;
-  const main = [["task", "Task", "tab-task"], ["accounts", "Accounts", "tab-accounts"], ["help", "Help", "tab-help"]];
-  const under = el("select");
-  under.setAttribute("aria-label", "Under the hood");
-  under.append(new Option("Under the hood…", ""));
-  [["rules", "Rules in force"], ["decisions", "What the agents did"], ["connector", "Connector (MCP)"], ["memory", "Memory and lean-ctx"], ["enforcer", "Rule checker"]].forEach(([id, label]) => under.append(new Option(label, id)));
-  under.value = main.some(([id]) => id === screen) ? "" : screen;
-  hot(under, "tab-under");
-  const nav = document.getElementById("tabs");
-  nav.replaceChildren(...main.map(([id, label, helpId]) => {
-    const b = el("button", label);
-    b.type = "button";
-    if (id === screen) b.setAttribute("aria-current", "page");
-    return hot(b, helpId);
-  }), under);
-}
-
-function card(title, id) {
-  const node = add(el("article", null, "card"), el("h2", title));
-  if (id) hot(node, id);
-  return node;
-}
-
-function renderTask(view, scene) {
-  const side = el("aside", null, "task-side");
-  const stages = el("ul", null, "stage-rail");
-  scene.stages.forEach(([name, tone]) => stages.append(el("li", name, tone)));
-  const rounds = el("div");
-  if (!scene.rounds.length) rounds.append(el("p", "No round yet. Sending the task starts round 1.", "meta"));
-  scene.rounds.forEach(([n, label, tone]) => rounds.append(el("p", "Round " + n + " · " + label, tone === "blocked" ? "bad" : tone === "done" ? "good" : "")));
-  side.append(el("h2", "Where this task stands"), hot(stages, "stages"), el("h2", "Rounds"), hot(rounds, "rounds"));
-
-  const now = el("section", null, "now-box " + scene.tone);
-  now.append(el("h1", scene.title, "project-status"), el("p", scene.text));
-  const actions = el("div", null, "project-actions");
-  scene.actions.forEach(action => {
-    const b = el("button", action.label);
-    b.type = "button";
-    if (action.primary) b.className = "primary";
-    actions.append(hot(b, action.id || "approve"));
-  });
-  now.append(actions);
-  hot(now, "status");
-
-  const thread = card("Conversation");
-  if (scene.live) thread.append(el("div", scene.live, "chat-message"));
-  if (scene.plan) {
-    const plan = el("div");
-    [["Goal", scene.plan.goal], ["Steps", scene.plan.steps], ["Files the builder may change", scene.plan.files], ["Acceptance", scene.plan.acceptance], ["Check command", scene.plan.check]].forEach(([label, text]) => {
-      plan.append(add(el("div", null, "plan-field"), el("strong", label), el("p", text)));
+  document.querySelectorAll(".nav-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.view = btn.dataset.view;
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      render();
     });
-    thread.append(hot(plan, "plan"));
-  } else thread.append(el("p", "No plan yet.", "meta"));
-
-  const compose = el("div");
-  compose.append(hot(el("p", "How it runs · " + scene.mode), "mode"));
-  const box = el("textarea");
-  box.value = scene.message;
-  box.readOnly = true;
-  compose.append(hot(box, "send"));
-  thread.append(compose);
-
-  const log = card("Step-by-step log", "activity");
-  log.append(scene.log.length ? el("pre", scene.log.join("\n"), "meta") : el("p", "No events yet.", "meta"));
-
-  const settings = card("Settings · models, check command, sealed rules", "settings");
-  settings.append(el("p", "Planner · Neon Orchestrator"), el("p", "Builder · Neon worker"), el("p", "Sealed rules · " + scene.gate));
-
-  const main = el("section", null, "task-main");
-  main.append(now, thread, log, settings);
-  view.append(add(el("div", null, "task-screen"), side, main));
-}
-
-function renderAccounts(view) {
-  const intro = card("Accounts", "accounts-list");
-  intro.append(el("p", "Each model runs in its vendor’s own command-line program under your subscription. Sign-in happens there, in your browser. The harness never sees a password or key."));
-  view.append(intro);
-  [
-    ["Google Antigravity", "Signed in", "good", "agy · gemini-pro-orchestrator-neon, gemini-4-neon-high, claude-opus-5-5-high"],
-    ["Grok", "Installed", "", "grok · grok-4.7 · sign-in is checked when a task starts"],
-    ["Codex", "Signed in", "good", "codex · gpt-6.2-astra"],
-    ["Claude", "Not signed in", "bad", "claude · opus"]
-  ].forEach(([name, stateText, tone, models]) => {
-    const c = card(name);
-    c.append(el("p", stateText, tone), el("p", models, "meta"), el("button", stateText === "Not signed in" ? "Sign in" : "Sign in again"));
-    view.append(c);
   });
-}
 
-function renderRules(view, scene) {
-  view.append(el("h1", "Rules in force"), el("p", "What the agents may and may not do in this task right now, and what checks the result must pass."));
-  const turn = card("Rules of this turn", "rules-turn");
-  turn.append(el("p", scene.writing ? "The last turn may change files." : "The last turn may only read."));
-  turn.append(el("p", "Files it may change"), el("pre", scene.files, "meta"));
-  turn.append(el("p", "Commands it may run"), el("p", "Only commands that look and change nothing, plus the check command of the plan.", "meta"), el("pre", scene.check, "meta"));
-  const guards = card("The three safeguards", "safeguards");
-  guards.append(el("p", "Rules of the turn · " + scene.allowed + " allowed · " + scene.refused + " refused"));
-  guards.append(el("p", "Before-tool hook · " + scene.hook));
-  guards.append(el("p", "Record and undo · " + scene.undone + " changes put back"));
-  const sealed = card("Checks the result must pass", "rules-sealed");
-  sealed.append(el("p", scene.sealed));
-  view.append(turn, guards, sealed);
-}
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
 
-function renderDecisions(view, scene) {
-  view.append(el("h1", "What the agents did"), el("p", "Every tool an agent used in this task, and every one the harness refused or undid."));
-  const tiles = el("div", null, "tiles");
-  [["Allowed", scene.allowed, "ok"], ["Refused", scene.refused, "warn"], ["Put back", scene.undone, "warn"], ["Connector calls", scene.connector, "off"]].forEach(([name, n, tone]) => {
-    tiles.append(add(el("div", null, "tile"), el("strong", String(n)), el("span", name, "mark " + tone)));
-  });
-  view.append(hot(add(card("In this task"), tiles), "tiles"));
-  const auto = card("Decisions the harness took for you", "automatic");
-  auto.append(el("p", scene.automatic));
-  const list = card("The list, newest first");
-  const table = el("table");
-  scene.rows.forEach(row => table.append(add(el("tr"), ...row.map(cell => el("td", cell)))));
-  list.append(table);
-  view.append(auto, list);
-}
+  function renderTuiTabContent(story) {
+    if (state.tuiTab === "diff") {
+      return `
+        <div class="tui-card ${state.inspectKey === "diff_tab" ? "selected" : ""}" data-inspect="diff_tab">
+          <h4><span>GET /diff · Working Tree &amp; Snapshot undone/</span><span>1 in-scope · 1 undone</span></h4>
+          <div class="tui-diff">
+<div class="diff-hdr">● IN SCOPE · greeting.txt (+1 / -0)</div>
+<div class="diff-add">+ Hello World</div>
+<br>
+<div class="diff-hdr" style="color:#fb7185;">✖ PUT BACK BY SNAPSHOT (undone/) · sneaky.txt</div>
+<div class="diff-del">- unauthorized agent write (reverted on disk; copy saved in session-grok/undone/sneaky.txt)</div>
+          </div>
+        </div>
+      `;
+    }
+    if (state.tuiTab === "safeguards") {
+      return `
+        <div class="tui-card ${state.inspectKey === "safeguards_tab" ? "selected" : ""}" data-inspect="safeguards_tab">
+          <h4><span>Three Safeguards in Force</span><span>Allowed: 4 · Refused: 1 · Put back: 1 · MCP: 3</span></h4>
+          <div style="display:grid;gap:6px;font-size:12.5px;">
+            <div><strong>1. Turn Policy:</strong> Write scope locked strictly to <code>files[]</code>; look-only shell allowlist.</div>
+            <div><strong>2. PreToolUse Hook:</strong> <code>agent_hook.py</code> self-tested before <code>agy</code>/<code>claude</code> turns (fail closed).</div>
+            <div><strong>3. Out-of-Tree Snapshot:</strong> Restores rogue disk edits to <code>undone/</code> automatically.</div>
+          </div>
+        </div>
+      `;
+    }
+    if (state.tuiTab === "rules") {
+      return `
+        <div class="tui-card ${state.inspectKey === "rules_tab" ? "selected" : ""}" data-inspect="rules_tab">
+          <h4><span>Sealed LiH Rules, Teeth &amp; Native Draft Workbench</span><span>13/13 PASS · Receipt Bound</span></h4>
+          <div style="display:grid;gap:8px;font-size:12.5px;">
+            <div><span class="tag ok">Gate DONE</span> <code>authority: sha256:9f3a81c4…</code> · <code>state/receipt.json</code> written via atomic rename.</div>
+            <div><span class="tag iris">Native Drafts</span> Save immutable proposal → disposable OPA preview → monotone tightening seal (no Hermes <code>ehar chat</code> needed).</div>
+            <div><span class="tag warn">Teeth</span> 6 active refusing test programs · 3 explicit visible gap rows.</div>
+          </div>
+        </div>
+      `;
+    }
+    if (state.tuiTab === "memory") {
+      return `
+        <div class="tui-card ${state.inspectKey === "memory_tab" ? "selected" : ""}" data-inspect="memory_tab">
+          <h4><span>3-Tier Memory &amp; Qwen3-4B-Instruct-2507 Consultant</span><span>OpenSearch 9210 · Warm llama-server</span></h4>
+          <div style="display:grid;gap:8px;font-size:12.5px;">
+            <div><strong>Standing Notes (Keeper):</strong> 2 / 5 lines · 184 / 2800 chars (fail-closed cap).</div>
+            <div><strong>Project Memory (OpenSearch RRF):</strong> <code>hybrid-rrf</code> BM25 + <code>all-MiniLM-L6-v2</code> recalled 3 past lessons.</div>
+            <div><strong>CPU Consultant Probe (stuck):</strong> <code>draft-stop 84.2%</code> · <code>schedule 11.1%</code> · <code>wait 3.4%</code> · <code>hold 1.3%</code> (<code>acceptance: null</code>).</div>
+          </div>
+        </div>
+      `;
+    }
+    if (state.tuiTab === "accounts") {
+      return `
+        <div class="tui-card ${state.inspectKey === "accounts_tab" ? "selected" : ""}" data-inspect="accounts_tab">
+          <h4><span>Subscription CLI Accounts (Zero API Keys)</span><span>4 Providers</span></h4>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:12.5px;">
+            <div><strong>Antigravity (<code>agy</code>)</strong> · <span class="tag ok">Signed in</span></div>
+            <div><strong>Grok (<code>grok</code>)</strong> · <span class="tag ok">Signed in</span></div>
+            <div><strong>Codex (<code>codex</code>)</strong> · <span class="tag ok">Signed in</span></div>
+            <div><strong>Claude (<code>claude</code>)</strong> · <span class="tag ok">Signed in</span></div>
+          </div>
+        </div>
+      `;
+    }
+    const msgs = story.lines.length ? story.lines : STORIES[0].lines;
+    return `
+      <div class="tui-card ${state.inspectKey === "sse_task" ? "selected" : ""}" data-inspect="sse_task">
+        <h4><span>Live Stream (SSE /events · &lt; 80 ms push)</span><span>Click to inspect</span></h4>
+        <div style="display:grid;gap:7px;font-size:12.5px;">
+          ${msgs.map((m) => `<div><span class="tag ${esc(m.cls)}">${esc(m.who)}</span> ${esc(m.text)}</div>`).join("")}
+        </div>
+      </div>
+    `;
+  }
 
-function renderConnector(view) {
-  view.append(el("h1", "Connector (MCP)"), el("p", "The small tool server the harness gives each agent. It cannot change files."));
-  const routes = card("What an agent can ask for", "connector-routes");
-  const table = el("table");
-  [
-    ["project.plan", "The plan you approved", "Available"],
-    ["project.search", "Where a question lands in the project", "Available"],
-    ["project.outline", "One file’s structure without its body", "Available"],
-    ["project.map", "The project’s most connected files", "Available"],
-    ["project.memory", "Lines from this project’s memory", "Available"],
-    ["contract.context", "The sealed rules as text", "Needs sealed rules"],
-    ["draft.route", "A built-in test route", "Always refused"]
-  ].forEach(row => table.append(add(el("tr"), ...row.map(cell => el("td", cell)))));
-  routes.append(el("p", "The harness itself reads the approved plan back before each build. Agent calls are listed under this table."), table);
-  view.append(routes);
-}
+  function renderSimulator() {
+    const story = STORIES.find((s) => s.id === state.storyId) || STORIES[0];
+    const themeObj = TUI_THEMES[state.tuiTheme] || TUI_THEMES["obsidian-iris"];
+    const insp = INSPECTORS[state.inspectKey] || INSPECTORS.sse_task;
 
-function renderMemory(view) {
-  view.append(el("h1", "Memory and lean-ctx"), el("p", "What an agent knows when a turn starts, besides the task text and the plan."));
-  const standing = card("3 · Standing notes", "memory-standing");
-  standing.append(el("p", "Lines you want every agent to know in every task of this project. The first five that fit are injected. Further notes are recalled when they match."), el("p", "Never rename an existing public function. · standing rule · never expires"));
-  const store = card("4 · Project memory", "memory-store");
-  store.append(el("p", "On · search by keyword and by meaning · 3 stored", "good"), el("p", "After every build the harness stores the task record. LESSON lines in a builder reply are stored too."));
-  const lean = card("lean-ctx", "memory-lean");
-  lean.append(el("p", "Installed.", "good"), el("p", "It reads the approved plan back before each build and finds places for the first planning turn. It does not hold the project memory."));
-  const own = card("1 · Its own conversation");
-  own.append(el("p", "Neon Orchestrator · session resumed for this task."));
-  const notes = card("2 · Notes in the plan");
-  notes.append(el("p", "The check command reads welcome.txt."));
-  view.append(own, notes, standing, store, lean);
-}
+    return `
+      <div class="section-head">
+        <h2>Interactive Native Textual Cockpit Simulator</h2>
+        <p>Click through all <strong>6 native TUI tabs</strong>, preview v2's live <strong>Theme Presets</strong> (press <code>F6</code> in the real app), and step through <strong>5 verified workflows</strong>.</p>
+      </div>
 
-function renderEnforcer(view, scene) {
-  const live = card("Current project gate", "live-gate");
-  live.append(el("p", "C:\\work\\notes", "meta"), el("h3", "Decision recorded · Verification failed"), el("p", "Pinned authority · the folder you attached"), el("p", "Open the decision. No receipt was written.", "bad"));
-  const diagram = card("Gate dependencies", "diagram");
-  diagram.append(el("p", "CHAT-FOREIGN · A non-owner receives public not-found · FAIL · ENFORCE_OWNER is false", "bad"), el("p", "CHAT-NO-DISCLOSURE · blocked because CHAT-FOREIGN failed", "bad"));
-  view.append(live, diagram);
-  const saved = card(scene.recorded ? "Inspect recorded evidence · false-green" : "Inspect recorded evidence · folded", "recorded");
-  if (scene.recorded) {
-    saved.append(el("p", "BLOCKED · candidate claimed finished · no receipt.", "bad"));
-    saved.append(el("p", "Phase track: BUILDING → VERIFY_PENDING → BLOCKED. Attempts 1."));
-    const teeth = el("div");
-    teeth.append(el("p", "claim-has-file · eh.teeth.claim_needs_file · holds"), el("p", "os-guard · (empty) · gap · no program refuses this yet", "hold"));
-    saved.append(hot(teeth, "teeth"));
-  } else saved.append(el("p", "Folded in this step. The next step opens the historical false-green run. intact, the other demo, ended DONE with one receipt."));
-  view.append(saved);
-}
+      <div class="bar-row">
+        <span style="font-size:12px;font-weight:700;color:var(--subtle);text-transform:uppercase;">Workflow Story:</span>
+        ${STORIES.map((s) => `<button class="chip ${s.id === story.id ? "active" : ""}" data-story="${s.id}" type="button">${esc(s.label)}</button>`).join("")}
+      </div>
 
-function renderHelp(view) {
-  const words = card("The words this harness uses", "help-words");
-  words.append(el("p", "Planner writes the plan and cannot change files. Builder changes only the approved files. Check command is run by the harness. Refused means the tool did not run. Put back means a file outside the list was restored. Sealed rules are optional and fingerprinted."));
-  const away = card("Running without you", "help-away");
-  away.append(el("p", "Choose How it runs, or type /auto or /goal N. The check command and the sealed rules decide whether the work is done. A failed provider turn is retried. The same failure four times stops the run."));
-  const cli = card("The same task in the terminal");
-  cli.append(el("pre", "ehar\nyes          approve the plan\n/goal 8      repeat until the check passes\n/manual      approve each step yourself", "meta"));
-  view.append(words, away, cli);
-}
+      <div class="bar-row">
+        <span style="font-size:12px;font-weight:700;color:var(--subtle);text-transform:uppercase;">Live TUI Theme (F6):</span>
+        ${Object.entries(TUI_THEMES).map(([k, v]) => `<button class="chip mint ${k === state.tuiTheme ? "active" : ""}" data-tuitheme="${k}" type="button">${esc(v.label)}</button>`).join("")}
+      </div>
 
-function renderView() {
-  const view = document.getElementById("view");
-  view.replaceChildren();
-  const item = step();
-  const scene = item.scene;
-  if (item.screen === "task") renderTask(view, scene);
-  if (item.screen === "accounts") renderAccounts(view);
-  if (item.screen === "rules") renderRules(view, scene);
-  if (item.screen === "decisions") renderDecisions(view, scene);
-  if (item.screen === "connector") renderConnector(view);
-  if (item.screen === "memory") renderMemory(view);
-  if (item.screen === "enforcer") renderEnforcer(view, scene);
-  if (item.screen === "help") renderHelp(view);
-}
+      <div class="sim-layout">
+        <div class="tui-frame" style="${themeObj.vars}">
+          <div class="tui-header">
+            <span class="tui-title">◆ ENFORCER HARNESS v2</span>
+            <span class="tui-meta">SSE Live · Theme: ${esc(state.tuiTheme)} · Planner: neon · Builder: neon-worker</span>
+          </div>
+          <div class="tui-tabs">
+            <button class="tui-tab ${state.tuiTab === "task" ? "active" : ""}" data-tuitab="task" type="button">[1] Task</button>
+            <button class="tui-tab ${state.tuiTab === "diff" ? "active" : ""}" data-tuitab="diff" type="button">[2] Diff &amp; Scope</button>
+            <button class="tui-tab ${state.tuiTab === "safeguards" ? "active" : ""}" data-tuitab="safeguards" type="button">[3] Safeguards</button>
+            <button class="tui-tab ${state.tuiTab === "rules" ? "active" : ""}" data-tuitab="rules" type="button">[4] Rules &amp; Drafts</button>
+            <button class="tui-tab ${state.tuiTab === "memory" ? "active" : ""}" data-tuitab="memory" type="button">[5] Memory &amp; CPU</button>
+            <button class="tui-tab ${state.tuiTab === "accounts" ? "active" : ""}" data-tuitab="accounts" type="button">[6] Accounts</button>
+          </div>
+          <div class="tui-body">
+            <div class="tui-now ${esc(story.tone)}" data-inspect="${esc(story.inspect)}">
+              <div class="tag-row">NOW · ${esc(story.phase)}</div>
+              <div class="head">${esc(story.headline)}</div>
+              <div class="sub">${esc(story.detail)}</div>
+            </div>
+            ${renderTuiTabContent(story)}
+          </div>
+          <div class="tui-dock">
+            <span><span class="kbd">Ctrl+Y</span> Approve · <span class="kbd">F2/F3</span> Lanes · <span class="kbd">F6</span> Theme · <span class="kbd">@</span> Files · <span class="kbd">/</span> Commands</span>
+            <span><span class="kbd">Ctrl+Q</span> Smart Detach</span>
+          </div>
+        </div>
 
-function renderHelp() {
-  const aside = document.getElementById("help");
-  const ids = ON[step().screen] || [];
-  aside.replaceChildren(el("h2", "On this page"), el("p", "Click a highlighted part of the picture. The matching note opens here.", "meta"));
-  ids.forEach(id => {
-    const item = HELP[id];
-    if (!item) return;
-    const block = el("section", null, "help-block" + (id === state.help ? " on" : ""));
-    block.append(el("h3", item.title), el("p", item.where, "meta"));
-    [["Meaning", item.meaning], ["Example", item.example], ["What changes in a real cockpit", item.changes], ["What it does not do", item.cannot]].forEach(([label, text]) => {
-      block.append(el("div", label, "k"), el("p", text));
-    });
-    aside.append(block);
-  });
-  const current = aside.querySelector(".on");
-  if (current) current.scrollIntoView({block: "nearest"});
-}
+        <aside class="card inspector">
+          <h3>${esc(insp.title)}</h3>
+          <div class="sub">${esc(insp.code)}</div>
+          <div class="inspect-row"><div class="lbl">What It Does</div><div>${esc(insp.what)}</div></div>
+          <div class="inspect-row"><div class="lbl">Live Example</div><pre>${esc(insp.example)}</pre></div>
+          <div class="inspect-row"><div class="lbl">State Effect</div><div>${esc(insp.effect)}</div></div>
+          <div class="inspect-row"><div class="lbl">Hard Boundary</div><div>${esc(insp.boundary)}</div></div>
+        </aside>
+      </div>
+    `;
+  }
 
-function render() {
-  renderBar();
-  renderTabs();
-  renderView();
-  renderHelp();
-}
+  function renderInline() {
+    return `
+      <div class="section-head">
+        <h2>Direct Rich Inline Streaming CLI (<code>src/eh/inline_cli.py</code>)</h2>
+        <p>Prefer keeping your native Windows PowerShell scrollback buffer with zero fullscreen takeover? Every workflow runs directly inline with Rich Markdown panels, SSE streaming, and syntax-highlighted diffs.</p>
+      </div>
+      <div class="cli-demo" style="margin-bottom:18px;">
+<div><span class="cli-prompt">PS C:\work\app&gt;</span> <span class="cli-cmd">.\ehar.exe --inline</span></div>
+<div class="cli-dim">Connected to Enforcer Cockpit (http://127.0.0.1:8765 · PROTOCOL 13 · SSE Live)</div>
+<div><span class="cli-iris">enforcer&gt;</span> <span class="cli-cmd">/goal 4 Fix failing auth test --check "python -m pytest -q"</span></div>
+<div class="cli-dim">  [SSE] Planning (neon) · read-only policy active · 2 OpenSearch memories recalled</div>
+<div class="cli-dim">  [SSE] Plan ready (rev 2) · files=[src/auth.py] · locked check preserved</div>
+<div class="cli-ok">  [SSE] Executing (neon-worker) -> Allowed edit src/auth.py -> Independent check exited 0!</div>
+<div class="cli-ok">  ✔ Goal reached · Check passed · 1 build attempt · verified = true</div>
+<br>
+<div><span class="cli-prompt">PS C:\work\app&gt;</span> <span class="cli-cmd">.\ehar.exe diff</span></div>
+<div class="cli-ok">  IN SCOPE: src/auth.py (+4 / -2) · UNSCOPED: 0 · UNDONE: 0</div>
+<br>
+<div><span class="cli-prompt">PS C:\work\app&gt;</span> <span class="cli-cmd">.\ehar.exe ask "Why did false-green block?" --run false-green</span></div>
+<div class="cli-dim">  [Native draft_assist.py · zero Hermes] CHAT-OWNER-001 failed because ENFORCE_OWNER = False.</div>
+      </div>
+      <div class="grid-3">
+        <div class="card"><h3 style="margin-top:0;">One-Shot Inspection</h3><p style="color:var(--muted);"><code>ehar status</code>, <code>ehar diff</code>, <code>ehar accounts</code>, and <code>ehar inspect --run false-green</code> print clean Rich output and exit immediately.</p></div>
+        <div class="card"><h3 style="margin-top:0;">Unattended Streaming</h3><p style="color:var(--muted);"><code>ehar plan</code>, <code>ehar auto</code>, and <code>ehar goal --attempts N --check CMD</code> stream live progress over SSE directly in CI or PowerShell.</p></div>
+        <div class="card"><h3 style="margin-top:0;">Smart Daemon Control</h3><p style="color:var(--muted);">Closing the terminal keeps background <code>/goal</code> runs alive automatically. Run <code>ehar stop-daemon</code> when you want to shut down <code>cockpit.py</code>.</p></div>
+      </div>
+    `;
+  }
 
-render();
+  function renderArchitecture() {
+    return `
+      <div class="section-head">
+        <h2>Zero-Hermes Architecture Upgrade (v1 → v2)</h2>
+        <p>Enforcer Harness v2 removes the detached Node/Ink Hermes layer while preserving 100% of every non-negotiable Enforcer safeguard, login, controller, memory tier, and local model. <a href="../../harness-diagram.html">Open full interactive architecture diagram →</a></p>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden;margin-bottom:18px;">
+        <table>
+          <thead><tr><th style="width:210px;">Capability</th><th>Original Harness (v1)</th><th>Enforcer Harness v2</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Terminal Frontend</strong></td><td>Patched Hermes v0.23.4 Node/Ink bundle + fake <code>/host</code> proxy</td><td><strong>Native Python Textual 8.2.8 6-Tab Cockpit</strong> + <strong>Rich 15.0.0 Inline CLI</strong> (zero Hermes)</td></tr>
+            <tr><td><strong>Visual Theme</strong></td><td>Fixed terminal styling</td><td><strong>Obsidian Iris</strong> default + <strong>10 live switchable themes</strong> (<code>F6</code> / <code>/theme</code> / <code>--theme</code>)</td></tr>
+            <tr><td><strong>Live Updates</strong></td><td>300–1000 ms HTTP polling</td><td>Persistent <strong>SSE <code>GET /events</code></strong> push stream (<code>&lt; 80 ms</code> latency)</td></tr>
+            <tr><td><strong>Diff &amp; Undo Visibility</strong></td><td>Inspect <code>undone/</code> manually on disk</td><td>Dedicated <strong>Tab [2] Diff &amp; Scope</strong> + <code>GET /diff</code> + <code>ehar diff</code> (<code>in_scope</code> / <code>unscoped</code> / <code>undone/</code>)</td></tr>
+            <tr><td><strong>Draft Assistant</strong></td><td>Separate <code>ehar chat</code> Hermes profile + <code>ehar_drafts.py</code></td><td>Built-in <strong>Tab [4] Draft Workbench</strong> + Hermes-free <code>ehar ask</code> (<code>POST /assist</code>)</td></tr>
+            <tr><td><strong>Daemon Lifecycle</strong></td><td>Stops server on exit</td><td><strong>Smart Daemon Retention</strong> keeps busy/<code>/goal</code> runs alive; <code>ehar stop-daemon</code> stops cleanly</td></tr>
+            <tr><td><strong>Automated Verification</strong></td><td>17 unit/integration test files</td><td><strong>21 test files (181+ tests)</strong> incl. 5 live multi-process E2E workflows + 22 LiH tests</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="grid-3">
+        <div class="card"><h3 style="margin-top:0;">Preserved: Subscription CLIs</h3><p style="color:var(--muted);"><code>agy</code>, <code>grok</code>, <code>codex</code>, and <code>claude</code> run live via <code>sessions.py</code> on your own logins. Zero API keys.</p></div>
+        <div class="card"><h3 style="margin-top:0;">Preserved: 3 Safeguards &amp; LiH</h3><p style="color:var(--muted);"><code>policy.py</code>, fail-closed <code>agent_hook.py</code>, out-of-tree <code>snapshot.py</code>, untouched <code>vendor/lih</code>, pinned <code>opa.exe</code>, and 9-row <code>teeth.json</code>.</p></div>
+        <div class="card"><h3 style="margin-top:0;">Preserved: Qwen3-4B &amp; Memory</h3><p style="color:var(--muted);">Warm <code>Qwen3-4B-Instruct-2507</code> (<code>-c 16384</code>), <code>reviewer.py</code>, 5-line <code>Keeper</code>, OpenSearch 3.9.0 RRF, <code>lean-ctx</code>, and sealed <code>eh</code> MCP.</p></div>
+      </div>
+    `;
+  }
+
+  function renderCommands() {
+    const q = state.cmdQuery.trim().toLowerCase();
+    const rows = COMMANDS.filter((c) => !q || c.cmd.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q) || c.group.toLowerCase().includes(q));
+    return `
+      <div class="section-head">
+        <h2>Commands, Slash Commands &amp; TUI Hotkeys</h2>
+        <p>Instant search across every v2 keyboard shortcut, slash command, and direct CLI verb.</p>
+      </div>
+      <input class="search-input" id="cmdSearch" type="search" placeholder="Search (e.g. F6, theme, /goal, /steer, diff, Ctrl+Y, ask)..." value="${esc(state.cmdQuery)}">
+      <div class="card" style="padding:0;overflow:hidden;">
+        <table>
+          <thead><tr><th style="width:150px;">Category</th><th style="width:310px;">Shortcut / Command</th><th>Behavior</th></tr></thead>
+          <tbody>
+            ${rows.map((r) => `<tr><td><span class="tag iris">${esc(r.group)}</span></td><td><code>${esc(r.cmd)}</code></td><td>${esc(r.desc)}</td></tr>`).join("")}
+            ${rows.length ? "" : `<tr><td colspan="3" style="color:var(--muted);text-align:center;padding:24px;">No matches for "${esc(state.cmdQuery)}".</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function renderTeeth() {
+    return `
+      <div class="section-head">
+        <h2>9-Row Teeth Table &amp; Security Boundaries</h2>
+        <p>Rules are programs. Six rows execute real refusing tests in temporary state; three rows stay explicitly visible as gaps until enforcing programs exist.</p>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        <table>
+          <thead><tr><th style="width:190px;">Rule ID</th><th style="width:110px;">Status</th><th style="width:260px;">Program</th><th>Invariant</th></tr></thead>
+          <tbody>
+            ${TEETH.map(([id, st, prog, rule]) => `
+              <tr>
+                <td><code>${esc(id)}</code></td>
+                <td><span class="tag ${st === "Enforced" ? "ok" : "warn"}">${esc(st)}</span></td>
+                <td><code>${esc(prog)}</code></td>
+                <td>${esc(rule)}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function renderChapters() {
+    return `
+      <div class="section-head">
+        <h2>Complete v2 Documentation Index (Chapters 01–22 + ADR-003)</h2>
+        <p>Every chapter reflects Enforcer Harness v2's zero-Hermes architecture, Obsidian Iris design system, warm <code>Qwen3-4B-Instruct-2507</code> consultant, and 21-file test suite.</p>
+      </div>
+      <div class="grid-3">
+        ${CHAPTERS.map(([num, file, title, desc]) => `
+          <a class="chapter-card" href="../${esc(file)}">
+            <span class="chapter-num">${num.startsWith("ADR") ? esc(num) : "CHAPTER " + esc(num)}</span>
+            <span class="chapter-title">${esc(title)}</span>
+            <span class="chapter-desc">${esc(desc)}</span>
+          </a>
+        `).join("")}
+      </div>
+    `;
+  }
+
+  function render() {
+    if (state.view === "simulator") appEl.innerHTML = renderSimulator();
+    else if (state.view === "inline") appEl.innerHTML = renderInline();
+    else if (state.view === "architecture") appEl.innerHTML = renderArchitecture();
+    else if (state.view === "commands") appEl.innerHTML = renderCommands();
+    else if (state.view === "teeth") appEl.innerHTML = renderTeeth();
+    else appEl.innerHTML = renderChapters();
+
+    appEl.querySelectorAll("[data-story]").forEach((b) => b.addEventListener("click", () => {
+      state.storyId = b.dataset.story;
+      const st = STORIES.find((s) => s.id === state.storyId);
+      state.tuiTab = st.tab;
+      state.inspectKey = st.inspect;
+      render();
+    }));
+    appEl.querySelectorAll("[data-tuitheme]").forEach((b) => b.addEventListener("click", () => {
+      state.tuiTheme = b.dataset.tuitheme;
+      render();
+    }));
+    appEl.querySelectorAll("[data-tuitab]").forEach((b) => b.addEventListener("click", () => {
+      state.tuiTab = b.dataset.tuitab;
+      const tabToInspect = { task: "sse_task", diff: "diff_tab", safeguards: "safeguards_tab", rules: "rules_tab", memory: "memory_tab", accounts: "accounts_tab" };
+      state.inspectKey = tabToInspect[state.tuiTab] || "sse_task";
+      render();
+    }));
+    appEl.querySelectorAll("[data-inspect]").forEach((el) => el.addEventListener("click", () => {
+      state.inspectKey = el.dataset.inspect;
+      render();
+    }));
+    const search = document.getElementById("cmdSearch");
+    if (search) {
+      search.focus();
+      search.setSelectionRange(search.value.length, search.value.length);
+      search.addEventListener("input", () => { state.cmdQuery = search.value; render(); });
+    }
+  }
+
+  render();
+})();

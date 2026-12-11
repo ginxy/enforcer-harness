@@ -1,6 +1,6 @@
 # Decision consultant
 
-`src/eh/consultant.py` picks one option id from a catalog the harness wrote. `src/eh/model_pass.py` can measure a probability for each option with a local 0.6B model. Neither module emits acceptance. `_result` serializes the dict and raises `consultant emitted PASS` if that substring appears. Every result includes `acceptance: null`.
+`src/eh/consultant.py` picks one option id from a catalog the harness wrote. `src/eh/model_pass.py` measures a probability distribution over options using the local CPU decision model (`Qwen3-4B-Instruct-2507`, `Q4_K_M`, Apache-2.0) served by a warm `llama-server.exe` process. Neither module emits acceptance. `_result` serializes the dict and raises `consultant emitted PASS` if that substring appears. Every result includes `acceptance: null`.
 
 The model is a consultant the sidecar calls. It is not a personality in the worker prompt. The build prompt does not include catalog text. The only build-time call is on the hold path, after the gate has already finished.
 
@@ -67,45 +67,36 @@ Default config is whatever the page sends. The tests use `prior: 0.6`, `margin: 
 
 Two entry points, two engines.
 
-### Letter distribution, used by the Decision page and the build hold path
+### Letter distribution, used by the Decision tab, build hold path, and unattended program grants
 
 `model_pass.distribution(situation, options)`:
 
 - Requires 1 to 26 options.
-- Requires `llama-server.exe` next to the configured `llama-cli.exe`, and the GGUF weights.
-- Binds `127.0.0.1` port 0 to pick a free port, then starts `llama-server` with `--api-key` (a fresh urlsafe token), `-c 1024`, `--parallel 1`, `-t 4`, `--no-warmup`. Stdout and stderr are discarded.
+- Requires `llama-server.exe` next to the configured `llama-cli.exe`, and the GGUF weights (`qwen3-4b-instruct-2507-q4.gguf` by default, overridable via `EHAR_DECISION_WEIGHTS`).
+- Managed by a thread-safe warm `_Server` singleton (`CONTEXT_SIZE = 16384`, `IDLE_SECONDS = 90.0`, dynamic thread count `min(16, max(4, cpu_count // 2))`). The server stays warm across consecutive decisions and shuts itself down cleanly after 90 seconds of inactivity or on process exit.
+- Binds `127.0.0.1` port 0 to pick a free port, starts `llama-server.exe` with `--api-key` (a fresh urlsafe token), `-c 16384`, `--parallel 1`, `-t <threads>`, `--no-warmup`. Stdout and stderr are discarded.
 - Waits until `POST /tokenize` of `"A"` works, or 30 seconds, or the process exits.
-- For option index i, label `A+i`. The label must tokenize to exactly one token. Otherwise `ValueError`.
-- Prompt is the situation, then `A. <option>` lines, then `Reply with the letter. Answer:`.
-- `POST /completion` with `n_predict: 1`, temperature 1, `top_k: 0`, `top_p: 1`, `min_p: 0`, `repeat_penalty: 1`, `post_sampling_probs: true`, and `logit_bias` of `+50` on every label token. The comment says equal boosts keep the odds between labels and force the labels into the returned top-k.
-- Renormalizes those label probabilities so they sum to 1. A missing, non-finite, or non-positive probability raises.
-- Returns `probabilities`, `latency_s` rounded to milliseconds, and `engine: "llama.cpp · Qwen3-0.6B"`.
-- Always terminates the server. Kills it if it has not exited in 5 seconds.
+- For option index `i`, label `A+i` must tokenize to exactly one token; otherwise `ValueError`.
+- Formats a ChatML prompt containing the situation, `A. <option>` lines, and `Reply with the letter. Answer:`.
+- Sends `POST /completion` with `n_predict: 1`, temperature 1, `top_k: 0`, `top_p: 1`, `min_p: 0`, `repeat_penalty: 1`, `post_sampling_probs: true`, and `logit_bias` of `+50` on every label token. Equal boosts preserve odds between labels while forcing them into top-k.
+- Renormalizes label probabilities so they sum to 1. Missing, non-finite, or non-positive probabilities raise.
+- Returns `probabilities`, `latency_s` rounded to milliseconds, and `engine: "llama.cpp · Qwen3-4B-Instruct-2507"`.
 
-The harness does not sample an action from this distribution by itself. `consult` applies prior, margin, and threshold. Below threshold the action is hold.
+**Unattended program authorization (`policy.fits`)**: In Automatic and Goal modes, approving a program requires both the planner's listing and the local CPU decision model. To remove label-order bias, `policy.fits` runs two passes — `(yes, no)` and `(no, yes)` — and averages them. If the local model is unavailable, `policy.fits` fails closed and allows nothing.
 
 ### Frozen id readout, used by `python -m eh.model_pass`
 
-`forward(prompt)` tries the `llama_cpp` Python binding when `llama_backend_init` succeeds. The module comment says that wheel's CPU DLL raises `WinError 0xc000001d` on the Zen 2 machine where S6 ran, so the fallback is `llama-cli.exe`.
+`forward(prompt)` tries the `llama_cpp` Python binding when `llama_backend_init` succeeds, and falls back to `llama-cli.exe`.
 
-The CLI is invoked with `-n 24`, `--temp 0`, `-c 512`, `-t 4`, `-s 1`, `--no-display-prompt`, `--single-turn`, `--no-warmup`, `--reasoning off`, `-lv 0`, `--simple-io`, timeout 180 seconds. The prompt is fixed:
+The CLI is invoked with `-n 24`, `--temp 0`, `-c 16384`, `-t <threads>`, `-s 1`, `--no-display-prompt`, `--single-turn`, `--no-warmup`, `--reasoning off`, `-lv 0`, `--simple-io`, timeout 180 seconds. `main` runs the pass twice and reports both latencies, `same_option`, and `"go": "no-go"`.
 
-```text
-Situation: the enforcer has no matching row.
-Reply with one option id and no other words.
-Options: [draft-stop] [wait] [schedule] [hold]
-Option:
-```
-
-The option is whichever of `draft-stop`, `wait`, `schedule`, `hold` appears in the text after the prompt. If none appears, the process raises. `main` runs the pass twice. The report includes both latencies, `same_option`, and `"go": "no-go"`. Exit code 2 when the two options differ, else 0. The go line is hard-coded no-go. S6 recorded that the fixtures passed on the frozen model, which is the condition under which the default is no-go. No LoRA artifact is produced.
-
-S6 numbers, from `WORK.md`: engine `llama-cli` b12977, weights `%USERPROFILE%\.cache\eh\qwen3-0.6b-q4.gguf`, both passes selected `draft-stop`, latencies 1.4108 s and 1.4105 s.
+*Historical S6 benchmark note (`WORK.md`)*: S6 initially measured `Qwen3-0.6B-Q4_K_M` on `llama-cli` b12977 (~1.41 s) and recorded `no-go` for fine-tuning. Production weights were later upgraded to `Qwen3-4B-Instruct-2507-Q4_K_M` on warm `llama-server.exe` for 100%/0% separation on unbiased program-grant decisions.
 
 ### Weight locations
 
-`ensure_weights` downloads `Qwen3-0.6B-Q4_K_M.gguf` from `https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/main/` into `~/.cache/eh/qwen3-0.6b-q4.gguf` if the file is missing or smaller than 1 MB.
+`ensure_weights` downloads `Qwen3-4B-Instruct-2507-Q4_K_M.gguf` from `https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf` into `~/.cache/eh/qwen3-4b-instruct-2507-q4.gguf` if missing or `< 1 MB`.
 
-If `<repo>/runtime/models/qwen3-0.6b-q4.gguf` exists, that path replaces the cache path. If `<repo>/runtime/llama/llama-cli.exe` exists, that replaces `~/.cache/eh/llama-b12977/llama-cli.exe`. The Windows packager copies both into the ZIP, so a portable tree does not download on first readout.
+Resolution order: `EHAR_DECISION_WEIGHTS` -> `<repo>/runtime/models/qwen3-4b-instruct-2507-q4.gguf` -> `~/.cache/eh/qwen3-4b-instruct-2507-q4.gguf`. Portable ZIP bundles include both llama.cpp and the GGUF weights under `runtime/`.
 
 `PROJECT.md` forbids starting from StartLux-Decision or AgentDecision-0.8B (CC BY-NC) and forbids a model larger than the S6 CPU budget until a later session measures it. S9 (dataset schema, LoRA, KL anchor, held-out eval) is pending and is specified to train only if S6 said go. S6 said no-go.
 

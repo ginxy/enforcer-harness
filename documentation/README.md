@@ -1,83 +1,51 @@
-# Enforcer Harness documentation
+# Enforcer Harness v2 Documentation
 
-Open the GUI guide in a browser: [html/index.html](html/index.html). It is a clickable copy of the cockpit. Each control explains what it means, shows an example, and says what changes in the project. Nothing in that page starts a model or edits a real folder.
+Open the interactive web documentation portal in a browser: **[html/index.html](html/index.html)** — styled in v2's **Obsidian Iris** palette (with 1-click Light Mode toggle), featuring an interactive 6-Tab Native Textual Cockpit simulator, theme previewer, 5 live workflow walkthroughs, searchable CLI/hotkey/slash-command table, 9-row Teeth matrix, and full chapter index. Also see the interactive architecture blueprint **[../harness-diagram.html](../harness-diagram.html)** and the single-file handbook **[../harness.md](../harness.md)**. Both webpages work **100% offline with zero external CDNs**.
 
-The written field guide is [20-gui-field-guide.md](20-gui-field-guide.md). The rest of this folder is the mechanism behind the screens.
+Enforcer Harness v2 is a zero-Hermes local Windows operator harness combining a **Native Textual 6-Tab Terminal Cockpit (`ehar`)**, **Direct Rich Inline Streaming CLI (`ehar --inline`)**, and synchronized **Browser Cockpit (`ehar gui`)** over live subscription vendor CLIs (`agy`, `grok`, `codex`, `claude`), 3-layer turn safeguards, pinned LiH/OPA verification, local `Qwen3-4B-Instruct-2507` decision consultation, independent second-voice review, 3-tier memory, and single-server sealed `eh` MCP.
 
-The harness is a local Windows operator tool. An agent may plan, draft configuration, and edit files inside an approved scope. It may not declare a rule satisfied, turn a rule off, or seal a weakening. Acceptance is a fresh measurement judged by pinned OPA/Rego inside Logic in Harness (LiH). PASS, FAIL, UNKNOWN, and ERROR stay distinct. Missing evidence is not green.
+## Read This First
 
-## Read this first
-
-| Document | What it covers |
+| Document | What It Covers |
 |---|---|
-| [html/index.html](html/index.html) | Interactive cockpit: Task, Accounts, Under the hood, and the two runthroughs |
-| [20-gui-field-guide.md](20-gui-field-guide.md) | The same screens in prose, with the welcome.txt and owner-check examples |
-| [21-live-turns.md](21-live-turns.md) | Vendor CLI sessions, the three safeguards, autopilot, accounts, records |
-| [19-hermes-project-sessions.md](19-hermes-project-sessions.md) | Start, plan, approve, check, resume, and rebuild the terminal shell |
-| [01-what-it-is.md](01-what-it-is.md) | Purpose, principles, what is in scope, what is not |
-| [02-architecture.md](02-architecture.md) | Processes, trust split, and how a request moves |
-| [03-startup-and-processes.md](03-startup-and-processes.md) | `ehar.exe`, the cockpit server, Hermes chat, ports, environment |
-| [04-operator-surfaces.md](04-operator-surfaces.md) | Hermes project terminal, browser pages, CLI verbs, Hermes tools |
-| [05-build-and-verify.md](05-build-and-verify.md) | Planner, worker, edit application, gate, receipt, hold |
-| [06-lih-law-engine.md](06-lih-law-engine.md) | Vendored LiH: layers, gate, observers, v1 chat contract, v2 map |
-| [07-two-controllers.md](07-two-controllers.md) | LiH step machine and the harness job-life ticker |
-| [08-mcp-entry.md](08-mcp-entry.md) | The single MCP server, routes, pipelines, stdio protocol |
-| [09-memory.md](09-memory.md) | Five-line inject, handoff packet, lean-ctx recall, decay labels |
-| [10-decision-consultant.md](10-decision-consultant.md) | Catalogs, bias, CPU readout, what the model is forbidden to emit |
-| [11-drafts-preview-seal.md](11-drafts-preview-seal.md) | Immutable proposals, preview, tightening seal, holds |
-| [12-stores-and-files.md](12-stores-and-files.md) | SQLite databases, build directories, evidence, digests |
-| [13-lanes-and-models.md](13-lanes-and-models.md) | Orchestrators, workers, CLI flags, local Qwen consultant |
-| [14-windows-package.md](14-windows-package.md) | Installer, launcher, ZIP contents, versions pinned in this tree |
-| [15-sessions-and-status.md](15-sessions-and-status.md) | S0–S11 ledger, what landed, what is still pending |
-| [16-trust-and-limits.md](16-trust-and-limits.md) | What is enforced, what is only specified, honest gaps |
-| [17-source-map.md](17-source-map.md) | File-by-file map of the tree |
-| [18-glossary.md](18-glossary.md) | Terms used in the code and the documents |
+| [html/index.html](html/index.html) | **Interactive v2 Web Portal**: 6-tab TUI + Browser simulator, theme previewer, 5 stories, CLI/hotkey search |
+| [../harness-diagram.html](../harness-diagram.html) | **Interactive Architecture Blueprint**: Topology, Safeguards, Concurrent `ask` vs `/steer`, `/goal` loop, LiH, Memory |
+| [../harness.md](../harness.md) | Complete single-file technical handbook of Enforcer Harness v2 |
+| [22-native-terminal-cockpit.md](22-native-terminal-cockpit.md) | **v2 Native Terminal Cockpit & Inline CLI**: Obsidian Iris + 10 themes, SSE `/events`, Live Diff & `undone/`, E2E suite |
+| [../docs/decisions/003-native-textual-harness.md](../docs/decisions/003-native-textual-harness.md) | Architecture Decision Record: Why v2 replaced Hermes with Native Textual + Rich + SSE |
+| [21-live-turns.md](21-live-turns.md) | Live vendor CLI sessions (`agy`, `grok`, `codex`, `claude`), 3 safeguards, autopilot, reviewer, accounts |
+| [20-gui-field-guide.md](20-gui-field-guide.md) | Written tour of every Browser Cockpit screen |
+| [01-what-it-is.md](01-what-it-is.md) | Purpose, core principles, 9-row teeth model, and explicit out-of-scope boundaries |
+| [02-architecture.md](02-architecture.md) | Zero-Hermes process topology, module map, trust split, write boundaries |
+| [03-startup-and-processes.md](03-startup-and-processes.md) | `ehar.exe`, v2 CLI verbs/flags, HTTP + SSE `/events` + `/diff` + `/assist` + `/shutdown` (`PROTOCOL = 13`), smart daemon |
+| [04-operator-surfaces.md](04-operator-surfaces.md) | 6-tab Textual TUI, Inline Rich CLI, Browser GUI, hotkeys, slash commands, native `draft_assist.py` |
+| [05-build-and-verify.md](05-build-and-verify.md) | Sealed-copy `ehar build`: planner, worker, atomic `apply_edits`, LiH gate, receipt, hold |
+| [06-lih-law-engine.md](06-lih-law-engine.md) | Vendored LiH: Layer A contracts, Layer B observers, pinned OPA Rego, v2 map |
+| [07-two-controllers.md](07-two-controllers.md) | LiH step state machine (`controller.sqlite3`) and Job-Life ticker (`eh.sqlite3`) |
+| [08-mcp-entry.md](08-mcp-entry.md) | Single sealed `eh` MCP server (`call`, `run_pipeline`), routes, pipelines, stdio protocol |
+| [09-memory.md](09-memory.md) | 5-line `Keeper` standing notes, OpenSearch 3.9.0 hybrid RRF (`memdb.py`), `lean-ctx`, handoff packet |
+| [10-decision-consultant.md](10-decision-consultant.md) | 11 catalogs, bias policy, warm `Qwen3-4B-Instruct-2507` CPU readout, dual-order `policy.fits` |
+| [11-drafts-preview-seal.md](11-drafts-preview-seal.md) | Immutable proposals, disposable OPA preview, monotone prerequisite-only tightening seal |
+| [12-stores-and-files.md](12-stores-and-files.md) | SQLite stores, build directories, evidence digests, `undone/` snapshots |
+| [13-lanes-and-models.md](13-lanes-and-models.md) | Orchestrators, workers, CLI flags, `Qwen3-4B-Instruct-2507` consultant, `reviewer.py` |
+| [14-windows-package.md](14-windows-package.md) | `install.ps1` (`ehar2` / `-ReplaceGlobalEhar`), portable ZIP (`textual` + `rich`), 21 pytest suites |
+| [15-sessions-and-status.md](15-sessions-and-status.md) | S0–S11 ledger, live sessions, Qwen3-4B upgrade, and v2 Native Terminal Cockpit release |
+| [16-trust-and-limits.md](16-trust-and-limits.md) | Enforced invariants, dual-voice grants, reviewer, and honest unclosed gaps |
+| [17-source-map.md](17-source-map.md) | Complete file-by-file map of v2 |
+| [18-glossary.md](18-glossary.md) | Exact definitions of every harness term |
+| [19-hermes-project-sessions.md](19-hermes-project-sessions.md) | Migration map from v1 Hermes shell to v2 Native Terminal Cockpit |
 
-## One picture
+## Architecture At A Glance (v2)
 
 ```text
 operator
-  ehar.exe  ->  scripts/ehar.py  ->  scripts/cockpit.py (127.0.0.1)
-                      |                        |
-                      |                        +-- browser UI (Task, Accounts, Under the hood)
-                      |                        +-- autopilot tick every 2 seconds
+  ehar.exe  ->  scripts/ehar.py  ->  scripts/cockpit.py (127.0.0.1 · PROTOCOL 13)
+                      |                        |-- GET /events (SSE real-time push < 80 ms)
+                      |                        |-- GET /diff   (in_scope / unscoped / undone/)
+                      |                        |-- POST /assist (Hermes-free subscription assistant)
+                      |                        |-- Browser GUI (src/eh/ui/)
+                      |                        |-- Autopilot tick (every 2 s) + OpenSearch RRF boot
                       |
-                      +-- Hermes terminal (shell only) -> POST /project
-                      +-- hermes chat (optional) -> inspect / propose / preview
-
-Live task
-  plan     -> vendor CLI session, read-only policy, plan text back
-  approve  -> write policy for the files in that plan
-  build    -> vendor CLI session in the project
-                 -> tool requests judged; out-of-plan files undone
-                 -> harness runs the check command
-                 -> LiH enforcer, when sealed rules are attached
-                 -> a receipt only after allow is true
-
-Sealed-copy build (ehar build)
-  planner and worker in a temp directory
-  JSON edits applied by the harness on a copy
-  LiH tick, then one job-life tick
+                      |-- Native Textual Cockpit TUI (default · 6 tabs · obsidian-iris + 10 themes)
+                      +-- Direct Rich Inline CLI (--inline | status | diff | plan | auto | goal | ask)
 ```
-
-## Where the older documents live
-
-Those files are the project's own record. This folder restates them against the code and calls out where a design sentence is not yet a running program.
-
-| Path | Role |
-|---|---|
-| `README.md` | Operator start, first task, build command |
-| `PROJECT.md` | Stable design: principles, components, catalogs, out of scope |
-| `WORK.md` | Session ledger S0–S11 and the 2026-12-06 operator release note |
-| `docs/decisions/001-host.md` | Why Hermes and `agy` are split |
-| `docs/spikes/` | Measured host and call-site notes |
-| `docs/reviews/` | Review-lane writeups |
-| `vendor/lih/` | Logic in Harness, unpacked from `logic-in-harness-lih.zip` |
-| `vendor/lih/docs/enforcer.md` | LiH step contract |
-| `vendor/lih/docs/engine.md` | LiH v2 map, laws, drive |
-| `vendor/lih/README.md` | LiH operator commands and exit codes |
-| `vendor/lih/CONCEPT.md` | Original proposal; not a claim that every item shipped |
-
-## Status in one line
-
-S0 through S7 are recorded done. The 2026-12-06 release added the task desk and one live false-green repair that reached a LiH receipt. On 2026-12-07, project turns moved into vendor CLI sessions. S8 through S11 are still pending. The frozen CPU consultant's fine-tune line is no-go.

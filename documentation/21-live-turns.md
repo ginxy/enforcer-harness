@@ -26,7 +26,7 @@ One project may have one busy phase at a time. The busy phases are Planning, Dis
 
 Each planner and builder turn is a session in that vendor's own CLI, under the operator's subscription login. The CLI runs its own tools. The harness streams the session and answers every permission question from the turn's policy.
 
-Hermes is the terminal shell. Typed commands and the browser both post to `POST /project`. Hermes does not execute the project tools. `src/eh/hermes_transport.py` only serves the shell's `/host` model endpoint. A call on that endpoint runs `task_desk.invoke` in a throwaway directory and returns text. Planning and building do not use it.
+In Enforcer Harness v2, the Native Textual Terminal Cockpit (`src/eh/tui/`), the Direct Rich Inline CLI (`src/eh/inline_cli.py`), and the Browser Cockpit (`src/eh/ui/`) all post to `POST /project` and subscribe to `GET /events` (SSE). Hermes is not used (`docs/decisions/003-native-textual-harness.md`).
 
 | CLI | How the harness drives it | Continue | Who asks before a tool |
 |---|---|---|---|

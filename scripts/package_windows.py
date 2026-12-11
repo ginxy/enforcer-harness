@@ -11,8 +11,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LIH = ROOT / "vendor/lih"
 OUT = ROOT / "logic-in-harness-lih.zip"
-LIBRARIES = ("attrs", "colorama", "iniconfig", "jsonschema", "jsonschema-specifications",
-             "packaging", "pluggy", "Pygments", "pytest", "referencing", "rpds-py", "typing_extensions")
+LIBRARIES = (
+    "attrs", "colorama", "iniconfig", "jsonschema", "jsonschema-specifications",
+    "linkify-it-py", "markdown-it-py", "mdit-py-plugins", "mdurl",
+    "packaging", "platformdirs", "pluggy", "Pygments", "pytest",
+    "referencing", "rich", "rpds-py", "textual", "typing_extensions",
+)
 
 
 def pack():
@@ -46,7 +50,7 @@ def pack():
                          "scripts/package_windows.py","scripts/project_job.py"):
                 add(ROOT / path, path)
             # Review notes and scratch instructions name this PC's folders. They stay out of the release.
-            for directory in ("src/eh", "integrations/hermes", "tests", "docs/decisions","documentation"):
+            for directory in ("src/eh", "tests", "docs/decisions", "documentation"):
                 tree(ROOT / directory, directory)
             for directory in ("src/lih", "logic", "schemas", "policies", "profiles", "examples", "conformance",
                               "contracts", "maps", "bindings", "ci", "docs", "scripts", "tests", "models"):

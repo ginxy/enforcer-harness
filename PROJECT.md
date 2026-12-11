@@ -1,5 +1,7 @@
 # Enforcer Harness
 
+> **Enforcer Harness v2 Note**: This file is the original stable design document. As recorded in [docs/decisions/003-native-textual-harness.md](docs/decisions/003-native-textual-harness.md), Enforcer Harness v2 replaces all Hermes references below (`hermes` shell, `ehar chat`, Hermes dashboard plugin) with the **Zero-Hermes Native Textual 6-Tab Cockpit TUI (`src/eh/tui/`)**, **Direct Rich Inline Streaming CLI (`src/eh/inline_cli.py`)**, SSE `/events`, Live Diff (`GET /diff`), and native subscription draft assistant (`src/eh/draft_assist.py` / `ehar ask`). See [harness.md](harness.md) and [documentation/html/index.html](documentation/html/index.html) for the complete up-to-date v2 documentation.
+
 A local CLI harness whose rules are programs. The agent can draft configuration. It cannot declare a rule satisfied, and it cannot turn a rule off. Orchestrator (Neon), `agy --model gemini-pro-orchestrator-neon`, plans. Gemini 4 Neon (`gemini-4-neon-high`) implements when the Google quota should pay. Opus and Codex work as workers. A small CPU decision model consults. It does not judge acceptance.
 
 Read `WORK.md` for the session ledger. Read `docs/decisions/001-host.md` for why the host is split. The law engine is the unpacked Logic in Harness tree at `vendor/lih`. Do not redesign what the source reports and that tree already fixed.
@@ -22,7 +24,7 @@ Read `WORK.md` for the session ledger. Read `docs/decisions/001-host.md` for why
 
 ## Host
 
-Each planner and builder turn is a live session in the vendor CLI (`agy`, `grok`, `codex`, or `claude`). The CLI runs its own tools. The harness judges every tool request and undoes file changes outside the approved plan. Hermes is the terminal shell. The decision is `docs/decisions/002-provider-sessions.md`. The earlier host split is `docs/decisions/001-host.md`.
+Each planner and builder turn is a live session in the vendor CLI (`agy`, `grok`, `codex`, or `claude`). The CLI runs its own tools. The harness judges every tool request and undoes file changes outside the approved plan. The terminal shell is Enforcer's own native Python Textual Cockpit TUI and Rich Inline Streaming CLI (zero Hermes dependency). The decision record is `docs/decisions/003-native-textual-harness.md` (building on `docs/decisions/002-provider-sessions.md`).
 
 The official Antigravity CLI (`agy`) is the Neon process. The Antigravity Python SDK is not the base: it wants `GEMINI_API_KEY`. Community plugins that drive `agy` from inside Hermes stay off.
 

@@ -34,9 +34,14 @@ from eh.drafts import fingerprint
 
 PLAN_FORMAT = """Return a JSON object describing the proposed Enforcer project. Include:
 goal (string), steps (ordered array of nonempty strings), files (array of exact project-relative
-file paths the worker may create or change), obligations (array of measurable acceptance criteria),
-check (single executable command the operator can inspect and run independently; use an empty string
-if no suitable command exists), memory (up to five short single-line instructions for the worker),
+file paths strictly inside Editable project that the worker may create or change — never absolute
+paths outside the project or ".."; if a step reads or updates an external file via a project script
+or program, list only the project-relative script/test files in files and list the executable in
+programs), obligations (array of measurable acceptance criteria),
+check (single-line executable command of at most 8000 characters with no newlines that the operator
+can inspect and run independently; put multi-line verification into a script file listed in files
+and run that script from check; use an empty string if no suitable command exists),
+memory (up to five short single-line instructions for the worker),
 programs (array of the programs the worker must start to do the work, each as its path or name; empty when none).
 The worker can run only look-only shell commands, the check and the programs listed in programs. A step that starts
 any other program cannot be carried out, so list every program a step needs, including one the operator asked to run.
@@ -61,7 +66,11 @@ The eh connector answers questions about the project at a small cost. Its tool i
 project.search with a payload field query lists the files and lines a question lands on, project.outline with a payload
 field file gives a file's structure without its body, project.map lists the most connected files, project.memory with a
 payload field query returns what earlier tasks recorded. Use them before you open a large file or read around."""
-READ_LIMITS = "In this turn no file may change and only look-only shell commands run."
+READ_LIMITS = (
+    "In this turn no file may change and only look-only shell commands run "
+    "(no python/node/script interpreters, no command chaining, and no multiline commands). "
+    "Use your file reading and search tools to inspect files."
+)
 PLAN_START = re.compile(r'```json|\{\s*"(?:goal|needs_input|eh_gate)"')
 
 
@@ -265,19 +274,48 @@ def plan_fields(answer, project):
         isinstance(item, str) and item.strip() for item in setup
     ):
         raise ValueError("The plan must list outstanding setup as text items.")
-    for f in spec["files"]:
-        if (
-            Path(f).is_absolute()
-            or ".." in Path(f).parts
-            or not (project / f).resolve().is_relative_to(project)
-        ):
-            raise ValueError("The proposed file lies outside the project: " + f)
+    problems = []
+    root = Path(project).resolve()
+    normalized_files, bad_files = [], []
+    for raw_f in spec["files"]:
+        cleaned = raw_f.strip().strip("`\"'")
+        if not cleaned or ".." in Path(cleaned).parts:
+            bad_files.append(raw_f)
+            continue
+        target = Path(cleaned).resolve() if Path(cleaned).is_absolute() else (root / cleaned).resolve()
+        if target.is_relative_to(root) and target != root:
+            rel = target.relative_to(root).as_posix()
+            if rel not in normalized_files:
+                normalized_files.append(rel)
+        else:
+            bad_files.append(raw_f)
+    if bad_files:
+        problems.append(
+            f"The proposed file lies outside the project ({root}): {', '.join(bad_files)}. "
+            "Only project-relative paths inside the editable project may appear in files; "
+            "if a project script or program touches an external path, list the project script "
+            "in files and the program in programs."
+        )
+    else:
+        spec["files"] = normalized_files
     programs = spec.get("programs", [])
     if not isinstance(programs, list) or not all(isinstance(p, str) and program_key(p) for p in programs) or len(programs) > 12:
-        raise ValueError("The plan must list the programs the worker starts as up to twelve text items.")
-    spec["programs"] = programs
-    spec["check"] = Runs.check_text(spec)
-    memory.inject(spec["memory"], budget=2800)
+        problems.append("The plan must list the programs the worker starts as up to twelve text items.")
+    else:
+        spec["programs"] = programs
+    try:
+        spec["check"] = Runs.check_text(spec)
+    except ValueError as exc:
+        problems.append(str(exc))
+    try:
+        memory.inject(spec["memory"], budget=2800)
+    except ValueError as exc:
+        problems.append(str(exc))
+    if problems:
+        raise ValueError(
+            problems[0] if len(problems) == 1
+            else "Fix all of these problems in your plan:\n- " + "\n- ".join(problems)
+        )
     return spec
 
 
@@ -1083,24 +1121,40 @@ class Turn:
                     )
                 elif phase == "Planning" or revised:
                     said = ""
-                    for attempt in range(3):
+                    structural_tries = 0
+                    reviewer_tries = 0
+                    while True:
+                        from_reviewer = False
                         try:
                             spec = plan_fields(answer, Path(self.store.project))
                             if locked and spec["check"] != locked:
                                 self.event("Check command kept · it is fixed for this unattended run")
                                 spec["check"] = locked
-                            if spec["check"] != locked and check_problem(spec["check"], self.store.project):
-                                # A check that cannot start would fail a correct result. It goes back before any build.
-                                raise ValueError(check_problem(spec["check"], self.store.project))
+                            post_problems = []
+                            if spec["check"] != locked:
+                                problem = check_problem(spec["check"], self.store.project)
+                                if problem:
+                                    # A check that cannot start would fail a correct result. It goes back before any build.
+                                    post_problems.append(problem)
                             if mode == "goal" and not spec["check"] and not row["authority"] and not (
                                     row.get("gate_required") or spec.get("requires_gate")):
-                                raise ValueError("Goal mode repeats the work until a check passes. Name one check command "
-                                                 "in the check field that exits with 0 only when the goal is reached.")
+                                post_problems.append(
+                                    "Goal mode repeats the work until a check passes. Name one check command "
+                                    "in the check field that exits with 0 only when the goal is reached."
+                                )
                             if row["authority"] and set(spec["files"]) - set(contract.bindings["candidate_files"]):
-                                raise ValueError("The plan lists files outside the sealed rules of this task. Allowed: "
-                                                 + ", ".join(contract.bindings["candidate_files"]))
+                                post_problems.append(
+                                    "The plan lists files outside the sealed rules of this task. Allowed: "
+                                    + ", ".join(contract.bindings["candidate_files"])
+                                )
+                            if post_problems:
+                                raise ValueError(
+                                    post_problems[0] if len(post_problems) == 1
+                                    else "Fix all of these problems in your plan:\n- " + "\n- ".join(post_problems)
+                                )
                             gaps = self.second_voice("plan", lane, asked_text(row, self.store), format_plan(spec)) if mode else []
                             if gaps:
+                                from_reviewer = True
                                 raise ValueError(
                                     "An independent reviewer compared the plan with the operator's request. The plan "
                                     "leaves out or weakens: " + " | ".join(gaps) + "\nPut each of these back as a plan "
@@ -1112,7 +1166,13 @@ class Turn:
                             if spoken(answer) and spoken(answer) != said:
                                 said = spoken(answer)
                                 self.message(LANES[lane][0], said)
-                            if attempt == 2:
+                            if from_reviewer:
+                                reviewer_tries += 1
+                                exhausted = reviewer_tries >= 2
+                            else:
+                                structural_tries += 1
+                                exhausted = structural_tries >= 3
+                            if exhausted:
                                 raise ValueError("The planner did not deliver a usable plan after three tries. "
                                                  "Last problem: " + str(exc)) from exc
                             self.event("Plan sent back to the planner · " + str(exc))

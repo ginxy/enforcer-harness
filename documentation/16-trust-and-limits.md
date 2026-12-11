@@ -30,7 +30,7 @@ The harness is strict about a few boundaries and explicit about the ones it does
 
 **A live turn is judged before the tool runs.** `Policy` refuses writes outside the approved files, unknown tools, and shell commands that are not look-only, the approved check, or an approved program. `agy` and `claude` also pass `agent_hook.py`, which is self-tested and answers deny on its own error. After the turn, `Snapshot` restores watched files outside the approved list and keeps the agent's copy under `undone/`. The three layers and their holes are [21-live-turns.md](21-live-turns.md).
 
-**Programs need two voices in unattended mode.** Step by step, the approved plan's `programs` list is the grant. Automatic and goal mode also ask the CPU model. A model that cannot run allows nothing. A chained or redirected command is refused. `STEP NOT DONE:` keeps the task unfinished even when the check exits 0.
+**Programs need two voices in unattended mode, and plans/reports get an independent review.** Step by step, the approved plan's `programs` list is the grant. Automatic and goal mode also ask the local CPU decision model (`Qwen3-4B-Instruct-2507`, dual-order unbiased `policy.fits`). A model that cannot run allows nothing. A chained or redirected command is refused. `STEP NOT DONE:` keeps the task unfinished even when the check exits 0. In addition, `src/eh/reviewer.py` runs an independent second vendor CLI against unattended plans and builder reports; `REVIEW CONCERN:` forces a replan.
 
 ### Programs a builder may start
 
@@ -71,7 +71,7 @@ These are stated because `PROJECT.md`, the host decision, or the LiH adoption do
 
 **v2 drive is not the build.** Unattended feature sessions, `actions.rego` on every tool call, and TESTS-RED at map scale are in the vendor tree. S11 has not run. The chat `TEST-RED-PROOF` observer does run inside a chat-contract build, because that is v1.
 
-**MCP registration is partial.** The Hermes profile gets the draft server. The installer does not remove other MCP servers from `agy`. S4 left `unity-mcp` in place on the development machine. A model on that CLI can still see whatever else the user configured.
+**MCP registration is partial.** Live turns offer the single sealed `eh` MCP server (`scripts/eh_mcp.py`). The installer does not remove other MCP servers from `agy`. S4 left `unity-mcp` in place on the development machine. A model on that CLI can still see whatever else the user configured.
 
 **Headless `invoke` still uses the old flags.** A task-desk plan or draft for Claude passes `--tools Read,Grep,Glob`. The sealed-copy worker is told to return JSON and is pointed at a temp directory. A live Task-page session is judged by `Policy` in the project directory instead. Codex `invoke` still passes `--skip-git-repo-check` and `--sandbox read-only`. A live Codex session uses the app-server with approval `untrusted`.
 
@@ -116,4 +116,4 @@ A receipt's `kind` is `local-experiment-receipt`. The enforcer doc says it is no
 
 The 3D scene, the Markov world model, and VaM. A general multi-agent platform. Replacing Rego with the decision model. A model larger than the S6 budget. Publishing, force-pushing, or sealing a weakening without the user at the GUI.
 
-A new failure is supposed to become a teeth row or a fixture, not a new agent role. That is a process rule for later sessions. The current teeth file has three rows.
+A new failure is supposed to become a teeth row or a fixture, not a new agent role. That is a process rule for later sessions. The current `teeth.json` file has nine rows (six with active refusing test programs and three explicit gap rows: `os-guard`, `one-orchestrator`, `secrets-stay-out`).

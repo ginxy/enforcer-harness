@@ -30,7 +30,7 @@ From `src/eh/task_desk.py`. `installed` is `shutil.which(cli)` at request time.
 
 `neon` and `neon-worker` are different model ids on purpose. The test `test_nonexistent_planner_is_visible_and_neon_roles_are_distinct` locks that.
 
-Hermes is not in either table. Hermes is the terminal shell, and `ehar chat` is the draft assistant (`inspect`, `propose`, `preview`). It is not offered as a planner or a builder.
+Hermes is not used in Enforcer Harness v2 (`docs/decisions/003-native-textual-harness.md`). The terminal cockpit is native Python Textual (`src/eh/tui/`), the inline CLI is Rich (`src/eh/inline_cli.py`), and the native draft assistant (`src/eh/draft_assist.py` / `ehar ask`) calls your chosen subscription CLI directly in read-only mode.
 
 `claude`'s `opus` argument is the provider alias. `README.md` says the Anthropic `opus` identifier is a provider-managed alias. `opus-google` is a different route to an Opus-class model through `agy`, on the Google login.
 
@@ -80,23 +80,27 @@ Separate from the lanes. No network account.
 
 | Piece | Pin in this tree |
 |---|---|
-| Weights | Qwen3-0.6B, quant `Q4_K_M`, file name `qwen3-0.6b-q4.gguf`, from the Unsloth Hugging Face repo if downloaded |
-| Engine | llama.cpp build b12977, `llama-cli.exe` and `llama-server.exe` |
-| Threads | 4 |
-| Context | 512 for the id readout, 1024 for the server distribution |
+| Weights | `Qwen3-4B-Instruct-2507`, quant `Q4_K_M` (Apache-2.0), file name `qwen3-4b-instruct-2507-q4.gguf` (override with `EHAR_DECISION_WEIGHTS`) |
+| Engine | llama.cpp build b12977, warm `llama-server.exe` (`IDLE_SECONDS = 90.0`) and `llama-cli.exe` |
+| Threads | Dynamic: `min(16, max(4, cpu_count // 2))` |
+| Context | `16384` (`CONTEXT_SIZE = 16384`) |
 | Fine-tune | no-go |
 
 The download URL is in `model_pass.py`. A portable ZIP already contains the files under `runtime/`, and those paths win over the cache.
+
+## Independent second-voice reviewer (`src/eh/reviewer.py`)
+
+During unattended Automatic and Goal runs, `src/eh/reviewer.py` runs an independent read-only review on a different installed vendor CLI (configurable via `EHAR_REVIEWER`) comparing unattended plans and builder reports against requests and plans. A `REVIEW CONCERN:` verdict triggers a replan automatically. Set `EHAR_REVIEWER=off` to disable.
 
 ## Other pinned tools
 
 | Tool | Where the pin lives | Used for |
 |---|---|---|
-| Python | `vendor/lih/.venv` from `uv sync --locked`, or `runtime/python` in the ZIP | Cockpit, gate, pytest |
+| Python | `vendor/lih/.venv` from `uv sync --locked`, or `runtime/python` in the ZIP (`textual==8.2.8`, `rich==15.0.0`, `jsonschema==4.25.1`, `pytest==8.4.2`, `pytest-asyncio==1.5.0`) | Native TUI, Inline CLI, Cockpit, gate, pytest |
 | Node | 22.23.5, or any Node 22 the installer found | Chat example's Node server, lean-ctx's neighborhood |
-| OPA | `vendor/lih/tools.json` asset hash, S2 notes 1.21.4 windows-amd64 | `data.lih.decision` and v2 derive/decide |
-| lean-ctx-bin | 3.12.13 in the S5 note and the README | `lean-ctx read` of candidate files |
-| Hermes | v0.23.4, git `8fc037444731` | Terminal shell and the draft chat. Not a planner or a builder |
+| OPA | `vendor/lih/tools.json` asset hash, 1.21.4 windows-amd64 | `data.lih.decision` and v2 derive/decide |
+| lean-ctx-bin | 3.12.13 in the S5 note and the README | `lean-ctx read`, search, outline, repomap |
+| OpenSearch (optional) | `C:\Tools\OpenSearch\<newest>` or `EH_OPENSEARCH_HOME` | Hybrid BM25 + neural RRF project memory (`127.0.0.1:9210`) |
 
 Java is not required for `ehar`. Quint model checking is optional inside the vendor tree.
 

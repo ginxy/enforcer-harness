@@ -30,7 +30,7 @@ These are the rules in `PROJECT.md`, with the mechanism that currently holds eac
 | Candidate, authority, and runner are different | `enforcer.init` refuses an authority or state directory inside the candidate. The pin is the SHA-256 of the sealed manifest. Agents do not write that directory through the draft tools. |
 | Secrets stay out of the repo | Model calls use the CLIs' own logins. The cockpit binds `127.0.0.1` and stores drafts, pins, and activity. It does not store API keys. |
 | A draft is not a sealed rule | Routes, pipelines, laws, and map items run or adopt only when sealed. An unsealed route returns `refused: true, reason: unsealed` and does not start the child. |
-| Auto-seal cannot weaken | `consultant.auto_seal` returns `seal` only when a law draft adds prerequisite ids and leaves every other field identical. The switch starts off. Hermes proposals never take the auto-seal path. |
+| Auto-seal cannot weaken | `consultant.auto_seal` returns `seal` only when a law draft adds prerequisite ids and leaves every other field identical. The switch starts off. Agent proposals never take the auto-seal path. |
 
 ## Three subjects that must not be collapsed
 
@@ -69,7 +69,7 @@ The teeth judge is not the LiH gate. It does not emit PASS for a build. During d
 - Not a hosted service. The cockpit is a `ThreadingHTTPServer` on loopback.
 - Not a new orchestrator hierarchy and not account rotation. The operator picks the lane. Each lane uses that CLI's existing login.
 - Not a replacement of Rego by the decision model.
-- Not a fine-tune. S6 measured the frozen 0.6B model and recorded no-go.
+- Not a fine-tune. S6 measured the frozen CPU decision model and recorded no-go. The production decision model is `Qwen3-4B-Instruct-2507` (`Q4_K_M`, Apache-2.0) running on a warm `llama-server.exe` process (`CONTEXT_SIZE = 16384`, `IDLE_SECONDS = 90`), used both on the Decision tab and for dual-order unbiased program grants (`policy.fits`) during unattended Automatic/Goal runs.
 - Not unattended map-feature merging. `lih drive` exists inside the vendor tree. The harness build runner does not call it. S11 (one unattended map feature) is pending.
 - Not a git publishing tool. There is no push, rebase, or seal-without-review path in `src/eh`.
 - Not the Antigravity Python SDK. Neon is reached through the `agy` CLI on the subscription login, not through `GEMINI_API_KEY`.

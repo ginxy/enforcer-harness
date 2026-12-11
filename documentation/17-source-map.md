@@ -8,13 +8,11 @@ Paths are relative to the repository root. Generated caches (`__pycache__`, `.py
 |---|---|
 | `launcher/Program.cs` | Find the checkout and Python. Quote argv. Set portable `PATH` and `PYTHONNOUSERSITE`. Wait and return the child exit code. |
 | `scripts/project_job.py`, `src/eh/project_runs.py` | Live project turns, approved file scope, independent checks, and durable task history in `operator.sqlite3`. |
-| `integrations/hermes/project-tui/` | Hermes source overlay, build script and compiled project terminal. |
-| `scripts/ehar.py` | Verbs: start, gui, chat, build, inspect, save, reopen, preview, approve, feature. Health check, port scan, Hermes profile, Hermes project terminal. |
-| `scripts/cockpit.py` | Loopback HTTP. Serves the UI. Dispatches `/task` and `/action`. One-shot CLI mode. Creates the demo on first open. |
+| `scripts/ehar.py` | Zero-Hermes CLI entry: Native Textual TUI (default), `--inline` Rich REPL, `status`, `diff`, `accounts`, `login`, `plan`, `auto`, `goal`, `ask`, `gui`, `stop-daemon`, `build`, `inspect`, `save`, `reopen`, `preview`, `approve`, `feature`. |
+| `scripts/cockpit.py` | Loopback HTTP + SSE `/events` server (`daemon_threads=True`). Serves Browser UI, `/project`, `/diff`, `/assist`, `/shutdown`, `/task`, `/action`. |
 | `scripts/eh_mcp.py` | Path bootstrap then `eh.mcp_entry.main`. |
-| `scripts/ehar_drafts.py` | Hermes MCP: `inspect`, `propose`, `preview`. |
-| `scripts/install.ps1` | venv, OPA, Node, compile `ehar.exe`, user Path, `EHAR_ROOT`, `EHAR_NODE_HOME`. |
-| `scripts/package_windows.py` | Build `logic-in-harness-lih.zip` with runtime Python, Node, lean-ctx, llama.cpp, and Qwen weights. |
+| `scripts/install.ps1` | venv (`textual`, `rich`, `jsonschema`, `pytest`), OPA, Node, compile `ehar2.exe` (or `-ReplaceGlobalEhar`), user Path, `EHAR_ROOT`, `EHAR_NODE_HOME`. |
+| `scripts/package_windows.py` | Build portable Windows ZIP with runtime Python (`textual`+`rich`), Node, lean-ctx, llama.cpp, and `Qwen3-4B-Instruct-2507` weights. |
 | `scripts/board_watch.py` | Development wake: print one new board line and exit. |
 | `pytest.ini` | `tests` on `sys.path` entries `src` and `vendor/lih/src`. |
 | `short-instr.txt` | Pocket start instructions. |
@@ -54,7 +52,11 @@ Paths are relative to the repository root. Generated caches (`__pycache__`, `.py
 | `memory.py` | Inject, handoff, lean-ctx binary resolution, `recall`. |
 | `consultant.py` | Catalogs, bias, `auto_seal`, `apply_prompt`, completion rule. |
 | `model_pass.py` | Local CPU decision model (`Qwen3-4B-Instruct-2507`), warm llama-server ChatML distribution readout, llama-cli id readout. |
-| `ui/index.html` | Shell: header, summary, tabs, guide, view. |
+| `tui/app.py`, `tui/themes.py`, `tui/theme.tcss`, `tui/state.py`, `tui/client.py`, `tui/modals.py` | Zero-Hermes Native Textual 6-tab Terminal Cockpit, SSE `/events` client, `obsidian-iris` + 10 switchable themes (`F6` / `/theme`), `@file` picker, `/` autocomplete, Draft & Consultant workbenches. |
+| `inline_cli.py` | Direct Rich streaming scrollback REPL (`ehar --inline`) and ergonomic one-shot subcommands (`status`, `diff`, `accounts`, `login`, `plan`, `auto`, `goal`, `ask`, `stop-daemon`). |
+| `diff_view.py` | Working-tree unified diff (`in_scope` vs `unscoped`) and reverted `undone/` inspector (`GET /diff`). |
+| `draft_assist.py` | Native Hermes-free subscription operator assistant (`POST /assist` / `ehar ask`). |
+| `ui/index.html` | Browser cockpit shell: header, summary, tabs, guide, view. |
 | `ui/app.js` | Header, Accounts, Help, rule-checker, and the older inspection pages. |
 | `ui/project.js` | Task page: now-box, rounds, conversation, how it runs, settings. |
 | `ui/inside.js` | Rules, decisions, connector, memory. |
@@ -89,14 +91,19 @@ Paths are relative to the repository root. Generated caches (`__pycache__`, `.py
 | `tests/test_operator_actions.py` | Operator seal and override. |
 | `tests/test_memdb.py` | Project-memory ranking and decay. |
 | `tests/test_revision.py` | Later locks: physical lines, advance/red, abstention, launcher, persisted authority. |
+| `tests/test_sse_and_diff.py` | SSE `/events`, `GET /diff` (`in_scope`/`unscoped`/`undone/`), and native `draft_assist.py` (`POST /assist`). |
+| `tests/test_tui_cockpit.py` | Headless Textual Pilot verification of 6-tab TUI, `Alt+1..6`, `@file` picker, `/` autocomplete, `obsidian-iris` theme. |
+| `tests/test_inline_cli.py` | Direct Rich Inline CLI subcommands and streaming output. |
+| `tests/test_e2e_workflows.py`, `tests/scripted_acp_provider.py` | 5 full multi-process live E2E workflows: plan/discuss/revise/undo/diff, concurrent mid-build `ask`, mid-turn `/steer`, `/auto` + multi-round `/goal --check`, `/theme` + `F6` modal. |
 | `tests/fixtures/mcp/` | JSON routes, pipelines, and requests for the file-boot tests. |
 
 ## Project documents outside this folder
 
 | Path | Responsibility |
 |---|---|
-| `docs/decisions/001-host.md` | Host split. The tool-path paragraph is replaced by 002. |
-| `docs/decisions/002-provider-sessions.md` | Live vendor sessions, the three safeguards, and the measured limits. |
+| `docs/decisions/001-host.md` | Original v1 host split (superseded by 002 & 003). |
+| `docs/decisions/002-provider-sessions.md` | Live vendor sessions, the three safeguards, and measured limits. |
+| `docs/decisions/003-native-textual-harness.md` | Why v2 eliminated Hermes in favor of Native Textual Cockpit + Rich Inline CLI + SSE. |
 | `docs/board/PROTOCOL.md` | Lane board line format. |
 | `docs/board/inbox.log` | Append-only lane signals. |
 | `docs/spikes/` | Host, worker, and call-site measurements. Includes the removed dummy hook and dummy MCP server sources. |
