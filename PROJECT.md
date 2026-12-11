@@ -1,10 +1,8 @@
-# Enforcer Harness
+# Enforcer Harness v2
 
-> **Enforcer Harness v2 Note**: This file is the original stable design document. As recorded in [docs/decisions/003-native-textual-harness.md](docs/decisions/003-native-textual-harness.md), Enforcer Harness v2 replaces all Hermes references below (`hermes` shell, `ehar chat`, Hermes dashboard plugin) with the **Zero-Hermes Native Textual 6-Tab Cockpit TUI (`src/eh/tui/`)**, **Direct Rich Inline Streaming CLI (`src/eh/inline_cli.py`)**, SSE `/events`, Live Diff (`GET /diff`), and native subscription draft assistant (`src/eh/draft_assist.py` / `ehar ask`). See [harness.md](harness.md) and [documentation/html/index.html](documentation/html/index.html) for the complete up-to-date v2 documentation.
+A local Windows CLI and cockpit harness whose rules are programs. The agent can draft configuration. It cannot declare a rule satisfied, and it cannot turn a rule off. Orchestrator (Neon), `agy --model gemini-pro-orchestrator-neon`, plans. Gemini 4 Neon (`gemini-4-neon-high`) implements when the Google quota should pay. Grok, Opus, and Codex work as planners and workers. A small CPU decision model (`Qwen3-4B-Instruct-2507`) consults. It does not judge acceptance.
 
-A local CLI harness whose rules are programs. The agent can draft configuration. It cannot declare a rule satisfied, and it cannot turn a rule off. Orchestrator (Neon), `agy --model gemini-pro-orchestrator-neon`, plans. Gemini 4 Neon (`gemini-4-neon-high`) implements when the Google quota should pay. Opus and Codex work as workers. A small CPU decision model consults. It does not judge acceptance.
-
-Read `WORK.md` for the session ledger. Read `docs/decisions/001-host.md` for why the host is split. The law engine is the unpacked Logic in Harness tree at `vendor/lih`. Do not redesign what the source reports and that tree already fixed.
+Read `docs/decisions/003-native-textual-harness.md` and `docs/decisions/002-provider-sessions.md` for the v2 architecture decisions. See [harness.md](harness.md) and [documentation/html/index.html](documentation/html/index.html) for the full documentation. The law engine is the vendored Logic in Harness tree at `vendor/lih`. Do not redesign what that tree already fixed.
 
 ## Principles
 
@@ -26,11 +24,11 @@ Read `WORK.md` for the session ledger. Read `docs/decisions/001-host.md` for why
 
 Each planner and builder turn is a live session in the vendor CLI (`agy`, `grok`, `codex`, or `claude`). The CLI runs its own tools. The harness judges every tool request and undoes file changes outside the approved plan. The terminal shell is Enforcer's own native Python Textual Cockpit TUI and Rich Inline Streaming CLI (zero Hermes dependency). The decision record is `docs/decisions/003-native-textual-harness.md` (building on `docs/decisions/002-provider-sessions.md`).
 
-The official Antigravity CLI (`agy`) is the Neon process. The Antigravity Python SDK is not the base: it wants `GEMINI_API_KEY`. Community plugins that drive `agy` from inside Hermes stay off.
+The official Antigravity CLI (`agy`) is the Neon process. The Antigravity Python SDK is not the base: it wants `GEMINI_API_KEY`.
 
 ## Architecture
 
-One sidecar, `eh`, local, no cloud. Hermes, `agy`, `codex`, and `claude` are front ends. They do not own the rules.
+One sidecar, `eh`, local, no cloud. The native Textual TUI (`src/eh/tui/`), Rich inline CLI (`src/eh/inline_cli.py`), browser GUI (`src/eh/ui/`), and vendor CLIs (`agy`, `grok`, `codex`, `claude`) are front ends and workers. They do not own the rules.
 
 ```
 user  --->  GUI cockpit  --->  drafts  --->  seal  --->  authority (read-only to agents)
@@ -77,7 +75,7 @@ Always on. The model sees one server, not a bag of MCP servers.
 - `call` — intent in, result out. A sealed route runs. An unknown intent is a structured miss, not a guess.
 - `run_pipeline` — a named, sealed pipeline id.
 
-Routes are data, sealed like laws. After the same chain is requested 3 times, a maintainer may draft a pipeline. The draft is not callable until sealed. Downstream tool names stay inside the entry process. `agy mcp` and `hermes mcp` both point at this server only.
+Routes are data, sealed like laws. After the same chain is requested 3 times, a maintainer may draft a pipeline. The draft is not callable until sealed. Downstream tool names stay inside the entry process. Vendor CLI MCP configs point at this server only.
 
 ### Memory
 
@@ -130,11 +128,13 @@ Catalogs for v1. Each option is a struct the sidecar can execute.
 
 Fine-tune only after the frozen readout is measured (S6 go/no-go, default no-go if the bias fixtures pass). Labels come from gate results, enforcer transitions, and user corrections in the GUI. An agent's "I finished" is not a label. Rows are structured state features plus option ids, not raw transcripts. Recipe if training happens: LoRA, listwise loss, KL anchor to the frozen model.
 
-### GUI
+### UI Surfaces
 
-One local cockpit. Extend `vendor/lih/src/lih/ui` and `cockpit.py`. A Hermes dashboard tab opens the same origin. No CDN.
+One local cockpit server (`scripts/cockpit.py`) with three synchronized clients and no CDN:
 
-The shipped cockpit leads with Task, Accounts, and Under the hood (rules of the turn, what the agents did, the connector, memory, and the rule checker). Recorded evidence still opens the teeth table. Draft, preview, and seal remain on the operator and on `ehar chat`.
+- **Native Textual 6-Tab Cockpit TUI** (`src/eh/tui/`, default `ehar`), connected over SSE `/events` and REST (`/project`, `/diff`, `/assist`).
+- **Direct Rich Inline Streaming CLI** (`src/eh/inline_cli.py`, `ehar --inline`, plus `status`, `diff`, `plan`, `auto`, `goal`, `ask`).
+- **Browser Cockpit GUI** (`src/eh/ui/`, `ehar gui` or `ehar --browser`), leading with Task, Accounts, and Under the hood (rules of the turn, what the agents did, the connector, memory, and the rule checker). Recorded evidence still opens the teeth table. Draft, preview, and seal remain on the operator and Tab `[4] Rules, LiH & Drafts` / `ehar ask`.
 
 Pages in this design: laws and map (draft beside sealed), enforcer (live phase, teeth table), MCP (routes, pipelines, misses), memory (decay, the exact five lines, handoff status), decision model (catalogs, prior, margin, threshold, last distribution, latency, auto-seal switch).
 
@@ -151,18 +151,15 @@ Draft tools only: `draft_law`, `draft_map_feature`, `draft_transition`, `draft_r
 ## Risks
 
 - A new failure gets a teeth-table row or a fixture. It does not get a new role.
-- Until S2 passes, nothing claims the enforcer runs on Windows.
-- If `agy` has no pre-tool hook, refusal for that lane is the OS guard (git push, rebase, reset --hard, archive writes) plus the single MCP entry and the sandbox.
-- Nested `agy` inside Hermes stays off.
-- Pin the Hermes version tested in S1. Do not fork Hermes unless a hook gap cannot be patched from a plugin.
+- If a provider has no pre-tool hook, refusal for that lane is enforced by the ACP/app-server approval policy, the single MCP entry, and post-turn out-of-tree snapshot undo.
 
 ## Local operator cockpit
 
-See [README.md](README.md) for the portable Windows ZIP, installation, model selection, the guided repair exercise and custom-authority builds.
+See [README.md](README.md) for installation (`.\scripts\install.ps1`), CLI commands, keybindings, and custom-authority builds.
 
-Bare `ehar` opens the Enforcer terminal built from Hermes and the browser Project page. Choose the orchestrator, describe a task, review its file scope and check, then enter `/execute`. Both clients show the same worker, messages and verification activity. See [Hermes project sessions](documentation/19-hermes-project-sessions.md).
+Bare `ehar` opens the Native Textual Cockpit TUI (`src/eh/tui/`) directly without a browser pop-up (pass `--browser` or run `ehar gui` to open the synchronized web UI). Choose the planner and builder, describe a task, review its file scope and check, then approve (`Ctrl+Y` or `yes`). Both terminal and browser clients show the same worker, messages, diffs, and verification activity. See [22-native-terminal-cockpit.md](documentation/22-native-terminal-cockpit.md).
 
-`ehar chat` opens the dedicated Hermes draft assistant. The first chat launch creates the profile and registers its connector. Use `hermes -p ehar setup` for Hermes model selection or login. Give a second workspace its own profile with `ehar chat --workspace <directory> --profile <name>`. Check registration with `hermes -p ehar mcp test enforcer_harness`.
+`ehar ask "<question>" --run <name>` queries the native read-only subscription assistant (`src/eh/draft_assist.py` via `POST /assist`) about any recorded LiH run.
 
 The default cockpit address is `http://127.0.0.1:8765/`. The first launch runs the intact and false-green LiH experiments if `%LOCALAPPDATA%\EnforcerHarness\cockpit\demo` is missing. Use `--demo <existing-enforcer-demo>` to use evidence produced by the compatible pinned collector. Keep the demo and its authority together.
 
@@ -180,6 +177,4 @@ ehar preview --run false-green --input review.json
 
 The reopen request contains `{"id":"<draft-id>"}`. Preview and approval use `{"id":"<draft-id>","base":"<base-pin>"}`. The `save` command accepts `kind`, `key`, `after` and `base`. Inspect returns the current authority path and pin for a subsequent LiH gate. Pass the same workspace and demo options to the CLI when the GUI uses custom paths.
 
-**MCP** records operator probes for the selected run. To capture agent traffic for that same run, start `scripts/eh_mcp.py --stdio --workspace <workspace> --demo <demo> --run <run>` with the project Python. Its advertised tools are `call` and `run_pipeline`. Unbound stdio sessions have no run attribution. **Memory** preserves the last accepted startup injection and records rejected attempts. **Decision** can exercise an empty-score abstention or measure the local model's probabilities over the selected catalog.
-
-The Hermes dashboard plugin is in `integrations/hermes/eh-cockpit`. It adds an **Enforcer Harness** tab linking to the local launcher on port 8765. To use a disposable test profile, copy this directory under that profile's `plugins` directory and include `eh-cockpit` in its enabled plugins. Start the cockpit separately. Existing LiH historical HTML reports remain viewable offline with their linked evidence tree.
+**MCP** records operator probes for the selected run. To capture agent traffic for that same run, start `scripts/eh_mcp.py --stdio --workspace <workspace> --demo <demo> --run <run>` with the project Python. Its advertised tools are `call` and `run_pipeline`. Unbound stdio sessions have no run attribution. **Memory** preserves the last accepted startup injection and records rejected attempts. **Decision** can exercise an empty-score abstention or measure the local model's probabilities over the selected catalog. Existing LiH historical HTML reports remain viewable offline with their linked evidence tree.

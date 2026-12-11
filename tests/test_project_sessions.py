@@ -246,31 +246,6 @@ def test_stale_clients_and_project_ownership(tmp_path, monkeypatch):
     assert Runs(store.database, project).state(identifier)["job"]["lane"] == "neon"
 
 
-def test_planning_folder_is_readable_but_never_an_edit_target(tmp_path):
-    from eh.hermes_transport import ToolRefused, tool_request
-
-    project, planning = tmp_path / "scene", tmp_path / "planning"
-    target = str(planning / "Task.md")
-    for name in ("search_files", "read_file"):
-        result = tool_request(
-            json.dumps(dict(eh_tool=name, arguments=dict(path=target))),
-            {name},
-            project,
-            set(),
-            (planning,),
-        )
-        assert result["arguments"]["path"] == target
-    for name in ("patch", "write_file"):
-        with pytest.raises(ToolRefused, match="outside"):
-            tool_request(
-                json.dumps(dict(eh_tool=name, arguments=dict(path=target))),
-                {name},
-                project,
-                {Path(target)},
-                (planning,),
-            )
-
-
 def test_orchestrator_prepares_reviewable_gate_and_checks_real_candidates(
     tmp_path, monkeypatch
 ):

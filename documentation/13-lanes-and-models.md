@@ -49,16 +49,15 @@ Timeout 300 seconds. The prompt is an argument for `agy`, `grok`, and `claude` (
 
 A missing executable raises before the process starts and names the CLI to install. A timeout names the lane and "five minutes". A non-zero exit keeps the last three lines, capped at 700 characters, and otherwise says to check that CLI's login.
 
-## What S1 measured
+## Provider CLI capabilities
 
-`docs/decisions/001-host.md` and `docs/spikes/s1-host.md` are the host decision. The measured facts that later code relies on:
+`docs/decisions/002-provider-sessions.md` and `docs/decisions/003-native-textual-harness.md` record the provider session design. Key facts the runtime relies on:
 
-- `agy` is the official Antigravity CLI. Headless `-p` / `--print` works. Orchestrator (Neon) answered `pong`. Models on that login included Neon, Orchestrator, and Claude Opus / Sonnet ids. Codex was not in `agy models`.
-- `agy` accepted a dummy MCP server and then dropped it. No plugin or settings file that refuses a shell command before it runs was found. The dummy server was removed at the end of the spike.
-- `codex exec --skip-git-repo-check` answered `pong`. Without that flag the directory was not a trusted git repo and the model was not reached. The task desk still passes `--skip-git-repo-check`.
-- `claude -p` did not answer. The credit balance was too low. The lane remains in the table so it can be selected when the CLI is installed and funded.
-- Hermes Agent v0.23.4, git `8fc037444731`, had a `pre_tool_call` hook that can block or fail closed. The spike's hook was removed afterward. `WORK.md` says not to fork Hermes. The pin is that version.
-- Nested plugins that drive `agy` from inside Hermes (`antigravity-agy`, `antigravity-oauth`) stay off. The decision records that Google's developer forum described `agy -p` in the user's own scripts as allowed, and another coding agent delegating to `agy -p` as not allowed. The harness the user starts is the process that launches `agy`. Hermes chat does not launch `agy`.
+- `agy` is the official Antigravity CLI. Headless `-p` / `--print` and `acp` work with subscription login. Models include Neon, Orchestrator, and Claude Opus / Sonnet ids.
+- `codex exec --skip-git-repo-check` and `codex app-server` work without requiring a trusted git repo (`task_desk.py` passes `--skip-git-repo-check`).
+- `claude -p --input-format stream-json --output-format stream-json` runs under the user's Claude CLI login with fail-closed `PreToolUse` hooks.
+- `grok --permission-mode default agent stdio` speaks ACP and is governed by `Policy.acp`.
+- The harness the user starts is the process that launches each vendor CLI directly; no Hermes intermediary is used.
 
 ## The OS guard, as specified and as shipped
 

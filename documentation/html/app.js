@@ -191,7 +191,6 @@
     ["ADR-003", "../docs/decisions/003-native-textual-harness.md", "Decision 003: Native Textual Harness", "Full evaluation of Hermes, OpenCode, Pi, Goose, Toad, and why Native Textual + Rich won."],
     ["21", "21-live-turns.md", "Live Turns & 3 Safeguards", "ACP, Codex app-server, Claude stream-json, Policy, PreToolUse hook, Snapshot, Autopilot, Reviewer."],
     ["20", "20-gui-field-guide.md", "Browser GUI Field Guide", "Screen-by-screen written tour of the synchronized browser cockpit."],
-    ["19", "19-hermes-project-sessions.md", "Migration: v1 Hermes → v2 Native TUI", "Why Hermes was eliminated and v1-to-v2 command mapping."],
     ["01", "01-what-it-is.md", "What the Harness Is", "Core principles, 9-row teeth table, Qwen3-4B upgrade, explicit out-of-scope."],
     ["02", "02-architecture.md", "Architecture (v2)", "Zero-Hermes process topology, SSE & Diff endpoints, write boundaries, module map."],
     ["03", "03-startup-and-processes.md", "Startup & Processes", "ehar.exe, all v2 CLI verbs/flags, PROTOCOL 13 HTTP/SSE surface, smart daemon retention."],
@@ -205,8 +204,8 @@
     ["11", "11-drafts-preview-seal.md", "Drafts, Preview & Monotone Seal", "Immutable drafts, disposable OPA preview, prerequisite-only tightening seal."],
     ["12", "12-stores-and-files.md", "Stores & Files", "SQLite databases, evidence digests, session/undone/ archives."],
     ["13", "13-lanes-and-models.md", "Lanes, Models & Reviewer", "Subscription CLI table, Qwen3-4B-Instruct-2507 pins, independent reviewer.py."],
-    ["14", "14-windows-package.md", "Windows Package & 21 Test Suites", "install.ps1 (ehar2 side-by-side), textual+rich portable ZIP, full test matrix."],
-    ["15", "15-sessions-and-status.md", "Sessions & Status", "S0–S11 ledger through v2 Native Terminal Cockpit release."],
+    ["14", "14-windows-package.md", "Windows Package & 21 Test Suites", "install.ps1 (ehar), textual+rich portable ZIP, full test matrix."],
+    ["15", "15-sessions-and-status.md", "Sessions & Status", "v2 release milestones and open gaps."],
     ["16", "16-trust-and-limits.md", "Trust Boundaries & Limits", "Hard enforced boundaries vs honest unclosed gaps."],
     ["17", "17-source-map.md", "Source Map", "Complete file-by-file map of v2 (tui/, inline_cli, diff_view, draft_assist, tests)."],
     ["18", "18-glossary.md", "Glossary", "Exact definitions of every harness term."]
@@ -426,7 +425,7 @@
             <tr><td><strong>Visual Theme</strong></td><td>Fixed terminal styling</td><td><strong>Obsidian Iris</strong> default + <strong>10 live switchable themes</strong> (<code>F6</code> / <code>/theme</code> / <code>--theme</code>)</td></tr>
             <tr><td><strong>Live Updates</strong></td><td>300–1000 ms HTTP polling</td><td>Persistent <strong>SSE <code>GET /events</code></strong> push stream (<code>&lt; 80 ms</code> latency)</td></tr>
             <tr><td><strong>Diff &amp; Undo Visibility</strong></td><td>Inspect <code>undone/</code> manually on disk</td><td>Dedicated <strong>Tab [2] Diff &amp; Scope</strong> + <code>GET /diff</code> + <code>ehar diff</code> (<code>in_scope</code> / <code>unscoped</code> / <code>undone/</code>)</td></tr>
-            <tr><td><strong>Draft Assistant</strong></td><td>Separate <code>ehar chat</code> Hermes profile + <code>ehar_drafts.py</code></td><td>Built-in <strong>Tab [4] Draft Workbench</strong> + Hermes-free <code>ehar ask</code> (<code>POST /assist</code>)</td></tr>
+            <tr><td><strong>Draft Assistant</strong></td><td>Separate legacy Hermes profile &amp; stdio bridge</td><td>Built-in <strong>Tab [4] Draft Workbench</strong> + native <code>ehar ask</code> (<code>POST /assist</code>)</td></tr>
             <tr><td><strong>Daemon Lifecycle</strong></td><td>Stops server on exit</td><td><strong>Smart Daemon Retention</strong> keeps busy/<code>/goal</code> runs alive; <code>ehar stop-daemon</code> stops cleanly</td></tr>
             <tr><td><strong>Automated Verification</strong></td><td>17 unit/integration test files</td><td><strong>21 test files (181+ tests)</strong> incl. 5 live multi-process E2E workflows + 22 LiH tests</td></tr>
           </tbody>

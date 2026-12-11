@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LIH = ROOT / "vendor/lih"
-OUT = ROOT / "logic-in-harness-lih.zip"
+OUT = ROOT / "dist/enforcer-harness-v2-windows-x64.zip"
 LIBRARIES = (
     "attrs", "colorama", "iniconfig", "jsonschema", "jsonschema-specifications",
     "linkify-it-py", "markdown-it-py", "mdit-py-plugins", "mdurl",
@@ -45,9 +45,9 @@ def pack():
                             add(path, Path(dest) / path.relative_to(source))
 
             add(launcher, "ehar.exe")
-            for path in ("README.md", "PROJECT.md", "WORK.md", "pytest.ini", "launcher/Program.cs", "scripts/install.ps1",
-                         "scripts/ehar.py", "scripts/cockpit.py", "scripts/eh_mcp.py", "scripts/ehar_drafts.py",
-                         "scripts/package_windows.py","scripts/project_job.py"):
+            for path in ("README.md", "PROJECT.md", "harness.md", "harness-diagram.html", "pytest.ini",
+                         "launcher/Program.cs", "scripts/install.ps1", "scripts/ehar.py", "scripts/cockpit.py",
+                         "scripts/eh_mcp.py", "scripts/package_windows.py", "scripts/project_job.py"):
                 add(ROOT / path, path)
             # Review notes and scratch instructions name this PC's folders. They stay out of the release.
             for directory in ("src/eh", "tests", "docs/decisions", "documentation"):
@@ -81,11 +81,6 @@ def pack():
                     add(cache / model_name, f"runtime/models/{model_name}")
                     break
         archive.replace(OUT)
-        distribution=ROOT/"dist/enforcer-harness-0.2.0-windows-x64.zip"
-        distribution.parent.mkdir(exist_ok=True)
-        copy=stage/"distribution.zip"
-        shutil.copyfile(OUT,copy)
-        copy.replace(distribution)
     return OUT
 
 

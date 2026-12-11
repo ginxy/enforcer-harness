@@ -1,6 +1,6 @@
 # Logic in Harness, as this tree uses it
 
-`vendor/lih` is the unpacked `logic-in-harness-lih.zip`. The harness treats it as the law engine. `PROJECT.md` says not to change the gate so an agent can talk it into PASS, and not to redesign what that tree already fixed. Windows process stop and the file lock were ported in S2 (`vendor/lih/src/lih/process.py`, `enforcer.locked`). Meaning, policies, and the step table were not replaced.
+`vendor/lih` is the vendored Logic-in-Harness law engine. `PROJECT.md` says not to change the gate so an agent can talk it into PASS, and not to redesign what that tree already fixed. Windows process stop and the file lock were ported in `vendor/lih/src/lih/process.py` and `enforcer.locked`. Meaning, policies, and the step table were not replaced.
 
 LiH has two generations in one checkout. The harness build uses the v1 gate through the step enforcer. The cockpit's Contract map and feature selector also read the v2 taskboard map. `lih drive` (unattended Copilot sessions over that map) is present and not what `ehar build` calls.
 
@@ -45,7 +45,7 @@ Layer B, `bindings/local.json`, names the observers, the candidate file list, an
 5. On Windows, `lih.process.stop` uses `taskkill /F /T /PID`. `spawn` uses `CREATE_NEW_PROCESS_GROUP` because `start_new_session` is not available. A command that exceeds its timeout raises, and `stop` still runs in `finally`.
 6. Ask OPA for `data.lih.decision`.
 
-OPA is the binary pinned in `vendor/lih/tools.json`. `engine.opa_path` requires `vendor/lih/.tools/opa.exe` (or `opa` on other systems) to exist and to match the asset SHA-256. S2 recorded OPA 1.21.4 windows-amd64. The file is local tooling. `WORK.md` says it is not committed. The Windows packager includes `.tools/opa.exe` when it builds the ZIP.
+OPA is the binary pinned in `vendor/lih/tools.json`. `engine.opa_path` requires `vendor/lih/.tools/opa.exe` (or `opa` on other systems) to exist and to match the asset SHA-256. The file is local tooling (downloaded by `vendor/lih/scripts/bootstrap.py`, not committed). The Windows packager includes `.tools/opa.exe` when it builds the portable ZIP.
 
 Capabilities passed to `opa eval` keep only the builtins LiH lists. Policies are every `policies/*.rego` except `*_test.rego`. Evaluation is `--strict-builtin-errors` with a 15 second timeout. The decision is rejected unless:
 
@@ -104,7 +104,7 @@ The chat contract's `TEST-RED-PROOF` is the v1 form of the same idea.
 
 ### Profiles and hooks
 
-`profiles/python-stdlib/` is the language binding: layout, commands, mutants, scaffold. `logic/hooks.py` is the Copilot-style `pre_tool_use` / `agent_stop` / `session_start` path that asks `actions.rego` before a tool runs. That hook path is part of `lih drive`. The harness task desk does not install those hooks into `agy`, Claude, Codex, Grok, or Hermes. Hermes has its own `pre_tool_call` story, measured in S1 and then removed from the machine at the end of the spike. See [13-lanes-and-models.md](13-lanes-and-models.md).
+`profiles/python-stdlib/` is the language binding: layout, commands, mutants, scaffold. `logic/hooks.py` is the Copilot-style `pre_tool_use` / `agent_stop` / `session_start` path that asks `actions.rego` before a tool runs. That hook path is part of `lih drive`. The harness task desk does not install those hooks into `agy`, Claude, Codex, or Grok; instead, live project turns use Enforcer's own `src/eh/agent_hook.py` and `src/eh/policy.py`. See [13-lanes-and-models.md](13-lanes-and-models.md).
 
 ## Determinism, stated narrowly
 

@@ -11,14 +11,13 @@ Paths are relative to the repository root. Generated caches (`__pycache__`, `.py
 | `scripts/ehar.py` | Zero-Hermes CLI entry: Native Textual TUI (default), `--inline` Rich REPL, `status`, `diff`, `accounts`, `login`, `plan`, `auto`, `goal`, `ask`, `gui`, `stop-daemon`, `build`, `inspect`, `save`, `reopen`, `preview`, `approve`, `feature`. |
 | `scripts/cockpit.py` | Loopback HTTP + SSE `/events` server (`daemon_threads=True`). Serves Browser UI, `/project`, `/diff`, `/assist`, `/shutdown`, `/task`, `/action`. |
 | `scripts/eh_mcp.py` | Path bootstrap then `eh.mcp_entry.main`. |
-| `scripts/install.ps1` | venv (`textual`, `rich`, `jsonschema`, `pytest`), OPA, Node, compile `ehar2.exe` (or `-ReplaceGlobalEhar`), user Path, `EHAR_ROOT`, `EHAR_NODE_HOME`. |
-| `scripts/package_windows.py` | Build portable Windows ZIP with runtime Python (`textual`+`rich`), Node, lean-ctx, llama.cpp, and `Qwen3-4B-Instruct-2507` weights. |
-| `scripts/board_watch.py` | Development wake: print one new board line and exit. |
+| `scripts/install.ps1` | venv (`textual`, `rich`, `jsonschema`, `pytest`), OPA, Node, compile `ehar.exe`, user Path, `EHAR_ROOT`, `EHAR_NODE_HOME`. |
+| `scripts/package_windows.py` | Build portable Windows ZIP (`dist/enforcer-harness-v2-windows-x64.zip`) with runtime Python (`textual`+`rich`), Node, lean-ctx, llama.cpp, and `Qwen3-4B-Instruct-2507` weights. |
 | `pytest.ini` | `tests` on `sys.path` entries `src` and `vendor/lih/src`. |
-| `short-instr.txt` | Pocket start instructions. |
-| `README.md` | Operator start, first task, build command. |
-| `PROJECT.md` | Design that this documentation is checked against. |
-| `WORK.md` | Session ledger. |
+| `README.md` | Operator install, quick start, CLI commands, and keybindings. |
+| `PROJECT.md` | Stable v2 design specification. |
+| `harness.md` | Single-file technical handbook of Enforcer Harness v2. |
+| `harness-diagram.html` | Offline interactive architecture blueprint. |
 
 ## Sidecar `src/eh`
 
@@ -27,7 +26,7 @@ Paths are relative to the repository root. Generated caches (`__pycache__`, `.py
 | `__init__.py` | Package marker. States that this package does not grant PASS. |
 | `task_desk.py` | `LANES`, `WORKERS`, headless `invoke`, `TaskDesk` lock, plan/draft/build submit. |
 | `sessions.py` | Vendor session adapters: `agy` and `grok` over ACP, `codex` app-server, `claude` stream-json. |
-| `policy.py` | Read and write rules for one turn. Look-only shell list. Program grants. |
+| `policy.py` | Read and write rules for one turn, look-only shell list, `call_mcp_tool` / MCP server allowlist, and dual-order program grants. |
 | `agent_hook.py` | Before-tool hook for `agy` and `claude`. Deny on internal error. |
 | `snapshot.py` | Git record outside the project. Undo of files outside the approved list. |
 | `accounts.py` | Install and sign-in probes. Vendor login windows. |
@@ -37,7 +36,6 @@ Paths are relative to the repository root. Generated caches (`__pycache__`, `.py
 | `memdb.py` | OpenSearch project memory: boot, recall, lessons, outbox. |
 | `session_files.py` | `enforcer-project.json` binding. Protocol `13`. Readable `Task-<id>.md`. |
 | `project_gate.py` | Seal a gate proposal. Rule graph for the task. |
-| `hermes_transport.py` | Local `/host` model endpoint for the terminal shell. |
 | `gate_observer.py` | Match a proposed check (`contains`, `json`, `sha256`) when a gate is prepared. |
 | `build_run.py` | Copy, pipeline, handoff, edits, LiH ticks, job-life tick, hold consultation. |
 | `cockpit_backend.py` | `Operator`: bind runs, re-hash evidence, inspect payload, memory/decision/mcp actions, feature derive, HTML report. |
@@ -49,7 +47,7 @@ Paths are relative to the repository root. Generated caches (`__pycache__`, `.py
 | `fixture_child.py` | The only child the entry will spawn. Intent `chat.read`. |
 | `sealed/routes.json` | Shipped routes. |
 | `sealed/pipelines.json` | `chat.pipeline`, `build.context`. |
-| `memory.py` | Inject, handoff, lean-ctx binary resolution, `recall`. |
+| `memory.py` | Inject, handoff, lean-ctx binary resolution, `recall`, scan timeout circuit breaker, and fast native fallback search/map. |
 | `consultant.py` | Catalogs, bias, `auto_seal`, `apply_prompt`, completion rule. |
 | `model_pass.py` | Local CPU decision model (`Qwen3-4B-Instruct-2507`), warm llama-server ChatML distribution readout, llama-cli id readout. |
 | `tui/app.py`, `tui/themes.py`, `tui/theme.tcss`, `tui/state.py`, `tui/client.py`, `tui/modals.py` | Zero-Hermes Native Textual 6-tab Terminal Cockpit, SSE `/events` client, `obsidian-iris` + 10 switchable themes (`F6` / `/theme`), `@file` picker, `/` autocomplete, Draft & Consultant workbenches. |
@@ -63,14 +61,6 @@ Paths are relative to the repository root. Generated caches (`__pycache__`, `.py
 | `ui/flow.js` | Rule diagram on the rule checker. |
 | `ui/guide.js` | Field glossary for the older inspection pages. |
 | `ui/style.css` | Local stylesheet. |
-
-## Integrations
-
-| Path | Responsibility |
-|---|---|
-| `integrations/hermes/eh-cockpit/dashboard/manifest.json` | Hermes plugin metadata. Tab label "Enforcer Harness". |
-| `integrations/hermes/eh-cockpit/dashboard/index.js` | A link to `http://127.0.0.1:8765/`. |
-| `integrations/hermes/project-tui/` | Terminal source (`project.tsx`), builder (`build.mjs`), and compiled `dist/entry.js`. Hermes revision `8fc0374`. |
 
 ## Harness tests
 
@@ -101,14 +91,9 @@ Paths are relative to the repository root. Generated caches (`__pycache__`, `.py
 
 | Path | Responsibility |
 |---|---|
-| `docs/decisions/001-host.md` | Original v1 host split (superseded by 002 & 003). |
+| `docs/decisions/001-host.md` | Original host split (superseded by 002 & 003). |
 | `docs/decisions/002-provider-sessions.md` | Live vendor sessions, the three safeguards, and measured limits. |
 | `docs/decisions/003-native-textual-harness.md` | Why v2 eliminated Hermes in favor of Native Textual Cockpit + Rich Inline CLI + SSE. |
-| `docs/board/PROTOCOL.md` | Lane board line format. |
-| `docs/board/inbox.log` | Append-only lane signals. |
-| `docs/spikes/` | Host, worker, and call-site measurements. Includes the removed dummy hook and dummy MCP server sources. |
-| `docs/lanes/` | Briefs and `.cmd` launchers for review windows. |
-| `docs/reviews/` | Review outputs, including an external audit and an independent review. |
 
 ## Vendor LiH, by job
 
@@ -151,14 +136,7 @@ Paths are relative to the repository root. Generated caches (`__pycache__`, `.py
 | `vendor/lih/tests/test_enforcer.py` | The Windows experiment tests. |
 | `vendor/lih/tools.json` | Pinned OPA assets and hashes. |
 | `vendor/lih/pyproject.toml`, `uv.lock` | The locked Python environment `install.ps1` syncs. |
-| `vendor/lih/.tools/opa.exe` | Present after bootstrap or S2. Not part of the design docs' committed set. The packager includes it when building a ZIP. |
-
-## Archives
-
-| Path | Responsibility |
-|---|---|
-| `logic-in-harness-lih.zip` | Original LiH archive and the packager's output name. The unpacked tree is `vendor/lih`. Re-running the packager replaces this zip with a full harness bundle. |
-| `dist/enforcer-harness-0.2.0-windows-x64.zip` | A named Windows dist archive already in the tree. |
+| `vendor/lih/.tools/opa.exe` | Present after bootstrap. Downloaded locally (not committed); the packager includes it when building a portable ZIP. |
 
 ## How to find a behavior
 

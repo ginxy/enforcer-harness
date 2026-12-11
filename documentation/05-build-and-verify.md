@@ -139,7 +139,7 @@ Candidate, plan, job results and evidence: <directory>
 
 ## The repair that was run
 
-`WORK.md` records one live pilot, not a unit test. The Neon planner and a separate Neon worker ran on an isolated copy of false-green. The worker restored the Python owner flag. LiH measured all 13 chat obligations as PASS and wrote a receipt for `build-849d4b5640c9` under `%LOCALAPPDATA%\EnforcerHarness\pilot-workspace\builds\build-849d4b5640c9`. The original false-green example stayed BLOCKED. That pilot is a bounded repair of the chat example. It is not S11 and it does not merge a map feature unattended.
+One live pilot (not a unit test) ran the Neon planner and a separate Neon worker on an isolated copy of false-green. The worker restored the Python owner flag. LiH measured all 13 chat obligations as PASS and wrote a receipt for `build-849d4b5640c9` under `%LOCALAPPDATA%\EnforcerHarness\pilot-workspace\builds\build-849d4b5640c9`. The original false-green example stayed BLOCKED. That pilot is a bounded repair of the chat example. It does not merge a map feature unattended.
 
 ## What a blocked build leaves behind
 

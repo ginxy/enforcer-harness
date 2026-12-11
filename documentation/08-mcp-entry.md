@@ -2,7 +2,7 @@
 
 The model sees one sealed harness server, not a bag of downstream servers. `PROJECT.md` calls the tools `call` and `run_pipeline`. That server is `src/eh/mcp_entry.py` (invoked via `scripts/eh_mcp.py --stdio`). Child names stay inside the process. They are not listed in `tools/list`.
 
-In v2, draft proposals and assistant queries run natively inside the cockpit (`src/eh/draft_assist.py` via `POST /assist` / `ehar ask` and Tab `[4] Rules, LiH & Drafts`) without Hermes. The legacy `scripts/ehar_drafts.py` stdio bridge (`inspect`, `propose`, `preview`) is retained only for backward-compatible script tests. Agents running sealed routes always use `scripts/eh_mcp.py`.
+In v2, draft proposals and assistant queries run natively inside the cockpit (`src/eh/draft_assist.py` via `POST /assist` / `ehar ask` and Tab `[4] Rules, LiH & Drafts`) without Hermes. Agents running sealed routes always use `scripts/eh_mcp.py`.
 
 ## Sealed data
 
@@ -125,7 +125,7 @@ with `cwd` at the harness project root when that root contains `PROJECT.md` and 
 
 On a live Task turn, `scripts/cockpit.py` publishes `EHAR_MCP` pointing at `scripts/eh_mcp.py --stdio`, and `scripts/project_job.py` offers that single sealed `eh` MCP server to each vendor CLI session so agents can call `project.plan`, `project.search`, `project.outline`, `project.map`, and `project.memory` without exposing downstream tools.
 
-*Historical S4 note (`WORK.md`)*: S4 verified `agy mcp list` named `eh` and not `fixture_child`. `unity-mcp` was left untouched on the dev machine and is never started by `ehar`. The installer does not edit global `agy` MCP config. An operator who wants the build entry on a standalone coding CLI registers `scripts/eh_mcp.py --stdio` themselves.
+The installer does not edit global `agy` MCP config. Live turns pass `scripts/eh_mcp.py --stdio` directly into each session's MCP configuration; an operator who wants the build entry on a standalone coding CLI registers `scripts/eh_mcp.py --stdio` themselves.
 
 ## Misses are data
 

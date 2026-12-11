@@ -1,12 +1,11 @@
 [CmdletBinding()]
 param(
-    [string]$CommandName = 'ehar2',
-    [switch]$ReplaceGlobalEhar,
+    [string]$CommandName = 'ehar',
     [switch]$ShortcutOnly
 )
 
 $ErrorActionPreference = 'Stop'
-if ($ReplaceGlobalEhar) { $CommandName = 'ehar' }
+$prioritizeBin = ($CommandName -eq 'ehar')
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $lih = Join-Path $repo 'vendor\lih'
 $python = Join-Path $lih '.venv\Scripts\python.exe'
@@ -34,10 +33,10 @@ if (-not $ShortcutOnly -and -not (Test-Path -LiteralPath $python)) {
     if ($LASTEXITCODE -ne 0) { throw 'LiH environment setup failed.' }
 }
 if (-not $ShortcutOnly) {
-& $python -c 'import jsonschema, pytest, textual, rich'
+& $python -c "import importlib.metadata as m, jsonschema, pytest, textual, rich; v = lambda n: tuple(int(p) for p in m.version(n).split('.')[:2]); assert v('textual') >= (8, 0) and v('rich') >= (15, 0)"
 if ($LASTEXITCODE -ne 0) {
     uv sync --project $lih --locked --inexact
-    uv pip install --python $python 'textual>=1.0.0' 'rich>=15.0.0'
+    uv pip install --python $python 'textual>=8.0.0' 'rich>=15.0.0'
     if ($LASTEXITCODE -ne 0) { throw 'Enforcer v2 Python environment update failed.' }
 }
 if (Test-Path -LiteralPath (Join-Path $lih '.tools\opa.exe')) {
@@ -111,7 +110,7 @@ function Test-SameInstallDir([string]$Entry, [string]$Target) {
 $environmentKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
 try {
     $userPath = [string]$environmentKey.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
-    if ($ReplaceGlobalEhar) {
+    if ($prioritizeBin) {
         $parts = @()
         if ($userPath) { $parts = @($userPath -split ';' | Where-Object { $_ -ne '' }) }
         $kept = New-Object System.Collections.Generic.List[string]
@@ -143,7 +142,7 @@ try {
     }
 }
 finally { $environmentKey.Close() }
-if ($ReplaceGlobalEhar) {
+if ($prioritizeBin) {
     $sessionParts = @($env:Path -split ';' | Where-Object { $_ -and -not (Test-SameInstallDir $_ $bin) })
     $env:Path = (@($bin) + $sessionParts) -join ';'
 } elseif (($env:Path -split ';').TrimEnd('\') -notcontains $bin) {
@@ -157,4 +156,4 @@ if (-not $ShortcutOnly) {
 }
 
 Write-Host "Installed $launcher"
-Write-Host 'Open PowerShell in your project folder and run ehar. Choose an orchestrator in the Enforcer terminal, describe a task, then use /execute to start the reviewed plan.'
+Write-Host 'Open PowerShell in your project folder and run ehar (Native Textual Cockpit), ehar --inline, or ehar gui.'

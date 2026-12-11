@@ -13,7 +13,7 @@ The portable installer copies the shipped launcher. Source installs compile it l
 3. Imports `jsonschema` and `pytest`. On failure, `uv sync --locked --inexact`.
 4. If `vendor\lih\.tools\opa.exe` exists, asks `lih.logic.opa.binary()` to validate it. Otherwise runs `vendor\lih\scripts\bootstrap.py`, which downloads the pinned OPA asset.
 5. Resolves Node as described in the startup document. Missing Node is a hard error for the chat example's Node observer. **Hermes is not required** in v2.
-6. Compiles `launcher\Program.cs` with `csc.exe` from the .NET Framework 4 runtime (`C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, or `RuntimeEnvironment`'s directory). By default `install.ps1` installs `ehar2.exe` side-by-side so it does not disturb v1; pass `-ReplaceGlobalEhar` to replace global `ehar.exe`.
+6. Compiles `launcher\Program.cs` with `csc.exe` from the .NET Framework 4 runtime (`C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, or `RuntimeEnvironment`'s directory) into `%LOCALAPPDATA%\EnforcerHarness\bin\ehar.exe` (pass `-CommandName <name>` to install under a custom name).
 7. Replaces `ehar.exe` via `File.Replace` when it already exists, so a running image can fail the replace with a message to close the session.
 8. Adds the bin directory to the user `Path` if it is not already there.
 9. Sets user `EHAR_ROOT` and `EHAR_NODE_HOME`.
@@ -24,27 +24,25 @@ Requirements stated in `README.md` for a source tree: 64-bit Windows, uv, Python
 
 ## What the packager puts in the ZIP
 
-`python scripts/package_windows.py` writes `logic-in-harness-lih.zip` at the repo root (it replaces that file). A separate archive `dist/enforcer-harness-0.2.0-windows-x64.zip` is also present in the tree. The script's output name is the LiH zip name. Treat `0.2.0` as the dist file's name, not as a version constant inside `src/eh` (the MCP server info string is `0.1.0`).
+`python scripts/package_windows.py` writes `dist/enforcer-harness-v2-windows-x64.zip` (inside the gitignored `dist/` directory).
 
 The script stages a compiled `ehar.exe` and a zip that contains:
 
 | Included | Role |
 |---|---|
 | `ehar.exe` | Launcher, compiled on the build machine |
-| `README.md`, `documentation/`, `PROJECT.md`, `WORK.md`, `pytest.ini` | Operator and design docs |
-| `launcher/Program.cs`, `scripts/install.ps1`, `scripts/ehar.py`, `scripts/cockpit.py`, `scripts/eh_mcp.py`, `scripts/ehar_drafts.py`, `scripts/package_windows.py`, `scripts/project_job.py` | Reinstall and entry points |
+| `README.md`, `PROJECT.md`, `harness.md`, `harness-diagram.html`, `documentation/`, `pytest.ini` | Operator and design docs |
+| `launcher/Program.cs`, `scripts/install.ps1`, `scripts/ehar.py`, `scripts/cockpit.py`, `scripts/eh_mcp.py`, `scripts/package_windows.py`, `scripts/project_job.py` | Reinstall and entry points |
 | `src/eh` | The sidecar, Native Textual TUI (`src/eh/tui/`), Inline Rich CLI (`inline_cli.py`), Live Diff (`diff_view.py`), Native Draft Assistant (`draft_assist.py`), Browser UI (`src/eh/ui/`) |
 | `tests` | Full 21-file harness & E2E test suite |
 | `docs/decisions` | Architecture decisions `001-host.md`, `002-provider-sessions.md`, and `003-native-textual-harness.md` |
 | `vendor/lih` source, policies, contracts, examples, logic, maps, schemas, OPA exe, `pyproject.toml`, `uv.lock` | The law engine |
-| `runtime/python` | `python.exe`, DLLs, stdlib plus bundled wheels including `textual`, `rich`, `markdown-it-py`, `mdurl`, `Pygments`, `jsonschema`, `pytest`, `pytest-asyncio` |
+| `runtime/python` | `python.exe`, DLLs, stdlib plus bundled wheels including `textual`, `rich`, `markdown-it-py`, `mdurl`, `Pygments`, `jsonschema`, `pytest` |
 | `runtime/bin/node.exe`, `lean-ctx.exe` | Node and the reader |
 | `runtime/llama/` | `llama-cli.exe`, `llama-server.exe`, matching DLLs, license files from the cache build |
 | `runtime/models/qwen3-4b-instruct-2507-q4.gguf` | Local CPU decision consultant weights (`Qwen3-4B-Instruct-2507` `Q4_K_M`, Apache-2.0) |
 
-Excluded while walking trees: `__pycache__`, `.pytest_cache`, `.lean-ctx`, `.pyc`, `.pyo`. The packager does not include `docs/spikes`, `docs/lanes`, `docs/board`. Those stay in the working checkout.
-
-`short-instr.txt` is the pocket version of the start: extract the ZIP, start `ehar.exe`, optionally run `install.ps1`, pick an orchestrator, describe a task, review the plan and run /execute.
+Excluded while walking trees: `__pycache__`, `.pytest_cache`, `.lean-ctx`, `.pyc`, `.pyo`.
 
 ## How a portable launch differs
 
@@ -92,11 +90,11 @@ Harness tests live in `tests/` (21 test files, 181+ tests) and run offline witho
 
 Vendor tests live under `vendor/lih/tests`. S2 recorded `tests/test_enforcer.py` at 22 passed, including the real experiment, partial lines and duplicates, a second completion that is not a second job, bounded retries, and receipt recovery. Those tests are LiH's, run with LiH's venv. They are the Windows proof for the step controller. They are not imported by `pytest.ini`'s default `testpaths`, which is only the harness `tests/` directory. Run them from `vendor/lih` when you need that proof again.
 
-`test_s5_memory.py`'s lean-ctx test and `test_s7`'s rendered page need the tools those sessions had (lean-ctx, and a headless Edge for the screenshot note in `WORK.md`). The S7 automated test renders HTML and checks the DOM strings. The Edge screenshot was a session capture, not something `pytest` starts by itself.
+`test_s5_memory.py`'s lean-ctx test needs `lean-ctx` on `PATH`; `test_s7_cockpit.py` renders HTML and checks the DOM strings offline.
 
 ## Rebuild the ZIP
 
-From `WORK.md` and `README.md`:
+From the checkout root:
 
 ```text
 vendor\lih\.venv\Scripts\python.exe scripts\package_windows.py

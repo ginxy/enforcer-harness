@@ -20,9 +20,6 @@ State is files under the workspace, the demo, and each build directory. Project 
 | `<workspace>\launcher.log` | `ehar.py` when it spawns the server | Cockpit stdout and stderr. |
 | `%LOCALAPPDATA%\EnforcerHarness\bin\ehar.exe` | `install.ps1` | User-level launcher. |
 | `%USERPROFILE%\.cache\eh\` | `model_pass.ensure_weights`, or a manual llama.cpp drop | Weights and `llama-b12977` when not using `runtime/`. |
-| `%USERPROFILE%\.grok\long-running-background-tasks\eh-board.offset` | `board_watch.py` | Development lane cursor. Not read by `ehar`. |
-
-The pilot note in `WORK.md` used `%LOCALAPPDATA%\EnforcerHarness\pilot-workspace`, a separate workspace from the default cockpit store.
 
 ## Demo layout
 

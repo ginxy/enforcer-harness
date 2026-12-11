@@ -90,7 +90,7 @@ Two entry points, two engines.
 
 The CLI is invoked with `-n 24`, `--temp 0`, `-c 16384`, `-t <threads>`, `-s 1`, `--no-display-prompt`, `--single-turn`, `--no-warmup`, `--reasoning off`, `-lv 0`, `--simple-io`, timeout 180 seconds. `main` runs the pass twice and reports both latencies, `same_option`, and `"go": "no-go"`.
 
-*Historical S6 benchmark note (`WORK.md`)*: S6 initially measured `Qwen3-0.6B-Q4_K_M` on `llama-cli` b12977 (~1.41 s) and recorded `no-go` for fine-tuning. Production weights were later upgraded to `Qwen3-4B-Instruct-2507-Q4_K_M` on warm `llama-server.exe` for 100%/0% separation on unbiased program-grant decisions.
+*Historical benchmark note*: Initial evaluation measured `Qwen3-0.6B-Q4_K_M` on `llama-cli` b12977 (~1.41 s) and recorded `no-go` for fine-tuning. Production weights were upgraded to `Qwen3-4B-Instruct-2507-Q4_K_M` on warm `llama-server.exe` for 100%/0% separation on unbiased program-grant decisions.
 
 ### Weight locations
 

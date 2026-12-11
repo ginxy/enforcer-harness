@@ -121,7 +121,7 @@ class Drafts:
             raise ValueError("Proposed item must be an object")
         body = dict(identity=identity, base=pin, map_pin=self.map_pin, kind=kind, key=key, before=before, after=after)
         if proposed_by_agent:
-            body["proposed_by"] = "Hermes" if proposed_by_agent is True else proposed_by_agent
+            body["proposed_by"] = "agent" if proposed_by_agent is True else proposed_by_agent
         identifier = fingerprint(body)
         db.execute("INSERT OR IGNORE INTO drafts VALUES (?,?)", (identifier, json.dumps(body)))
         return dict(id=identifier, **body)

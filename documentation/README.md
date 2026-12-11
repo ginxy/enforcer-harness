@@ -28,12 +28,11 @@ Enforcer Harness v2 is a zero-Hermes local Windows operator harness combining a 
 | [11-drafts-preview-seal.md](11-drafts-preview-seal.md) | Immutable proposals, disposable OPA preview, monotone prerequisite-only tightening seal |
 | [12-stores-and-files.md](12-stores-and-files.md) | SQLite stores, build directories, evidence digests, `undone/` snapshots |
 | [13-lanes-and-models.md](13-lanes-and-models.md) | Orchestrators, workers, CLI flags, `Qwen3-4B-Instruct-2507` consultant, `reviewer.py` |
-| [14-windows-package.md](14-windows-package.md) | `install.ps1` (`ehar2` / `-ReplaceGlobalEhar`), portable ZIP (`textual` + `rich`), 21 pytest suites |
-| [15-sessions-and-status.md](15-sessions-and-status.md) | S0–S11 ledger, live sessions, Qwen3-4B upgrade, and v2 Native Terminal Cockpit release |
+| [14-windows-package.md](14-windows-package.md) | `install.ps1` (`ehar`), portable ZIP (`textual` + `rich`), 21 pytest suites |
+| [15-sessions-and-status.md](15-sessions-and-status.md) | v2 release status and architecture milestones |
 | [16-trust-and-limits.md](16-trust-and-limits.md) | Enforced invariants, dual-voice grants, reviewer, and honest unclosed gaps |
 | [17-source-map.md](17-source-map.md) | Complete file-by-file map of v2 |
 | [18-glossary.md](18-glossary.md) | Exact definitions of every harness term |
-| [19-hermes-project-sessions.md](19-hermes-project-sessions.md) | Migration map from v1 Hermes shell to v2 Native Terminal Cockpit |
 
 ## Architecture At A Glance (v2)
 

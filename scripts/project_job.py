@@ -516,7 +516,7 @@ class Turn:
         if text.startswith("Tool refused · "):
             self.last_issue = text
         if self.agent:
-            if not text.startswith(("Hermes tool", "Tool refused")):
+            if not text.startswith(("Tool ·", "Tool refused")):
                 return
             text = "Agent " + self.agent[:6] + " · " + text
         elif self.question is not None and not text.startswith("Agent "):
@@ -539,7 +539,7 @@ class Turn:
             db.execute("INSERT OR REPLACE INTO project_previews(id,owner,text) VALUES (?,?,?)",
                        (self.id, self.generation, clean(value)[-60000:]))
 
-    def process(self, argv, stdin=None, *, check=False, hermes=False, cwd=None, env=None):
+    def process(self, argv, stdin=None, *, check=False, cwd=None, env=None):
         proc = subprocess.Popen(
             argv,
             cwd=cwd or self.store.project,
@@ -576,8 +576,7 @@ class Turn:
                     pass
 
         try:
-            pid_field = "host_pid" if hermes else "pid"
-            self.update(**{pid_field: proc.pid})
+            self.update(pid=proc.pid)
             self.event(
                 f"Started {Path(argv[0]).name if isinstance(argv, list) else 'project check'} · PID {proc.pid}"
             )
@@ -600,8 +599,6 @@ class Turn:
                     continue
                 if line is None:
                     done += 1
-                elif hermes and channel == "out":
-                    answer += line + "\n"
                 elif check:
                     self.event(line)
                     if line.strip():
@@ -635,7 +632,7 @@ class Turn:
                         if self.streaming and self.visible_reply(answer):
                             self.preview(answer)
             self.event(f"Process {proc.pid} exited with code {proc.returncode}")
-            self.update(**{pid_field: None})
+            self.update(pid=None)
             if not check and (proc.returncode or not answer):
                 raise ValueError(
                     self.last_issue

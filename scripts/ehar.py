@@ -21,7 +21,7 @@ from urllib.parse import urlencode
 from urllib.request import ProxyHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
+sys.path[:0] = [str(ROOT / "src"), str(ROOT / "vendor/lih/src")]
 from eh.session_files import PROTOCOL, bind_folder, read_binding
 from eh.tui.state import project_auto, project_busy
 
@@ -279,7 +279,6 @@ def main(argv=None) -> int:
     parser.add_argument("--candidate", type=Path, help="Source tree to copy for a build")
     parser.add_argument("--authority", type=Path, help="Approved LiH authority directory for that candidate")
     parser.add_argument("--pin", help="Expected SHA-256 of the approved authority manifest")
-    parser.add_argument("--profile", default="ehar", help="Legacy unused flag retained for CLI compatibility")
     args = parser.parse_args(argv)
     args.action = args.action or ("ask" if args.ask else "start")
 

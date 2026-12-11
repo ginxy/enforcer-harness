@@ -1,1 +1,0 @@
-{"name":"eh-cockpit","label":"Enforcer Harness","description":"Open the local operator cockpit.","icon":"Shield","version":"1.0.0","tab":{"path":"/eh-cockpit","position":"end"},"entry":"index.js"}

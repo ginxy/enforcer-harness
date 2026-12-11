@@ -1,3 +1,8 @@
 __pycache__/
 *.pyc
+.pytest_cache/
+.ruff_cache/
 /dist/
+/ehar.exe
+/logic-in-harness-lih.zip
+*.7z

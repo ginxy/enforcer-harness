@@ -79,27 +79,19 @@ def test_launcher_and_persisted_authority(tmp_path):
     assert base["controller"]["phase"] == "DONE" and base["controller"]["receipt_href"]
     rule = base["items"]["law"]["CHAT-OWNER"]
 
-    # Exercise the same stdio connector Hermes uses, with operator auto-seal on.
+    # Agent proposals never auto-seal even when operator auto-seal is enabled.
+    from eh.cockpit_backend import Operator
+
     with sqlite3.connect(tmp_path / "operator.sqlite3") as db:
         db.execute("UPDATE policy SET enabled = 1")
-    messages = [
-        {"id": 1, "method": "tools/list"},
-        {"id": 2, "method": "tools/call", "params": {"name": "propose", "arguments": {
-            "kind": "law", "key": "CHAT-OWNER", "base": pin,
-            "changes": {"requires": ["EVIDENCE-SUBJECT", "TEST-GREEN"]},
-        }}},
-        {"id": 3, "method": "tools/call", "params": {"name": "approve"}},
-    ]
-    bridge = subprocess.run(
-        [sys.executable, str(ROOT / "scripts/ehar_drafts.py"), "--workspace", str(tmp_path),
-         "--demo", str(tmp_path / "demo")], env=env, capture_output=True, text=True, check=True,
-        input="".join(json.dumps({"jsonrpc": "2.0", **msg}) + "\n" for msg in messages),
-    )
-    listed, saved, refused = [json.loads(line)["result"] for line in bridge.stdout.splitlines()]
-    assert [item["name"] for item in listed["tools"]] == ["inspect", "propose", "preview", "draft_memory_item"]
-    assert refused["isError"] and not saved["isError"]
-    agent_draft = json.loads(saved["content"][0]["text"])
-    assert agent_draft["proposed_by"] == "Hermes"
+    operator = Operator(tmp_path, tmp_path / "demo")
+    agent_draft = operator.execute("intact", "propose", {
+        "kind": "law", "key": "CHAT-OWNER", "base": pin,
+        "changes": {"requires": ["EVIDENCE-SUBJECT", "TEST-GREEN"]},
+    })
+    assert agent_draft["proposed_by"] == "agent"
+    mem_draft = operator.execute("intact", "memory-draft", {"text": "Keep checks single-line."})
+    assert mem_draft["stored"] is False and mem_draft["proposed_by"] == "agent"
     assert cli("reopen", {"id": agent_draft["id"]}) == agent_draft
     assert cli("inspect")["base"] == pin
     with sqlite3.connect(tmp_path / "operator.sqlite3") as db:

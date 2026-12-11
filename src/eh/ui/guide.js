@@ -5,11 +5,11 @@ const guide = {
         title: "Start here",
         use: "Select intact or false-green at the top. Open Enforcer to see the last job and the next permitted action. Open Logic or Contract map to trace a blocking rule to its evidence.",
         fields: {
-            "Selected run": "Every recorded verdict, artifact, activity log, and draft shown here belongs to this run. Use the same run name when asking Hermes to inspect or draft a change.",
+            "Selected run": "Every recorded verdict, artifact, activity log, and draft shown here belongs to this run. Use the same run name when asking the assistant to inspect or draft a change.",
             "Candidate": "Digest of the candidate files LiH verified. A source change requires fresh verification.",
             "Authority": "Digest of the rules and observer bindings used for the recorded verification. The current editing pin appears separately in Configuration.",
             "Observed": "When the gate produced the recorded evidence. Demo runs are historical, even when the configuration and activity panels are live.",
-            "Refresh": "Reload the selected run. Use this after Hermes saves a draft or another window changes the editing workspace."
+            "Refresh": "Reload the selected run. Use this after the Draft Workbench saves a draft or another window changes the editing workspace."
         }
     },
     Enforcer: {
@@ -49,7 +49,7 @@ const guide = {
         fields: {
             "Item type / Item": "Select a chat law, observer binding, taskboard feature or law, job-life transition, or teeth program. The item is the existing entry to revise.",
             "Current editing pin / Sealed base": "The digest of the authority used for editing and the exact values the draft was based on. A newer editing pin makes an earlier approval stale.",
-            "Automatically seal validated tightenings on save": "Allows the operator’s save to adopt a proven tightening. Hermes proposals always wait for human review. The current seal path accepts added prerequisites on an otherwise identical mandatory chat law.",
+            "Automatically seal validated tightenings on save": "Allows the operator’s save to adopt a proven tightening. Agent proposals always wait for human review. The current seal path accepts added prerequisites on an otherwise identical mandatory chat law.",
             "id / statement / category / requires": "A law’s stable ID, requirement text, grouping, and mandatory prerequisites. In a taskboard law, each prerequisite also specifies which element it applies to.",
             "observer / check / case": "The evidence collector, the Rego check, and the scenario ID used by a case check. Other binding fields identify the corresponding evidence for their selected check.",
             "title / story / depends_on / extends": "The feature’s name and goal, features it needs, and features it can extend. Entity, endpoint, field, and scenario lists use structured JSON.",

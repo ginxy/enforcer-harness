@@ -19,22 +19,20 @@ See [docs/decisions/003-native-textual-harness.md](docs/decisions/003-native-tex
 
 ## Quick Start on Windows
 
-### Launch Directly From This Folder (Zero Global Changes)
+### Install Global `ehar` Command
 ```powershell
-.\ehar.exe --project "C:\work\my-project"
-```
-- **Default (`.\ehar.exe`)**: Launches the **Native Textual Cockpit TUI** immediately (`< 0.4 s`, no Hermes required, no unwanted browser pop-up). Automatically selects your remembered/default installed Planner and Builder and places the cursor straight in the prompt box.
-- **Inline Scrollback Mode (`.\ehar.exe --inline`)**: Runs directly inside your normal PowerShell scrollback with Rich streaming Markdown, Plan Card panels, and inline diff summaries.
-- **Browser Cockpit (`.\ehar.exe gui` or `.\ehar.exe --browser`)**: Opens the synchronized web GUI.
-
-### Optional Global Command Install (`ehar2` Side-by-Side or Replace `ehar`)
-```powershell
-# Install as `ehar2` alongside v1 without touching existing `ehar.exe`:
 .\scripts\install.ps1
-
-# Or replace global `ehar.exe` with v2:
-.\scripts\install.ps1 -ReplaceGlobalEhar
 ```
+Run `.\scripts\install.ps1` once from this repository to sync the Python environment (`textual`, `rich`, `jsonschema`, `pytest`), verify pinned OPA and Node, compile `ehar.exe` into `%LOCALAPPDATA%\EnforcerHarness\bin`, add it to your user `Path`, and set `EHAR_ROOT`.
+
+Then open a new PowerShell in any project folder and run:
+```powershell
+ehar
+```
+- **Default (`ehar`)**: Launches the **Native Textual Cockpit TUI** immediately (`< 0.4 s`, zero Hermes dependency, no unwanted browser pop-up). Automatically selects your remembered/default installed Planner and Builder and places the cursor straight in the prompt box.
+- **Inline Scrollback Mode (`ehar --inline`)**: Runs directly inside your normal PowerShell scrollback with Rich streaming Markdown, Plan Card panels, and inline diff summaries.
+- **Browser Cockpit (`ehar gui` or `ehar --browser`)**: Opens the synchronized web GUI.
+- **Explicit Project Folder (`ehar --project "C:\work\my-project"`)**: Targets a specific project directory without `cd`.
 
 ---
 
@@ -42,20 +40,20 @@ See [docs/decisions/003-native-textual-harness.md](docs/decisions/003-native-tex
 
 | Command | What It Does |
 |---|---|
-| `.\ehar.exe` | Opens the Native Textual Cockpit TUI (6 tabs + live SSE streaming + `@file` picker + `/` autocomplete) |
-| `.\ehar.exe --inline` | Opens the lightweight Rich scrollback REPL right in PowerShell |
-| `.\ehar.exe status` | Prints a formatted Rich summary of the active task, stage rail, check, and gate |
-| `.\ehar.exe diff` | Prints syntax-highlighted working-tree diffs (`in_scope` vs `unscoped`) and reverted `undone/` files |
-| `.\ehar.exe accounts` | Lists `agy`, `grok`, `codex`, and `claude` install & sign-in status |
-| `.\ehar.exe login <id>` | Opens the vendor CLI browser sign-in window (`agy`, `grok`, `codex`, `claude`) |
-| `.\ehar.exe plan "<request>"` | Starts a scoped read-only plan and streams progress inline |
-| `.\ehar.exe auto "<request>"` | Runs one unattended pass (plan -> gate -> build -> check) |
-| `.\ehar.exe goal "<request>" --attempts 8 --check "python -m pytest -q"` | Runs Goal mode until check & gate pass |
-| `.\ehar.exe ask "<question>" --run false-green` | Native subscription operator assistant for recorded LiH runs (replaces `ehar chat`) |
-| `.\ehar.exe gui` | Launches the synchronized browser cockpit |
-| `.\ehar.exe stop-daemon` | Cleanly stops a background cockpit daemon kept alive for unattended runs |
-| `.\ehar.exe build --run false-green --task "..."` | Runs the sealed-copy build & LiH verification runner |
-| `.\ehar.exe inspect --run false-green` | Prints the historical decision, rules, teeth, and authority pin |
+| `ehar` | Opens the Native Textual Cockpit TUI (6 tabs + live SSE streaming + `@file` picker + `/` autocomplete) |
+| `ehar --inline` | Opens the lightweight Rich scrollback REPL right in PowerShell |
+| `ehar status` | Prints a formatted Rich summary of the active task, stage rail, check, and gate |
+| `ehar diff` | Prints syntax-highlighted working-tree diffs (`in_scope` vs `unscoped`) and reverted `undone/` files |
+| `ehar accounts` | Lists `agy`, `grok`, `codex`, and `claude` install & sign-in status |
+| `ehar login <id>` | Opens the vendor CLI browser sign-in window (`agy`, `grok`, `codex`, `claude`) |
+| `ehar plan "<request>"` | Starts a scoped read-only plan and streams progress inline |
+| `ehar auto "<request>"` | Runs one unattended pass (plan -> gate -> build -> check) |
+| `ehar goal "<request>" --attempts 8 --check "python -m pytest -q"` | Runs Goal mode until check & gate pass |
+| `ehar ask "<question>" --run false-green` | Native subscription operator assistant for recorded LiH runs |
+| `ehar gui` | Launches the synchronized browser cockpit |
+| `ehar stop-daemon` | Cleanly stops a background cockpit daemon kept alive for unattended runs |
+| `ehar build --run false-green --task "..."` | Runs the sealed-copy build & LiH verification runner |
+| `ehar inspect --run false-green` | Prints the historical decision, rules, teeth, and authority pin |
 
 ---
 

@@ -34,7 +34,7 @@ def test_only_an_explicit_operator_override_seals_a_weakening(operator):
 
 
 def test_an_agent_offer_stores_nothing_and_the_operator_admits(operator):
-    offered = operator.execute("intact", "memory-draft", {"text": "Scenes live in MyScenes.", "proposed_by": "Hermes"})
+    offered = operator.execute("intact", "memory-draft", {"text": "Scenes live in MyScenes.", "proposed_by": "assistant"})
     assert offered["stored"] is False
     assert operator.execute("intact", "inspect", {})["memory_items"] == []
     with pytest.raises(ValueError):
@@ -44,5 +44,5 @@ def test_an_agent_offer_stores_nothing_and_the_operator_admits(operator):
     view = operator.execute("intact", "inspect", {})
     assert [i["text"] for i in view["memory_items"]] == ["Scenes live in MyScenes."]
     assert view["memory_startup"]["lines"] == ["Scenes live in MyScenes."]
-    assert view["activity"]["memory-draft"][0]["proposed_by"] == "Hermes"
+    assert view["activity"]["memory-draft"][0]["proposed_by"] == "assistant"
     assert operator.execute("intact", "memory-forget", {"id": stored["id"]}) == {"removed": True}

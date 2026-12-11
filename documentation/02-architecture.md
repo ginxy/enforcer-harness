@@ -121,6 +121,4 @@ Historical evidence is checked on read. Every artifact SHA-256 in the decision m
 
 `src/eh/cockpit_data.py` builds a single HTML file by inlining the LiH UI and a fixture payload. Tests use it to show the teeth gap and a refused weakening seal without a browser server. The operator cockpit is the other UI, `src/eh/ui`, served by `scripts/cockpit.py` and filled by `GET /api`.
 
-## Development board versus product runtime
 
-`scripts/board_watch.py` and `docs/board/` are how the building sessions woke the next review lane. A watcher prints one new `DONE` or `FAILED` line from `docs/board/inbox.log` and exits. That exit is the signal. The grok process exiting is not. The cursor lives at `%USERPROFILE%\.grok\long-running-background-tasks\eh-board.offset`. This watcher is not started by `ehar`.

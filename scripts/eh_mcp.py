@@ -1,4 +1,4 @@
-"""Stdio entry so Hermes and agy can start eh without PYTHONPATH."""
+"""Stdio entry so vendor CLIs can start the sealed eh MCP server without PYTHONPATH."""
 
 from __future__ import annotations
 
