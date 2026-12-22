@@ -58,6 +58,7 @@ SLASH_COMMANDS: list[tuple[str, str]] = [
     ("/model", "Override model: /model planner|worker|reviewer <id>"),
     ("/remember", "Store standing note: /remember <note>"),
     ("/theme", "Switch theme: /theme <name>"),
+    ("/gui", "Open the synchronized Browser Cockpit GUI"),
     ("/drive", "Continue halted auto/goal task"),
     ("/quit", "Quit cockpit"),
 ]
@@ -660,6 +661,9 @@ class EnforcerCockpitApp(App[None]):
         low = text.strip().lower()
         if low == "/quit":
             self.exit()
+            return
+        if low == "/gui":
+            self.action_open_browser()
             return
         if low.startswith("/theme"):
             _, _, arg = text.strip().partition(" ")

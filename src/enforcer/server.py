@@ -458,6 +458,13 @@ class EnforcerDaemon:
                             gate_required=bool(body.get("gate_required")),
                         )
                         action = result["action"]
+                        if action == "gui":
+                            url = f"http://{daemon.host}:{daemon.port}/"
+                            webbrowser.open(url)
+                            return self._send_json(
+                                HTTPStatus.OK,
+                                {"action": "gui", "url": url, "message": f"Browser Cockpit open at {url}"},
+                            )
                         if action == "theme":
                             return self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Theme applies in the TUI (F6 or /theme)."})
                         if action in ("remember", "model"):

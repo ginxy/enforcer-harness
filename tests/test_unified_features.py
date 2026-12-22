@@ -213,3 +213,41 @@ def test_daemon_unified_routes_ui_assets_and_client_sse(tmp_path: Path):
     finally:
         client.stop_sse()
         daemon.stop()
+
+
+def test_gui_slash_command_parser_and_api(tmp_path: Path, monkeypatch):
+    from enforcer.operator_prompt import parse_operator_prompt
+
+    assert parse_operator_prompt("/gui").action == "gui"
+    assert parse_operator_prompt("/gui extra").action == "error"
+
+    opened: list[str] = []
+    monkeypatch.setattr("enforcer.server.webbrowser.open", lambda url: opened.append(url) or True)
+
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    daemon = EnforcerDaemon(proj, tmp_path / "ws", port=0)
+    info = daemon.start()
+    client = CockpitClient(info["url"], token=info["token"])
+    try:
+        res = client.post_prompt("/gui")
+        assert res["action"] == "gui"
+        assert res["url"].startswith(info["url"])
+        assert opened == [res["url"]]
+    finally:
+        daemon.stop()
+
+
+@pytest.mark.asyncio
+async def test_tui_gui_slash_command_opens_browser(tmp_path: Path, monkeypatch):
+    from enforcer.tui.app import EnforcerCockpitApp
+
+    app = EnforcerCockpitApp(tmp_path, tmp_path / ".enforcer")
+    called: list[bool] = []
+    monkeypatch.setattr(app.client, "open_browser", lambda: called.append(True) or {"url": app.client.origin})
+    async with app.run_test(size=(110, 32)) as pilot:
+        for ch in "/gui":
+            await pilot.press(ch)
+        await pilot.press("enter")
+        await pilot.pause()
+        assert called == [True]

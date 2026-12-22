@@ -214,6 +214,11 @@ def main(argv: list[str] | None = None) -> int:
         except ContractError as exc:
             print(f"Refused: {exc}")
             return 2
+        if result["action"] == "gui":
+            info = ensure_daemon(project, workspace, port=args.port)
+            webbrowser.open(info["url"])
+            print(f"Browser Cockpit open at {info['url']}  (stop with: ehar stop-daemon)")
+            return 0
         if result["action"] == "theme":
             name = result["command"].theme or "the next theme"
             print(f"Theme {name} applies in the TUI (F6 or /theme).")

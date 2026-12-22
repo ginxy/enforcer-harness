@@ -20,9 +20,9 @@ from enforcer.types import ContractError
 _CHECK_FLAG = re.compile(r"(?:^|\s)--check(?:\s+|$)")
 _VERBS = (
     "/auto, /goal, /approve, /revise, /steer, /ask, /allow, /stop, /check, "
-    "/drive, /manual, /planner, /worker, /gate, /remember, /theme, /model"
+    "/drive, /manual, /planner, /worker, /gate, /remember, /theme, /model, /gui"
 )
-_CHROME = {"remember", "theme", "model"}
+_CHROME = {"remember", "theme", "model", "gui"}
 
 
 @dataclass(frozen=True)
@@ -70,7 +70,7 @@ def parse_operator_prompt(text: str) -> OperatorCommand:
     verb = token.lower()
     rest = rest.strip()
 
-    if verb in {"/approve", "/stop", "/drive", "/manual"}:
+    if verb in {"/approve", "/stop", "/drive", "/manual", "/gui"}:
         if rest:
             return OperatorCommand(action="error", error=f"{verb} takes no extra text.")
         return OperatorCommand(action=verb[1:])

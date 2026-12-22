@@ -32,7 +32,7 @@ ehar stop-daemon      # Cleanly stop a background daemon kept alive for active r
 One prompt line works across the CLI, TUI, and Browser Cockpit:
 1. A plain request plans read-only and waits. Nothing edits files until `/approve` (or clicking **Approve & Build**).
 2. `/auto <request> [--check <cmd>]` and `/goal <request> --check <cmd>` run unattended via the deterministic autopilot. The independent check command (or SHA-256 sealed gate) — never the model — decides acceptance.
-3. Interventions: `/approve`, `/revise <note>`, `/steer <correction>`, `/ask <question>`, `/allow <program>`, `/check <cmd>`, `/gate [require|prepare|attach]`, `/planner <lane>`, `/worker <lane>`, `/manual`, `/stop`, `/remember <note>`, `/theme <name>`.
+3. Interventions: `/approve`, `/revise <note>`, `/steer <correction>`, `/ask <question>`, `/allow <program>`, `/check <cmd>`, `/gate [require|prepare|attach]`, `/planner <lane>`, `/worker <lane>`, `/manual`, `/stop`, `/remember <note>`, `/theme <name>`, `/gui`.
 
 ## 6 Synchronized Cockpit Views (Browser GUI & Textual TUI)
 1. **Task & Flow**: Interactive SVG workflow DAG, rounds timeline, safeguard mini-tiles, Now banner with contextual actions, plan card, voice-filtered conversation, live SSE stream, and turn inspector.

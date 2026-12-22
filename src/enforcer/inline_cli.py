@@ -176,7 +176,7 @@ def run_inline_repl(origin: str, token: str, project_dir: Path) -> int:
 
     con.print(Panel(
         f"Enforcer Harness v{__version__} · Inline REPL\nProject: {project_dir}\nDaemon: {origin}\n"
-        "Type a task request, /auto, /goal, /approve, /revise, /steer, /stop, or /quit.",
+        "Type a task request, /auto, /goal, /approve, /revise, /steer, /stop, /gui, or /quit.",
         border_style="bright_magenta",
     ))
     client.start_sse(on_event)
@@ -190,6 +190,13 @@ def run_inline_repl(origin: str, token: str, project_dir: Path) -> int:
                 continue
             if line.lower() in ("/quit", "/exit"):
                 break
+            if line.lower() == "/gui":
+                try:
+                    res = client.open_browser()
+                    con.print(f"[green]Browser Cockpit open at {res.get('url', origin)}[/green]")
+                except Exception as exc:
+                    con.print(f"[red]{exc}[/red]")
+                continue
             if line.lower() == "/status":
                 snap = client.status()
                 task = snap.get("task")
