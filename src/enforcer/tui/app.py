@@ -24,6 +24,7 @@ from rich.text import Text
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
+from textual.events import Key
 from textual.message import Message
 from textual.widgets import Button, Footer, Input, OptionList, Static, TabbedContent, TabPane
 from textual.widgets.option_list import Option
@@ -32,6 +33,7 @@ from enforcer import __version__
 from enforcer.accounts import LANES, WORKERS
 from enforcer.client import CockpitClient
 from enforcer.server import EnforcerDaemon
+from enforcer.task_guide import task_guide
 from enforcer.tui.modals import (
     CheckEditorModal,
     FilePickerModal,
@@ -124,7 +126,8 @@ class EnforcerCockpitApp(App[None]):
         self._stream_buf: str = ""
         self._last_stream_render: float = 0.0
         self._history: list[str] = []
-        self._history_idx: int = -1
+        self._history_idx = -1
+        self._draft = ""
         self._sse_live: bool = False
         self._action_map: dict[str, tuple[str, dict[str, Any]]] = {}
 
@@ -165,7 +168,7 @@ class EnforcerCockpitApp(App[None]):
                 with Horizontal(id="task_body"):
                     with VerticalScroll(id="task_left"):
                         yield Static("Loading…", id="view-task")
-                    with Vertical(id="task_right"):
+                    with Vertical(id="task_right", classes="hidden"):
                         yield Static("Live Tool & Safeguard Feed", classes="section_title")
                         with VerticalScroll(classes="pane-box"):
                             yield Static("No activity yet.", id="view-ticker")
@@ -189,11 +192,11 @@ class EnforcerCockpitApp(App[None]):
 
         with Vertical(id="prompt-bar"):
             yield Input(
-                placeholder="Task request · /auto req · /goal req --check cmd · /approve · /revise · /steer · /ask · /stop · /theme",
+                placeholder="Describe a task to plan it, or type / for commands",
                 id="cmd-input",
             )
             yield Static(
-                "Enter Send · F2 Planner · F3 Builder · F4 Mode · F5 Refresh · F6 Theme · Ctrl+Y Approve · Ctrl+\\ Split · Ctrl+Q Quit",
+                "Enter Send · ↑↓ History · / Commands · Ctrl+O File · F4 Mode · F5 Refresh",
                 id="composer_hint",
             )
         yield Footer()
@@ -240,13 +243,15 @@ class EnforcerCockpitApp(App[None]):
         if ev == "state":
             if data.get("project") and "tasks" in data:
                 self._status = data
-                self._stream_buf = str(data.get("stream") or self._stream_buf)
+                self._stream_buf = str(data.get("stream") or "")
                 self._render_header_and_banner()
                 self._render_task_tab()
             else:
                 self._refresh_status_only()
             return
         if ev == "task.text":
+            if data.get("task_id") and data["task_id"] != (self._status.get("task") or {}).get("task_id"):
+                return
             chunk = str(data.get("text") or "")
             if chunk:
                 self._stream_buf = (self._stream_buf + chunk)[-8000:]
@@ -270,6 +275,7 @@ class EnforcerCockpitApp(App[None]):
     def _refresh_status_only(self) -> None:
         try:
             self._status = self.client.status()
+            self._stream_buf = str(self._status.get("stream") or "")
             self._render_header_and_banner()
             self._render_task_tab()
         except Exception as exc:
@@ -307,39 +313,64 @@ class EnforcerCockpitApp(App[None]):
         banner = self.query_one("#now_banner", Vertical)
         for cls in ("tone-you", "tone-work", "tone-done", "tone-bad"):
             banner.remove_class(cls)
-        title = "What do you want done?"
-        desc = "Type a task request below. Nothing edits files until approved (or use /auto or /goal)."
+        guide = task_guide(task)
+        title = guide["question"]
+        desc = "Start with a read-only plan. Review the files and steps before approving edits."
         tone = "tone-you"
         buttons: list[tuple[str, str, str, dict[str, Any]]] = []
         if task:
             tid = task["task_id"]
             if p in ("Planning", "Discussing", "Executing", "Checking", "Reviewing"):
                 tone = "tone-work"
-                title = f"{p} · {tid}"
-                desc = "Read-only turn active." if p != "Executing" else "Scoped strictly to approved plan files."
+                title = f"{p} | Round {task.get('round', 0)}"
+                desc = {"Executing": "Building within the approved scope.",
+                        "Checking": "Running independent verification."}.get(p, "Read-only turn active.")
+                desc = guide["progress"][:170] or desc
                 buttons.append(("Stop [Ctrl+X]", "stop", "error", {"tid": tid}))
             elif p == "Plan ready":
                 tone = "tone-you"
-                title = f"Plan ready for approval · {tid}"
-                desc = f"{len((spec or {}).get('files') or [])} file(s) scoped · Press Ctrl+Y or click Approve."
-                buttons.append(("Approve & Build", "approve", "primary", {"tid": tid}))
+                if self._needs_gate(task):
+                    draft = (task.get("auto") or {}).get("gate_draft")
+                    title = "Sealed rules required before approval"
+                    desc = "Review the checks in Task (Alt+1) before attaching it." if draft else "Prepare a gate to define how this build will be verified."
+                    label, action = ("Attach gate", "gate-attach") if draft else ("Prepare gate", "gate-prepare")
+                    buttons.append((label, action, "primary", {"tid": tid}))
+                else:
+                    title = "Review the plan"
+                    desc = f"{len((spec or {}).get('files') or [])} file(s) in scope. Ctrl+Y approves and starts the build."
+                    buttons.append(("Approve & Build", "approve", "primary", {"tid": tid}))
+                buttons.append(("Revise plan", "revise", "default", {"tid": tid}))
+            elif p == "Worker finished":
+                title = "Build finished · verification pending"
+                desc = "Review the changes with Alt+2. Press Ctrl+T to set a check."
+                if has_chk:
+                    desc = "Review the changes with Alt+2 or run the configured check."
+                    buttons.append(("Run check", "check", "primary", {"tid": tid}))
             elif p in ("Check passed", "Gate DONE"):
                 tone = "tone-done"
-                title = f"Done · {p} ({tid})"
+                title = "Automated checks passed" if guide["manual"] else p
+                if guide["manual"]:
+                    tone = "tone-you"
                 desc = f"Check passed: {task.get('check_cmd') or 'sealed gate'}"
-                if has_chk:
+                if guide["manual"]:
+                    desc = "Manual review remains. See the verification details below."
+                if has_chk or task.get("authority_pin"):
                     buttons.append(("Re-run Check", "check", "default", {"tid": tid}))
             elif p in ("Check failed", "Gate BLOCKED", "Worker blocked", "Failed", "Interrupted"):
                 tone = "tone-bad"
-                title = f"{p} · {tid}"
+                title = f"{p} | Round {task.get('round', 0)}"
                 desc = str(task.get("blocker") or task.get("error") or "Inspect activity feed.")[:220]
                 asked = task.get("asked_programs") or []
                 if asked:
                     buttons.append((f"Allow {asked[0]}", "allow-program", "primary", {"tid": tid, "program": asked[0]}))
                 buttons.append(("Revise", "revise", "default", {"tid": tid}))
+            else:
+                title = p or "Task created"
+                desc = guide["progress"] or task.get("request", "")
+            title = f"{guide['question']}  {title}"
         banner.add_class(tone)
         self.query_one("#now_title", Static).update(title)
-        self.query_one("#now_text", Static).update(desc)
+        self.query_one("#now_text", Static).update(Text(desc))
         act_row = self.query_one("#now_actions", Horizontal)
         act_row.remove_children()
         self._action_map = {}
@@ -352,12 +383,28 @@ class EnforcerCockpitApp(App[None]):
         task = self._status.get("task")
         if not task:
             self.query_one("#view-task", Static).update(
-                Panel("No tasks yet.\n\nType a plain request below to plan read-only, or:\n  /auto <request> --check <cmd>\n  /goal <request> --check <cmd>", title="Welcome to Enforcer Harness", border_style="cyan")
+                Panel(
+                    "Try a request like 'Find out why the login test fails.'\n\n"
+                    "Ctrl+O adds a project file. F4 opens unattended modes.\n"
+                    "Ctrl+\\ toggles the live safeguard feed.",
+                    title="Start a task", border_style="cyan",
+                )
             )
             self.query_one("#view-ticker", Static).update("No activity yet.")
             return
 
+        guide = task_guide(task)
         parts: list[Any] = []
+        if task.get("request"):
+            parts.append(Text(task["request"], style="bold"))
+        if guide["stage"] == 3:
+            body = Text(guide["evidence"] or task.get("phase", ""))
+            for item in guide["manual"]:
+                body.append(f"\nManual review: {item}", style="yellow")
+            body.append("\nAlt+2 reviews all working-tree changes.", style="dim")
+            parts.append(Panel(body, title="Verification", border_style="cyan"))
+        if guide["stage"] == 2 and self._stream_buf.strip() and task.get("phase") in ("Planning", "Discussing", "Executing"):
+            parts.append(Panel(Text(self._stream_buf[-1500:]), title="Live output", border_style="bright_cyan"))
         spec = task.get("spec")
         if spec:
             s_tbl = Table.grid(padding=(0, 2))
@@ -372,17 +419,23 @@ class EnforcerCockpitApp(App[None]):
             steps = "\n".join(f"  {i + 1}. {st}" for i, st in enumerate(spec.get("steps") or []))
             parts.append(Panel(Group(s_tbl, Text(steps, style="dim") if steps else Text("")), title=f"Plan · rev {task.get('revision', 0)}", border_style="magenta"))
 
+        draft = (task.get("auto") or {}).get("gate_draft")
+        if draft and self._needs_gate(task):
+            details = Text()
+            for check in draft.get("checks") or []:
+                details.append("Check: " + " | ".join(f"{k}={v}" for k, v in check.items()) + "\n")
+            for item in draft.get("manual") or []:
+                details.append(f"Manual review: {item}\n")
+            details.append(f"SHA-256: {draft.get('pin', '')}", style="dim")
+            parts.insert(0, Panel(details, title="Proposed verification", border_style="cyan"))
+
         # Messages
         msgs = task.get("messages") or []
         if msgs:
             for m in msgs[-18:]:
                 role = m.get("role", "Agent")
                 color = {"You": "cyan", "Planner": "magenta", "Builder": "green", "Harness": "yellow"}.get(role, "white")
-                parts.append(Panel(str(m.get("text") or "")[:1500], title=f"{role} · R{m.get('round', 0)}", border_style=color))
-
-        # Live stream
-        if task.get("phase") in ("Planning", "Discussing", "Executing") and self._stream_buf.strip():
-            parts.append(Panel(self._stream_buf[-2500:], title="Live Stream", border_style="bright_cyan"))
+                parts.append(Panel(Text(str(m.get("text") or "")), title=f"{role} · R{m.get('round', 0)}", border_style=color))
 
         self.query_one("#view-task", Static).update(Group(*parts) if parts else "Waiting for output…")
 
@@ -505,13 +558,32 @@ class EnforcerCockpitApp(App[None]):
 
     def action_refresh_all(self) -> None:
         self._refresh_status_only()
-        self._render_diff_tab()
-        self._render_teeth_tab()
-        self._render_rules_tab()
-        self._render_memory_tab()
-        self._render_accounts_tab()
+        self._refresh_active_tab()
+
+    def on_tabbed_content_tab_activated(self, event: TabbedContent.TabActivated) -> None:
+        if event.tabbed_content.id == "main_tabs":
+            self._refresh_active_tab()
+
+    def _refresh_active_tab(self) -> None:
+        render = {
+            "tab-diff": self._render_diff_tab,
+            "tab-teeth": self._render_teeth_tab,
+            "tab-rules": self._render_rules_tab,
+            "tab-memory": self._render_memory_tab,
+            "tab-accounts": self._render_accounts_tab,
+        }.get(self.query_one("#main_tabs", TabbedContent).active)
+        if render:
+            render()
+
+    @staticmethod
+    def _needs_gate(task: dict) -> bool:
+        return bool((task.get("gate_required") or (task.get("spec") or {}).get("requires_gate"))
+                    and not task.get("authority"))
 
     def action_approve_task(self) -> None:
+        if self._needs_gate(self._status.get("task") or {}):
+            self.notify("Prepare and attach the required gate before approval.", severity="warning")
+            return
         self._run_line("/approve")
 
     def action_stop_task(self) -> None:
@@ -556,6 +628,27 @@ class EnforcerCockpitApp(App[None]):
 
     def action_pick_mode(self) -> None:
         task = self._status.get("task") or {}
+
+        if not task.get("task_id"):
+            def prepare(mode: str | None) -> None:
+                if mode is None:
+                    return
+                inp = self.query_one("#cmd-input", Input)
+                draft = inp.value
+                for prefix in ("/auto ", "/goal "):
+                    if draft.startswith(prefix):
+                        draft = draft[len(prefix):]
+                        break
+                inp.value = ("" if mode == "manual" else f"/{mode} ") + draft
+                inp.cursor_position = len(inp.value)
+                inp.focus()
+
+            self.push_screen(PickerModal("Start a task", [
+                ("manual", "Plan first · wait for approval"),
+                ("auto", "Automatic · one unattended pass"),
+                ("goal", "Goal · retry until verified (add --check command)"),
+            ], "This edits your draft. Press Enter in the prompt to send."), prepare)
+            return
 
         def done(res: dict | None) -> None:
             if res is None:
@@ -615,15 +708,46 @@ class EnforcerCockpitApp(App[None]):
         try:
             if act == "revise":
                 inp = self.query_one("#cmd-input", Input)
-                inp.value = "/revise "
+                if not inp.value.startswith("/revise "):
+                    inp.value = "/revise " + inp.value
+                inp.cursor_position = len(inp.value)
                 inp.focus()
                 return
             body = {"program": meta["program"]} if act == "allow-program" else {}
-            self.client.task_action(tid, act, body)
-            self.notify(f"{act} sent.")
+            result = self.client.task_action(tid, act, body)
+            if act == "gate-attach" and not result.get("attached"):
+                self.notify("Gate was not attached. Review the checks in Task.", severity="warning")
+            else:
+                self.notify(f"{act} sent.")
             self._refresh_status_only()
         except Exception as exc:
             self.notify(str(exc), severity="error")
+
+    def on_key(self, event: Key) -> None:
+        inp = self.focused
+        if not isinstance(inp, Input) or inp.id != "cmd-input":
+            return
+        menu = self.query_one("#slash_suggestions", OptionList)
+        if not menu.has_class("hidden"):
+            if event.key == "escape":
+                menu.add_class("hidden")
+            elif event.key == "tab":
+                menu.action_select()
+            elif event.key in ("up", "down"):
+                menu.action_cursor_up() if event.key == "up" else menu.action_cursor_down()
+            else:
+                return
+        elif event.key in ("up", "down") and self._history:
+            if self._history_idx == -1:
+                self._draft = inp.value
+            delta = 1 if event.key == "up" else -1
+            self._history_idx = max(-1, min(len(self._history) - 1, self._history_idx + delta))
+            inp.value = self._draft if self._history_idx < 0 else self._history[-1 - self._history_idx]
+            inp.cursor_position = len(inp.value)
+        else:
+            return
+        event.stop()
+        event.prevent_default()
 
     def on_input_changed(self, event: Input.Changed) -> None:
         if event.input.id != "cmd-input":
@@ -634,7 +758,8 @@ class EnforcerCockpitApp(App[None]):
             matches = [(cmd, desc) for cmd, desc in SLASH_COMMANDS if cmd.startswith(val.lower())]
             if matches:
                 ol.clear_options()
-                ol.add_options([Option(f"{cmd:<12} {desc}", id=cmd) for cmd, desc in matches[:10]])
+                ol.add_options([Option(f"{cmd:<12} {desc}", id=cmd) for cmd, desc in matches])
+                ol.highlighted = 0
                 ol.remove_class("hidden")
                 return
         ol.add_class("hidden")
@@ -643,6 +768,7 @@ class EnforcerCockpitApp(App[None]):
         if event.option_list.id == "slash_suggestions" and event.option.id:
             inp = self.query_one("#cmd-input", Input)
             inp.value = str(event.option.id) + " "
+            inp.cursor_position = len(inp.value)
             event.option_list.add_class("hidden")
             inp.focus()
 
@@ -653,7 +779,9 @@ class EnforcerCockpitApp(App[None]):
         event.input.value = ""
         self.query_one("#slash_suggestions", OptionList).add_class("hidden")
         if text:
-            self._history.append(text)
+            if not self._history or self._history[-1] != text:
+                self._history.append(text)
+                del self._history[:-100]
             self._history_idx = -1
             self._run_line(text)
 

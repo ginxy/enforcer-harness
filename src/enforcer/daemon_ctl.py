@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import socket
 import subprocess
 import sys
@@ -86,9 +87,13 @@ def ensure_daemon(project_dir: Path, workspace_dir: Path, *, port: int | None = 
         "--port",
         str(target_port),
     ]
+    # Windows virtualenv launchers spawn a second Python process. Its PID
+    # differs from Popen.pid, so identify this launch across the wrapper.
+    launch_id = secrets.token_hex(16)
     with log_path.open("ab") as log_fh:
         proc = subprocess.Popen(
             cmd,
+            env={**os.environ, "EHAR_DAEMON_LAUNCH_ID": launch_id},
             stdin=subprocess.DEVNULL,
             stdout=log_fh,
             stderr=log_fh,
@@ -101,9 +106,12 @@ def ensure_daemon(project_dir: Path, workspace_dir: Path, *, port: int | None = 
         if proc.poll() is not None:
             raise RuntimeError(f"Daemon exited prematurely (code {proc.returncode}). Check {log_path}")
         meta = read_daemon_meta(ws)
-        if meta and meta.get("url") and meta.get("token") and int(meta.get("pid") or 0) == proc.pid:
+        if meta and meta.get("url") and meta.get("token") and meta.get("launch_id") == launch_id:
             health = _probe_health(str(meta["url"]))
-            if health and health.get("ok"):
+            if (health and health.get("ok") and health.get("pid") == meta.get("pid")
+                    and health.get("protocol") == PROTOCOL_VERSION
+                    and Path(health["project"]).resolve() == proj
+                    and Path(health["workspace"]).resolve() == ws):
                 return {**meta, "started_by_us": True}
         time.sleep(0.15)
     raise RuntimeError(f"Daemon did not start within 15s. Check {log_path}")

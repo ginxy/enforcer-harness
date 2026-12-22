@@ -16,7 +16,7 @@
     </div>
     <div class="pills">
       <span id="sse-pill" class="pill">SSE connecting…</span>
-      <span id="teeth-pill" class="pill">Teeth …</span>
+      <span id="teeth-pill" class="pill hidden">Teeth …</span>
       <span id="audit-pill" class="pill">Audit …</span>
       <span id="cpu-pill" class="pill">CPU …</span>
       <button id="btn-global-refresh" class="ghost sm">Refresh</button>
@@ -35,7 +35,7 @@
   <main>
     <!-- TAB 1: TASK & FLOW -->
     <section id="panel-task" class="panel active">
-      <div class="task-layout">
+      <div class="task-layout empty">
         <aside class="task-sidebar">
           <div class="card compact">
             <div class="sidebar-head">
@@ -63,21 +63,36 @@
         </aside>
 
         <div class="task-main">
+          <ol class="journey" aria-label="Task progress">
+            <li>Request</li><li>Plan</li><li>Progress</li><li>Result</li>
+          </ol>
           <section id="now-banner" class="now-banner tone-you" aria-live="polite">
+            <div id="goal-text"></div>
+            <div id="guide-question" class="eyebrow"></div>
             <div class="now-head">
               <h2 id="now-title">What do you want done?</h2>
               <span id="usage-pill" class="pill hidden"></span>
             </div>
             <p id="now-text" class="now-text">Describe your task below. Nothing changes until you approve the plan (or run /auto or /goal).</p>
+            <p class="muted" id="latest-event"></p>
             <div id="now-actions" class="now-actions"></div>
             <div id="task-status" class="status-note"></div>
           </section>
 
-          <section id="plan-card" class="card hidden">
-            <div class="card-head">
+          <section id="evidence" class="card hidden">
+            <div class="card-head"><h2>Verification</h2><button id="review-diff">Review working-tree changes</button></div>
+            <pre id="evidence-text" class="stream-pre"></pre>
+            <div id="manual-items"></div>
+            <div class="prompt-row hidden" id="verify-row">
+              <input id="verify-command" aria-label="Independent check" placeholder="Check command, e.g. python -m pytest -q">
+              <button id="verify-run" class="primary">Run check</button>
+            </div>
+          </section>
+          <details id="plan-card" class="card hidden">
+            <summary class="card-head">
               <h2 id="plan-title">Approved Plan</h2>
               <span id="plan-meta" class="muted"></span>
-            </div>
+            </summary>
             <p id="plan-summary" class="plan-summary"></p>
             <div class="plan-grid">
               <div>
@@ -92,6 +107,45 @@
             <h4>Steps</h4>
             <ol id="plan-steps" class="plan-steps"></ol>
             <div id="plan-check-row" class="meta-line"></div>
+          </details>
+
+          <section class="card composer-card">
+            <div class="composer-controls">
+              <label>Mode
+                <select id="mode">
+                  <option value="">Step-by-step</option>
+                  <option value="auto">Automatic (/auto)</option>
+                  <option value="goal">Goal (/goal)</option>
+                </select>
+              </label>
+              <label id="max-rounds-wrap" class="hidden">Max
+                <input id="max-rounds" type="number" min="1" max="200" value="8" class="num-in">
+              </label>
+            </div>
+            <details class="settings">
+              <summary>Verification and model settings</summary>
+              <div class="composer-controls">
+              <label>Planner
+                <select id="planner"></select>
+              </label>
+              <input id="planner-model" list="model-suggestions" placeholder="Planner model override">
+              <label>Builder
+                <select id="worker"></select>
+              </label>
+              <input id="worker-model" list="model-suggestions" placeholder="Builder model override">
+              <datalist id="model-suggestions"></datalist>
+              </div>
+            <div class="composer-row">
+              <input id="check-cmd" placeholder="Independent check command (optional, e.g. python -m pytest -q)">
+              <label class="toggle"><input type="checkbox" id="require-gate"> Require sealed rules</label>
+            </div>
+            <div id="detected-tests" class="chips hidden"></div>
+            </details>
+            <div class="prompt-row">
+              <input id="prompt-line" class="prompt-line" aria-label="Request" placeholder="Describe the outcome you want, or type /help">
+              <button id="btn-prompt" class="primary">Send</button>
+              <button id="btn-steer" class="ghost">Steer</button>
+            </div>
           </section>
 
           <section class="card thread-card">
@@ -116,40 +170,6 @@
               <summary id="turns-summary">Turn Inspector (0 turns)</summary>
               <div id="turns-list" class="turns-list"></div>
             </details>
-          </section>
-
-          <section class="card composer-card">
-            <div class="composer-controls">
-              <label>Mode
-                <select id="mode">
-                  <option value="">Step-by-step</option>
-                  <option value="auto">Automatic (/auto)</option>
-                  <option value="goal">Goal (/goal)</option>
-                </select>
-              </label>
-              <label id="max-rounds-wrap" class="hidden">Max
-                <input id="max-rounds" type="number" min="1" max="200" value="8" class="num-in">
-              </label>
-              <label>Planner
-                <select id="planner"></select>
-              </label>
-              <input id="planner-model" list="model-suggestions" placeholder="Planner model override">
-              <label>Builder
-                <select id="worker"></select>
-              </label>
-              <input id="worker-model" list="model-suggestions" placeholder="Builder model override">
-              <datalist id="model-suggestions"></datalist>
-            </div>
-            <div class="composer-row">
-              <input id="check-cmd" placeholder="Independent check command (optional, e.g. python -m pytest -q)">
-              <label class="toggle"><input type="checkbox" id="require-gate"> Require sealed rules</label>
-            </div>
-            <div id="detected-tests" class="chips hidden"></div>
-            <div class="prompt-row">
-              <input id="prompt-line" class="prompt-line" placeholder="Describe a task · /auto req · /goal req --check cmd · /approve · /revise note · /ask q · /steer note · /stop">
-              <button id="btn-prompt" class="primary">Send</button>
-              <button id="btn-steer" class="ghost">Steer</button>
-            </div>
           </section>
 
           <details id="activity-details" class="card compact">

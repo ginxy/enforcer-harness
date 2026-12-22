@@ -31,6 +31,10 @@
 
   let currentTaskId = "";
   let currentTask = null;
+  let snapshot = {};
+  let composing = false;
+  let selectedId = "";
+  let requestSeq = 0;
   let voiceFilter = "all";
   let liveStreamBuf = "";
   let statusRefreshTimer = null;
@@ -55,7 +59,7 @@
       if (btn.dataset.tab === "diff") refreshDiff();
       if (btn.dataset.tab === "safeguards") refreshTeeth();
       if (btn.dataset.tab === "rules") { refreshDrafts(); refreshMcp(); }
-      if (btn.dataset.tab === "memory") refreshMemory($("#mem-query").value);
+      if (btn.dataset.tab === "memory") { refreshMemory($("#mem-query").value); refreshCatalogs(); }
       if (btn.dataset.tab === "accounts") { refreshAccounts(false); refreshAudit(); }
     });
   });
@@ -71,6 +75,7 @@
   });
 
   $("#mode").addEventListener("change", () => {
+    if ($("#mode").value === "goal") $(".settings").open = true;
     $("#max-rounds-wrap").classList.toggle("hidden", $("#mode").value !== "goal");
   });
 
@@ -97,8 +102,8 @@
     if (!task) {
       return {
         tone: "you",
-        title: "What do you want done?",
-        text: "Describe your task below. The planner works read-only first; nothing edits files until you approve (or run /auto or /goal).",
+        title: "What do you want accomplished?",
+        text: "Describe the outcome. Step-by-step mode shows you the plan before any edits.",
         actions: [],
       };
     }
@@ -115,7 +120,7 @@
       actions.push({ label: "Stop", cls: "danger", fn: () => taskAction("stop") });
       return {
         tone: "work",
-        title: `${p} · ${task.task_id}`,
+        title: `${p} | Round ${task.round || 0}`,
         text: p === "Executing"
           ? `Builder is editing only approved plan files (${((task.spec && task.spec.files) || []).join(", ")}).`
           : p === "Checking"
@@ -137,7 +142,7 @@
       } else {
         actions.push({ label: "Approve & Build", cls: "primary", fn: () => taskAction("approve") });
       }
-      actions.push({ label: "Revise Plan", cls: "ghost", fn: () => $("#prompt-line").focus() });
+      actions.push({ label: "Revise Plan", cls: "ghost", fn: () => draftCommand("/revise ") });
       return {
         tone: "you",
         title: needGate ? "Sealed rules required before building" : "Plan ready for your approval",
@@ -173,10 +178,47 @@
       return { tone: "bad", title: p, text: (task.blocker || task.error || "Inspect the activity log below.").slice(0, 600), actions };
     }
     if (task.check_cmd) actions.push({ label: "Run Check", cls: "primary", fn: () => taskAction("check") });
-    return { tone: "done", title: p, text: "Builder finished. Configure or run a check command to verify.", actions };
+    return { tone: "you", title: p, text: p === "Worker finished" ? "Review the changes and run an independent check below." : task.request, actions };
+  }
+
+  function draftCommand(prefix) {
+    const input = $("#prompt-line");
+    if (!input.value.startsWith(prefix)) input.value = prefix + input.value;
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }
+
+  function renderGuide(task, guide) {
+    $(".task-layout").classList.toggle("empty", !task);
+    const step = task ? (guide.stage ?? (task.phase === "Plan ready" ? 1 : 2)) : 0;
+    document.querySelectorAll(".journey li").forEach((item, index) => {
+      item.classList.toggle("past", index < step);
+      if (index === step) item.setAttribute("aria-current", "step");
+      else item.removeAttribute("aria-current");
+    });
+    $("#guide-question").textContent = task ? guide.question || "" : "";
+    $("#evidence").classList.toggle("hidden", step !== 3);
+    $("#evidence-text").textContent = guide.evidence || "";
+    $("#manual-items").replaceChildren(...(guide.manual || []).map(item => el("p", "Manual review: " + item)));
+    $("#verify-row").classList.toggle("hidden", !task || task.phase !== "Worker finished" || !!task.check_cmd);
+    if ($("#verify-command").dataset.task !== currentTaskId) {
+      $("#verify-command").value = "";
+      $("#verify-command").dataset.task = currentTaskId;
+    }
+    $("#btn-steer").classList.toggle("hidden", !task || !["Executing", "Planning"].includes(task.phase));
+    $("#plan-card").classList.toggle("past-plan", step === 3);
+    const plan = $("#plan-card");
+    const context = currentTaskId + "/" + step + "/" + (task?.revision || 0);
+    if (plan.dataset.context !== context) {
+      plan.open = step === 1;
+      plan.dataset.context = context;
+    }
   }
 
   function renderStatus(data) {
+    snapshot = data;
+    if (composing) data = { ...data, task: null, guide: {}, stream: "", usage: {} };
+    if (!composing && selectedId && data.task?.task_id !== selectedId) return;
     $("#version-badge").textContent = `v${data.version || "3"}`;
     $("#project-path").textContent = data.project || "";
     $("#project-path").title = data.project || "";
@@ -206,9 +248,11 @@
     }
 
     const task = data.task || null;
+    if (currentTask?.task_id !== task?.task_id) liveStreamBuf = "";
     currentTask = task;
     currentTaskId = task ? task.task_id : "";
     hist.value = currentTaskId;
+    renderGuide(task, data.guide || {});
 
     // Detected test chips
     const dt = $("#detected-tests");
@@ -232,10 +276,17 @@
 
     // Now banner
     const banner = computeBanner(task);
+    if (data.guide?.manual?.length && task?.phase === "Gate DONE") {
+      banner.title = "Automated checks passed";
+      banner.text = "Complete the manual review items below.";
+      banner.tone = "you";
+    }
     const bEl = $("#now-banner");
     bEl.className = `now-banner tone-${banner.tone}`;
     $("#now-title").textContent = banner.title;
     $("#now-text").textContent = banner.text;
+    $("#goal-text").textContent = task?.request || "";
+    $("#latest-event").textContent = data.guide?.stage === 2 ? data.guide.progress || "" : "";
     const actBox = $("#now-actions");
     actBox.replaceChildren();
     for (const a of banner.actions) {
@@ -295,7 +346,13 @@
       pProgs.replaceChildren(...((spec.programs || []).length ? spec.programs.map((p) => el("span", p, "chip")) : [el("span", "none", "muted")]));
       const pSteps = $("#plan-steps");
       pSteps.replaceChildren(...(spec.steps || []).map((s) => el("li", s)));
-      $("#plan-check-row").textContent = task.check_cmd ? `Locked check: ${task.check_cmd}` : "No check command set.";
+      const checkRow = $("#plan-check-row");
+      checkRow.textContent = task.check_cmd ? `Independent check: ${task.check_cmd}` : task.authority ? "Sealed gate attached." : "No check command set.";
+      if (task.auto?.gate_draft || task.authority) {
+        const review = el("button", "Review sealed rules", "sm");
+        review.onclick = () => $('.tab[data-tab="rules"]').click();
+        checkRow.append(" ", review);
+      }
     } else {
       pCard.classList.add("hidden");
     }
@@ -432,13 +489,15 @@
       tbl.appendChild(tb);
       wrap.appendChild(tbl);
     }
+    for (const item of draft?.manual || []) wrap.append(el("p", "Manual review: " + item));
     body.replaceChildren(wrap);
   }
 
   async function refreshStatus(taskId = "") {
+    const seq = ++requestSeq;
     try {
       const data = await getJson("/api/status" + (taskId ? `?id=${encodeURIComponent(taskId)}` : ""));
-      renderStatus(data);
+      if (seq === requestSeq) renderStatus(data);
     } catch (err) {
       $("#task-status").textContent = err.message;
     }
@@ -790,25 +849,42 @@
     $("#worker").dataset.touched = "1";
     postJson("/api/models", { worker: $("#worker").value }).catch(() => {});
   });
-  $("#task-history").addEventListener("change", () => {
-    currentTaskId = $("#task-history").value;
-    if (!currentTaskId) {
-      currentTask = null;
-      $("#prompt-line").focus();
-      renderStatus({ task: null, tasks: [], detected_tests: [] });
-      refreshStatus("");
-    } else {
-      refreshStatus(currentTaskId);
-    }
-  });
-  $("#btn-new-task").addEventListener("click", () => {
+  function chooseTask(id) {
+    selectedId = id;
+    composing = !id;
+    ++requestSeq;
     currentTaskId = "";
     currentTask = null;
-    $("#task-history").value = "";
-    $("#prompt-line").focus();
+    liveStreamBuf = "";
+    $("#task-status").textContent = "";
+    if (id) {
+      $("#now-actions").replaceChildren();
+      refreshStatus(id);
+    } else {
+      $("#mode").value = "";
+      $("#mode").dispatchEvent(new Event("change"));
+      $("#check-cmd").value = "";
+      $("#require-gate").checked = false;
+      renderStatus(snapshot);
+      $("#prompt-line").focus();
+    }
+  }
+  $("#task-history").addEventListener("change", () => chooseTask($("#task-history").value));
+  $("#btn-new-task").addEventListener("click", () => chooseTask(""));
+  $("#review-diff").addEventListener("click", () => $('.tab[data-tab="diff"]').click());
+  $("#verify-run").addEventListener("click", () => {
+    const cmd = $("#verify-command").value.trim();
+    if (cmd) taskAction("check", { check_cmd: cmd });
+    else $("#verify-command").focus();
   });
 
   $("#btn-prompt").addEventListener("click", async () => {
+    if (selectedId && !currentTask) return;
+    if (!snapshot.guide && $("#prompt-line").value.trim().startsWith("/") &&
+        currentTaskId !== snapshot.tasks?.[0]?.task_id) {
+      $("#task-status").textContent = "Restart the project daemon before sending commands to a selected task.";
+      return;
+    }
     const raw = $("#prompt-line").value.trim();
     if (!raw) return;
     let text = raw;
@@ -821,6 +897,8 @@
     try {
       const res = await postJson("/api/prompt", {
         text,
+        selected_task: currentTaskId,
+        max_rounds: Number($("#max-rounds").value) || 8,
         planner: $("#planner").value,
         planner_model: $("#planner-model").value.trim(),
         worker: $("#worker").value,
@@ -830,7 +908,10 @@
       $("#task-status").textContent = res.message || res.action || "";
       $("#prompt-line").value = "";
       liveStreamBuf = "";
-      if (res.task_id) currentTaskId = res.task_id;
+      if (res.task_id) {
+        composing = false;
+        selectedId = currentTaskId = res.task_id;
+      }
       scheduleStatusRefresh();
     } catch (err) {
       $("#task-status").textContent = err.message;
@@ -905,7 +986,7 @@
   es.addEventListener("state", (e) => {
     try {
       const payload = JSON.parse(e.data);
-      if (payload.project && payload.tasks) {
+      if (payload.project && payload.tasks && (!selectedId || payload.task?.task_id === selectedId)) {
         renderStatus(payload);
       } else {
         scheduleStatusRefresh();
@@ -917,7 +998,7 @@
   es.addEventListener("task.text", (e) => {
     try {
       const d = JSON.parse(e.data);
-      if (!currentTaskId || d.task_id === currentTaskId) {
+      if (!composing && d.task_id === currentTaskId) {
         liveStreamBuf = (liveStreamBuf + (d.text || "")).slice(-12000);
         $("#live-bubble").classList.remove("hidden");
         $("#live-stream-text").textContent = liveStreamBuf;
@@ -949,7 +1030,4 @@
   // Boot
   refreshStatus("");
   refreshModels(false);
-  refreshTeeth();
-  refreshCatalogs();
-  refreshAudit();
 })();

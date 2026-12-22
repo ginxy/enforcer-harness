@@ -54,6 +54,7 @@ from enforcer.project_runs import ProjectRuns, project_tests
 from enforcer.runner import TaskRunner
 from enforcer.scheduler import EnforcerScheduler
 from enforcer.secrets_guard import redact_object
+from enforcer.task_guide import task_guide
 from enforcer.teeth import evaluate_teeth
 
 UI_DIR = Path(__file__).with_name("ui")
@@ -176,6 +177,7 @@ class CockpitState:
             "workspace": str(self.workspace_dir),
             "task": task,
             "tasks": summaries,
+            "guide": task_guide(task),
             "tasks_count": len(summaries),
             "stream": stream,
             "usage": usage,
@@ -209,6 +211,7 @@ class EnforcerDaemon:
 
     def __init__(self, project_dir: Path, workspace_dir: Path, *, host: str = "127.0.0.1", port: int = 0):
         self.state = CockpitState(project_dir, workspace_dir)
+        self.stopped = threading.Event()
         self.host = host
         self.port = port
         self._httpd: _QuietThreadingHTTPServer | None = None
@@ -451,6 +454,8 @@ class EnforcerDaemon:
                             runs=state.runs,
                             runner=state.runner,
                             sync=False,
+                            selected_task=body.get("selected_task"),
+                            max_rounds=int(body.get("max_rounds") or 8),
                             planner=str(body.get("planner") or ""),
                             planner_model=str(body.get("planner_model") or ""),
                             worker=str(body.get("worker") or ""),
@@ -682,6 +687,7 @@ class EnforcerDaemon:
         return Handler
 
     def start(self) -> dict[str, Any]:
+        self.stopped.clear()
         self._httpd = _QuietThreadingHTTPServer((self.host, self.port), self._make_handler())
         actual_port = int(self._httpd.server_address[1])
         self.port = actual_port
@@ -700,6 +706,8 @@ class EnforcerDaemon:
             "version": __version__,
         }
         meta_path = self.state.workspace_dir / "daemon.json"
+        if launch_id := os.environ.pop("EHAR_DAEMON_LAUNCH_ID", ""):
+            info["launch_id"] = launch_id
         meta_path.write_text(json.dumps(info, indent=2), encoding="utf-8")
         return info
 
@@ -710,4 +718,10 @@ class EnforcerDaemon:
             self._httpd.server_close()
             self._httpd = None
         meta_path = self.state.workspace_dir / "daemon.json"
-        meta_path.unlink(missing_ok=True)
+        try:
+            if json.loads(meta_path.read_text(encoding="utf-8")).get("token") == self.state.token:
+                meta_path.unlink(missing_ok=True)
+        except (OSError, ValueError):
+            pass
+        finally:
+            self.stopped.set()

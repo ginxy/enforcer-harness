@@ -140,3 +140,35 @@ async def test_textual_tui_headless_pilot(tmp_path: Path):
         assert app.query_one("#main_tabs").active == "tab-teeth"
         await pilot.press("alt+1")
         assert app.query_one("#main_tabs").active == "tab-task"
+
+@pytest.mark.asyncio
+async def test_prompt_navigation(tmp_path, monkeypatch):
+    app = EnforcerCockpitApp(tmp_path, tmp_path / ".enforcer", origin="http://localhost")
+    calls = []
+    monkeypatch.setattr(app.client, "start_sse", lambda *args: None)
+    monkeypatch.setattr(app.client, "status", lambda: {})
+    monkeypatch.setattr(app, "_render_diff_tab", lambda: calls.append("diff"))
+    monkeypatch.setattr(app, "_run_line", calls.append)
+    async with app.run_test(size=(90, 28)) as pilot:
+        inp = app.query_one("#cmd-input")
+        await pilot.press("a", "enter", "b", "up")
+        assert inp.value == "a"
+        await pilot.press("down")
+        assert inp.value == "b"
+        await pilot.press("backspace", "/", "r", "e", "tab")
+        assert inp.value == "/revise "
+        assert calls == ["a"]
+        await pilot.press("alt+2")
+        assert calls == ["a", "diff"]
+        await pilot.press("alt+1")
+        inp.value = "draft"
+        inp.focus()
+        await pilot.press("f4", "down", "enter")
+        assert inp.value == "/auto draft"
+        assert calls == ["a", "diff"]
+        app._status = {"task": {"task_id": "test", "phase": "Plan ready",
+                                "spec": {"requires_gate": True}}}
+        app._render_header_and_banner()
+        await pilot.press("ctrl+y")
+        assert calls == ["a", "diff"]
+        assert [act for act, _ in app._action_map.values()] == ["gate-prepare", "revise"]

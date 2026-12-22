@@ -192,6 +192,8 @@ def run_operator_prompt(
     worker: str = "",
     worker_model: str = "",
     gate_required: bool = False,
+    selected_task: str | None = None,
+    max_rounds: int = 8,
 ) -> dict:
     """Run one prompt. sync waits for the turn. Otherwise the turn is a background thread."""
     cmd = parse_operator_prompt(text)
@@ -218,6 +220,7 @@ def run_operator_prompt(
             worker_model=worker_model if worker_model != "" else prefs["worker_model"],
             check_cmd=cmd.check,
             gate_required=gate_required,
+            max_rounds=max(1, min(200, max_rounds)),
         )
         task_id = task["task_id"]
         if cmd.mode in ("auto", "goal"):
@@ -226,7 +229,12 @@ def run_operator_prompt(
             go(task_id, runner.plan)
         return {"ok": True, "action": "new", "task_id": task_id, "mode": cmd.mode}
 
-    latest = runs.latest(str(Path(project).resolve()))
+    if selected_task is None:
+        latest = runs.latest(str(Path(project).resolve()))
+    else:
+        latest = runs.get(selected_task) if selected_task else None
+        if latest and Path(latest["project"]).resolve() != Path(project).resolve():
+            raise ContractError("Choose a task in this project.")
     if not latest:
         raise ContractError("No task yet. Type a prompt first.")
     task_id = latest["task_id"]
@@ -260,7 +268,10 @@ def run_operator_prompt(
         problem = check_problem(cmd.check)
         if problem:
             raise ContractError(problem)
-        runs.update(task_id, check_cmd=cmd.check, event=f"Operator set check `{cmd.check}`")
+        changed = cmd.check != latest.get("check_cmd")
+        was_result = latest["phase"] in {"Check passed", "Check failed", "Gate DONE", "Gate BLOCKED"}
+        runs.update(task_id, check_cmd=cmd.check, event=f"Operator set check `{cmd.check}`",
+                    phase="Worker finished" if changed and was_result else None)
         return {"ok": True, "action": "check", "task_id": task_id}
     if cmd.action == "approve":
         if latest["phase"] != "Plan ready":

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import sys
-import time
 import webbrowser
 from pathlib import Path
 
@@ -175,8 +174,8 @@ def main(argv: list[str] | None = None) -> int:
         info = daemon.start()
         print(f"Enforcer Harness v{__version__} daemon listening at {info['url']}", flush=True)
         try:
-            while True:
-                time.sleep(1.0)
+            while not daemon.stopped.wait(0.5):
+                pass
         except KeyboardInterrupt:
             daemon.stop()
         return 0
@@ -246,8 +245,8 @@ def main(argv: list[str] | None = None) -> int:
         if not args.no_browser:
             webbrowser.open(info["url"])
         try:
-            while True:
-                time.sleep(1.0)
+            while not daemon.stopped.wait(0.5):
+                pass
         except KeyboardInterrupt:
             daemon.stop()
         return 0

@@ -1,6 +1,15 @@
 # Enforcer Harness
 
-One unified, subscription-only agent harness combining deterministic enforcement (`12/12` zero-gap executable Teeth), OPA/LiH SHA-256 sealed verification, embedded Zero-JVM Hybrid RRF memory, a local CPU Jev decision consultant (`Qwen3-4B-Instruct-2507`), and a single synchronized loopback daemon shared by the Native Textual Cockpit TUI, Rich Inline REPL, and Browser Cockpit GUI.
+Describe a change, review the proposed scope, follow the work, and inspect the evidence. The terminal and browser share one local daemon and the same task history.
+
+| Question | What you see |
+| --- | --- |
+| What do you want accomplished? | A request and a choice of how much to automate. Step-by-step starts with read-only planning. |
+| What will change? | The proposed files, allowed programs, steps and verification method. Approve or request a revision. |
+| What is happening? | The current phase, the latest event and live output. Stop or steer an active turn. |
+| Did it work? | Independent check output, gate status and remaining manual review items. Inspect the working-tree diff for the actual changes. |
+
+A builder can finish before verification runs. An unchecked build stays pending. Changing the check after a result also returns the task to pending until the new check runs.
 
 ## Subscription-Only Principle
 - Runs strictly through local vendor subscription CLIs (`agy`, `grok`, `codex`, `claude`) — zero API keys are read, stored, or sent.
@@ -27,6 +36,14 @@ ehar audit            # Verify tamper-evident SQLite hash-chained audit ledger
 ehar models --discover # Discover available models from installed CLIs
 ehar stop-daemon      # Cleanly stop a background daemon kept alive for active runs
 ```
+
+## Terminal shortcuts
+
+Start with a request and review the proposed files before approving. F4 can prepare an unattended request before your first task. It leaves the draft in the prompt for review.
+
+- Use Up and Down to recall recent prompts and return to your unfinished draft.
+- Type / to browse commands. Use the arrows to choose, Tab to complete, and Escape to dismiss.
+- Press Ctrl+\ to show the live safeguard feed. Alt+1 through Alt+6 open individual views on demand. F5 refreshes status and the current view.
 
 ## Task Flow
 One prompt line works across the CLI, TUI, and Browser Cockpit:
