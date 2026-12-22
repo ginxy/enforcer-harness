@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "enforcer-harness"
+version = "3.0.0"
+description = "Unified deterministic subscription-only Enforcer Harness with zero-gap teeth, embedded hybrid RRF memory, OPA/LiH verification, and synchronized GUI/TUI."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "textual>=8.0.0",
+    "rich>=14.0.0",
+    "jsonschema>=4.23.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+]
+
+[project.scripts]
+ehar = "enforcer.cli:main"
+ehar-mcp = "enforcer.mcp_entry:main"
+ehar-hook = "enforcer.agent_hook:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/enforcer"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

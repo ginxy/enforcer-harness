@@ -1,0 +1,12 @@
+{
+  "build.context": {
+    "sealed": true,
+    "steps": ["project.status", "project.memory"],
+    "description": "Gather sealed build context before a turn."
+  },
+  "draft.pipeline": {
+    "sealed": false,
+    "steps": ["project.search", "project.outline"],
+    "description": "Unsealed pipeline fixture — must always refuse execution."
+  }
+}

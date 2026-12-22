@@ -1,0 +1,36 @@
+{
+  "name": "Enforcer v3 Portable Contract",
+  "version": 1,
+  "rules": [
+    {
+      "id": "EVIDENCE-SUBJECT",
+      "category": "engineering",
+      "requires": [],
+      "statement": "Observe the sealed candidate and contract. Reject a stale or changed subject."
+    },
+    {
+      "id": "TEST-INVENTORY",
+      "category": "engineering",
+      "requires": ["EVIDENCE-SUBJECT"],
+      "statement": "Discover and run every approved required test. An empty suite is not green."
+    },
+    {
+      "id": "TEST-NO-SKIPS",
+      "category": "engineering",
+      "requires": ["TEST-INVENTORY"],
+      "statement": "Required tests must not be skipped or aborted."
+    },
+    {
+      "id": "TEST-GREEN",
+      "category": "engineering",
+      "requires": ["TEST-NO-SKIPS"],
+      "statement": "The real runner and every required test must pass."
+    },
+    {
+      "id": "SECRETS-CLEAN",
+      "category": "security",
+      "requires": ["EVIDENCE-SUBJECT"],
+      "statement": "No secret, token, or private key is present in declared candidate files."
+    }
+  ]
+}

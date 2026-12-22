@@ -1,0 +1,62 @@
+[
+  {
+    "id": "claim-has-file",
+    "rule": "A done or fertig claim enters READING only when path is a file that exists.",
+    "program": "enforcer.teeth.claim_needs_file"
+  },
+  {
+    "id": "red-main-stops",
+    "rule": "A red main line never reaches MERGED or CLOSED.",
+    "program": "enforcer.teeth.red_main_stops"
+  },
+  {
+    "id": "agent-cannot-pass",
+    "rule": "An agent event cannot emit verification.passed.",
+    "program": "enforcer.teeth.agent_cannot_pass"
+  },
+  {
+    "id": "unsealed-does-not-run",
+    "rule": "An unknown intent is a miss. An unsealed route, pipeline or drafted chain does not run.",
+    "program": "enforcer.teeth.unsealed_does_not_run"
+  },
+  {
+    "id": "memory-holds",
+    "rule": "A startup inject over five physical lines fails. An incomplete handoff keeps the previous phase.",
+    "program": "enforcer.teeth.memory_holds"
+  },
+  {
+    "id": "consultant-holds",
+    "rule": "The consultant never accepts, never allows UNKNOWN, and never seals a weakening draft.",
+    "program": "enforcer.teeth.consultant_holds"
+  },
+  {
+    "id": "os-guard",
+    "rule": "A lane without a pre-tool hook cannot run git push, rebase, reset --hard or archive writes.",
+    "program": "enforcer.teeth.os_guard_holds"
+  },
+  {
+    "id": "one-orchestrator",
+    "rule": "One orchestrator per effort. A second one needs a sealed law that names it.",
+    "program": "enforcer.teeth.one_orchestrator_holds"
+  },
+  {
+    "id": "secrets-stay-out",
+    "rule": "No secret reaches the repo, the saved GUI state, memory, or a log.",
+    "program": "enforcer.teeth.secrets_stay_out_holds"
+  },
+  {
+    "id": "per-launch-auth",
+    "rule": "Mutating cockpit endpoints reject requests without the ephemeral per-launch bearer token.",
+    "program": "enforcer.teeth.per_launch_auth_holds"
+  },
+  {
+    "id": "audit-chain-integrity",
+    "rule": "Tampering with any historical audit entry breaks hash-chain verification.",
+    "program": "enforcer.teeth.audit_chain_holds"
+  },
+  {
+    "id": "quota-circuit-breaker",
+    "rule": "A rate-limited subscription lane enters cooldown without rotating accounts.",
+    "program": "enforcer.teeth.quota_breaker_holds"
+  }
+]

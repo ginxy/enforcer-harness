@@ -1,0 +1,32 @@
+{
+  "project.search": {
+    "sealed": true,
+    "handler": "lean_ctx_search",
+    "description": "Semantic search over project files via lean-ctx."
+  },
+  "project.outline": {
+    "sealed": true,
+    "handler": "lean_ctx_outline",
+    "description": "Symbol outline of a project file via lean-ctx."
+  },
+  "project.map": {
+    "sealed": true,
+    "handler": "lean_ctx_map",
+    "description": "Token-budgeted repository map via lean-ctx."
+  },
+  "project.memory": {
+    "sealed": true,
+    "handler": "memory_recall",
+    "description": "Hybrid RRF recall from embedded project memory."
+  },
+  "project.status": {
+    "sealed": true,
+    "handler": "enforcer_status",
+    "description": "Read-only summary of current task phase and teeth status."
+  },
+  "draft.route": {
+    "sealed": false,
+    "handler": "noop",
+    "description": "Unsealed route fixture — must always refuse execution."
+  }
+}

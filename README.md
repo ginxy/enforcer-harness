@@ -1,79 +1,43 @@
-# Enforcer Harness v2 — Native Textual Cockpit & Direct Streaming CLI
+# Enforcer Harness
 
-Enforcer Harness v2 replaces the legacy Hermes terminal wrapper with a **zero-Hermes, sub-second Native Textual Cockpit TUI + Rich Inline Streaming CLI** backed by real-time Server-Sent Events (`GET /events`) and live diff/undone inspection (`GET /diff`), while preserving **100% of every non-negotiable Enforcer component**:
+One unified, subscription-only agent harness combining deterministic enforcement (`12/12` zero-gap executable Teeth), OPA/LiH SHA-256 sealed verification, embedded Zero-JVM Hybrid RRF memory, a local CPU Jev decision consultant (`Qwen3-4B-Instruct-2507`), and a single synchronized loopback daemon shared by the Native Textual Cockpit TUI, Rich Inline REPL, and Browser Cockpit GUI.
 
-- **Subscription CLI Logins (Zero API Keys)**: `agy` (Antigravity), `grok`, `codex`, and `claude` run in their own live vendor sessions under your own subscriptions (`src/eh/accounts.py`, `src/eh/sessions.py`).
-- **Three-Layer Safeguards**: Turn `Policy` (`read`/`write`), self-tested fail-closed `PreToolUse` hook (`agent_hook.py`), and out-of-tree Git `Snapshot` record & undo (`snapshot.py`).
-- **Logic-in-Harness (`vendor/lih`) & Pinned OPA**: Immutable SHA-256 pinned authorities, sealed rules (`/gate require | prepare | review | attach`), deterministic Rego verdicts, receipts, job-life `ticker`, `teeth` table, `drafts` preview/seal, and `ehar build`.
-- **Unattended Autopilot & Second-Voice Reviewer**: `/auto` (one pass) and `/goal N` (bounded retries with check locking and failure-signature halting) plus independent second-voice `reviewer.py`.
-- **Local CPU Jev Decision Model**: `Qwen3-4B-Instruct-2507` via warm `llama-server.exe` across all 11 Jev catalogs (`consultant.py`), dual-order unbiased program grants (`policy.fits`), and monotone auto-seal.
-- **Three-Tier Memory & Single-Server Sealed MCP**: 5-line `Keeper` standing notes, local OpenSearch 3.9.0 hybrid RRF project memory (`memdb.py`), `lean-ctx` handover byte-verification, and `eh_mcp.py` (`call`, `run_pipeline`).
-- **Synchronized Browser Cockpit GUI**: Full `src/eh/ui/` web interface available anytime via `ehar gui`, `ehar --browser`, or `Ctrl+B` / `/gui`.
+## Subscription-Only Principle
+- Runs strictly through local vendor subscription CLIs (`agy`, `grok`, `codex`, `claude`) — zero API keys are read, stored, or sent.
+- Automatically detects signed-in CLIs and defaults to verified signed-in `agy` lanes (`neon` planner / `neon-worker` builder) instead of guessing an unauthenticated CLI.
+- When only one CLI is signed in (such as `agy`), the second-voice reviewer automatically picks a cross-family model on that CLI (`claude-opus-5-5-high` vs `gemini-pro-orchestrator-neon`).
+- Refuses API-key-authenticated `claude` logins explicitly.
 
-- **Interactive Documentation & Visual Diagrams**: Open [documentation/html/index.html](documentation/html/index.html) (clickable 6-Tab TUI + Browser simulator, theme previewer, 5 live stories, CLI/hotkey search) or [harness-diagram.html](harness-diagram.html) (offline architecture blueprint), plus the full technical handbook [harness.md](harness.md).
-- **Modern Theme System (`obsidian-iris` + 10 Themes)**: Sleek dark midnight-slate & electric-iris design out of the box. Press `F6`, run `/theme <name>`, or launch with `ehar --theme <name>` to switch live across 10 curated themes (`obsidian-iris`, `tokyo-night`, `catppuccin-mocha`, `rose-pine`, `nord`, `dracula`, `flexoki`, `gruvbox`, `catppuccin-latte`, `rose-pine-dawn`), persisted automatically in `last-session.json`.
-
-See [docs/decisions/003-native-textual-harness.md](docs/decisions/003-native-textual-harness.md) for the full comparison of Hermes, OpenCode, Pi, Goose, Toad, and Native Textual, and [documentation/22-native-terminal-cockpit.md](documentation/22-native-terminal-cockpit.md) for the complete terminal guide.
-
----
-
-## Quick Start on Windows
-
-### Install Global `ehar` Command
+## Install Globally on Windows
 ```powershell
 .\scripts\install.ps1
 ```
-Run `.\scripts\install.ps1` once from this repository to sync the Python environment (`textual`, `rich`, `jsonschema`, `pytest`), verify pinned OPA and Node, compile `ehar.exe` into `%LOCALAPPDATA%\EnforcerHarness\bin`, add it to your user `Path`, and set `EHAR_ROOT`.
+This syncs `.venv`, verifies pinned `.tools\opa.exe`, compiles `ehar.exe` into `%LOCALAPPDATA%\EnforcerHarness\bin`, sets `EHAR_ROOT`, configures the single sealed `eh` MCP server in `~/.gemini/config/mcp_config.json`, and cleans up any legacy `EnforcerHarnessV3` install.
 
-Then open a new PowerShell in any project folder and run:
+## Quick Start
 ```powershell
-ehar
+ehar                  # Native Textual 6-Tab Cockpit TUI (auto-starts/reuses daemon)
+ehar --inline         # Lightweight Rich streaming scrollback REPL
+ehar gui              # Synchronized Browser Cockpit GUI (interactive SVG flow DAG)
+ehar status           # Workspace, default lanes, CPU consultant, and latest task status
+ehar teeth            # Execute and verify all 12/12 refusal programs (0 gaps)
+ehar accounts         # Probe installed subscription CLIs and live quota windows
+ehar diff             # Working-tree diff (in-scope vs unscoped) and reverted undone/ files
+ehar audit            # Verify tamper-evident SQLite hash-chained audit ledger
+ehar models --discover # Discover available models from installed CLIs
+ehar stop-daemon      # Cleanly stop a background daemon kept alive for active runs
 ```
-- **Default (`ehar`)**: Launches the **Native Textual Cockpit TUI** immediately (`< 0.4 s`, zero Hermes dependency, no unwanted browser pop-up). Automatically selects your remembered/default installed Planner and Builder and places the cursor straight in the prompt box.
-- **Inline Scrollback Mode (`ehar --inline`)**: Runs directly inside your normal PowerShell scrollback with Rich streaming Markdown, Plan Card panels, and inline diff summaries.
-- **Browser Cockpit (`ehar gui` or `ehar --browser`)**: Opens the synchronized web GUI.
-- **Explicit Project Folder (`ehar --project "C:\work\my-project"`)**: Targets a specific project directory without `cd`.
 
----
+## Task Flow
+One prompt line works across the CLI, TUI, and Browser Cockpit:
+1. A plain request plans read-only and waits. Nothing edits files until `/approve` (or clicking **Approve & Build**).
+2. `/auto <request> [--check <cmd>]` and `/goal <request> --check <cmd>` run unattended via the deterministic autopilot. The independent check command (or SHA-256 sealed gate) — never the model — decides acceptance.
+3. Interventions: `/approve`, `/revise <note>`, `/steer <correction>`, `/ask <question>`, `/allow <program>`, `/check <cmd>`, `/gate [require|prepare|attach]`, `/planner <lane>`, `/worker <lane>`, `/manual`, `/stop`, `/remember <note>`, `/theme <name>`.
 
-## Ergonomic Direct CLI Commands
-
-| Command | What It Does |
-|---|---|
-| `ehar` | Opens the Native Textual Cockpit TUI (6 tabs + live SSE streaming + `@file` picker + `/` autocomplete) |
-| `ehar --inline` | Opens the lightweight Rich scrollback REPL right in PowerShell |
-| `ehar status` | Prints a formatted Rich summary of the active task, stage rail, check, and gate |
-| `ehar diff` | Prints syntax-highlighted working-tree diffs (`in_scope` vs `unscoped`) and reverted `undone/` files |
-| `ehar accounts` | Lists `agy`, `grok`, `codex`, and `claude` install & sign-in status |
-| `ehar login <id>` | Opens the vendor CLI browser sign-in window (`agy`, `grok`, `codex`, `claude`) |
-| `ehar plan "<request>"` | Starts a scoped read-only plan and streams progress inline |
-| `ehar auto "<request>"` | Runs one unattended pass (plan -> gate -> build -> check) |
-| `ehar goal "<request>" --attempts 8 --check "python -m pytest -q"` | Runs Goal mode until check & gate pass |
-| `ehar ask "<question>" --run false-green` | Native subscription operator assistant for recorded LiH runs |
-| `ehar gui` | Launches the synchronized browser cockpit |
-| `ehar stop-daemon` | Cleanly stops a background cockpit daemon kept alive for unattended runs |
-| `ehar build --run false-green --task "..."` | Runs the sealed-copy build & LiH verification runner |
-| `ehar inspect --run false-green` | Prints the historical decision, rules, teeth, and authority pin |
-
----
-
-## Keybindings Inside the Native Textual Cockpit (`ehar`)
-
-| Shortcut | Action |
-|---|---|
-| `Enter` | Send prompt / type `yes` to approve a ready plan |
-| `Tab` | Autocomplete `/` slash commands |
-| `Ctrl+O` or `@` | Fuzzy `.gitignore`-aware project file picker |
-| `Ctrl+Y` | Approve ready plan & start builder (or continue halted Goal mode) |
-| `Ctrl+G` | Prepare or attach sealed LiH verification rules |
-| `Ctrl+A` | Allow a requested program and retry build |
-| `Ctrl+R` | Resolve blocker or revise plan |
-| `Ctrl+S` | Steer (interrupt active turn and replan) |
-| `Ctrl+X` | Stop active turn |
-| `Ctrl+T` | Edit independent check command |
-| `F2` / `F3` / `F4` / `F6` | Switch Planner / Switch Builder / Switch Mode (`Step-by-step`, `Auto`, `Goal`) / **Theme Picker Modal (10 themes)** |
-| `F5` | Re-run independent check or refresh current tab |
-| `Ctrl+\` | Toggle Live Tool & Safeguard right-hand split feed |
-| `Alt+1` .. `Alt+6` | Jump tabs: `1 Task` · `2 Diff` · `3 Safeguards` · `4 Rules/LiH` · `5 Memory/CPU` · `6 Accounts` |
-| `Ctrl+B` | Open synchronized Browser GUI |
-| `Ctrl+Q` | Quit terminal (keeps background cockpit alive automatically if a turn or `/goal` is active!) |
+## 6 Synchronized Cockpit Views (Browser GUI & Textual TUI)
+1. **Task & Flow**: Interactive SVG workflow DAG, rounds timeline, safeguard mini-tiles, Now banner with contextual actions, plan card, voice-filtered conversation, live SSE stream, and turn inspector.
+2. **Diff & Scope**: Color-coded in-scope vs unscoped diffs plus reverted `undone/` snapshots.
+3. **Safeguards & Teeth**: Turn Policy, fail-closed PreToolUse Hook, Git Snapshot Undo, live refusal feed, and executable `12/12` Teeth table.
+4. **Rules, Drafts & MCP**: SHA-256 sealed gate management, Draft / Preview / Monotone-Seal workbench, and single-server sealed MCP (`eh`) route table + probe.
+5. **Memory & Consultant**: 5-line Keeper standing notes, Zero-JVM SQLite FTS5 BM25 + Cosine RRF project memory, and local `Qwen3-4B-Instruct-2507` CPU Jev consultant (11 catalogs, `acceptance: null`).
+6. **Accounts & Audit**: Subscription CLI status, quota limits, lane circuit breakers, model discovery, and tamper-evident hash-chained audit ledger.

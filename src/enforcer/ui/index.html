@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Enforcer Harness — Cockpit</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body data-token="__EHC_TOKEN__">
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <h1>Enforcer Harness</h1>
+      <span id="version-badge" class="badge">v3</span>
+      <span id="project-path" class="project-path"></span>
+    </div>
+    <div class="pills">
+      <span id="sse-pill" class="pill">SSE connecting…</span>
+      <span id="teeth-pill" class="pill">Teeth …</span>
+      <span id="audit-pill" class="pill">Audit …</span>
+      <span id="cpu-pill" class="pill">CPU …</span>
+      <button id="btn-global-refresh" class="ghost sm">Refresh</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="task">1 Task &amp; Flow</button>
+    <button class="tab" data-tab="diff">2 Diff &amp; Scope</button>
+    <button class="tab" data-tab="safeguards">3 Safeguards &amp; Teeth</button>
+    <button class="tab" data-tab="rules">4 Rules, Drafts &amp; MCP</button>
+    <button class="tab" data-tab="memory">5 Memory &amp; Consultant</button>
+    <button class="tab" data-tab="accounts">6 Accounts &amp; Audit</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: TASK & FLOW -->
+    <section id="panel-task" class="panel active">
+      <div class="task-layout">
+        <aside class="task-sidebar">
+          <div class="card compact">
+            <div class="sidebar-head">
+              <select id="task-history" aria-label="Select task"></select>
+              <button id="btn-new-task" class="sm">+ New</button>
+            </div>
+            <div id="flow-host" class="flow-host"></div>
+          </div>
+
+          <div class="card compact">
+            <h3>Rounds</h3>
+            <div id="rounds-list" class="rounds-list">
+              <div class="muted">Rounds appear once a task starts.</div>
+            </div>
+          </div>
+
+          <div class="card compact">
+            <h3>Turn Safeguards</h3>
+            <div class="mini-tiles">
+              <div class="mini-tile"><strong id="tile-allowed">0</strong><span>Allowed</span></div>
+              <div class="mini-tile warn"><strong id="tile-refused">0</strong><span>Refused</span></div>
+              <div class="mini-tile bad"><strong id="tile-undone">0</strong><span>Undone</span></div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="task-main">
+          <section id="now-banner" class="now-banner tone-you" aria-live="polite">
+            <div class="now-head">
+              <h2 id="now-title">What do you want done?</h2>
+              <span id="usage-pill" class="pill hidden"></span>
+            </div>
+            <p id="now-text" class="now-text">Describe your task below. Nothing changes until you approve the plan (or run /auto or /goal).</p>
+            <div id="now-actions" class="now-actions"></div>
+            <div id="task-status" class="status-note"></div>
+          </section>
+
+          <section id="plan-card" class="card hidden">
+            <div class="card-head">
+              <h2 id="plan-title">Approved Plan</h2>
+              <span id="plan-meta" class="muted"></span>
+            </div>
+            <p id="plan-summary" class="plan-summary"></p>
+            <div class="plan-grid">
+              <div>
+                <h4>Files Allowed to Change</h4>
+                <div id="plan-files" class="chips"></div>
+              </div>
+              <div>
+                <h4>Programs Allowed</h4>
+                <div id="plan-programs" class="chips"></div>
+              </div>
+            </div>
+            <h4>Steps</h4>
+            <ol id="plan-steps" class="plan-steps"></ol>
+            <div id="plan-check-row" class="meta-line"></div>
+          </section>
+
+          <section class="card thread-card">
+            <div class="card-head">
+              <h2>Conversation &amp; Turns</h2>
+              <div class="filter-chips" id="voice-filters">
+                <button class="chip-btn active" data-voice="all">All</button>
+                <button class="chip-btn" data-voice="You">You</button>
+                <button class="chip-btn" data-voice="Planner">Planner</button>
+                <button class="chip-btn" data-voice="Builder">Builder</button>
+                <button class="chip-btn" data-voice="Harness">Harness</button>
+              </div>
+            </div>
+            <div id="messages-list" class="messages-list">
+              <div class="empty-hint">Start a task below to see the planner, builder, and harness messages live.</div>
+            </div>
+            <div id="live-bubble" class="live-bubble hidden">
+              <div class="msg-head"><strong>Live Stream</strong><span class="muted">streaming…</span></div>
+              <pre id="live-stream-text" class="stream-pre"></pre>
+            </div>
+            <details id="turns-panel" class="inner-details hidden">
+              <summary id="turns-summary">Turn Inspector (0 turns)</summary>
+              <div id="turns-list" class="turns-list"></div>
+            </details>
+          </section>
+
+          <section class="card composer-card">
+            <div class="composer-controls">
+              <label>Mode
+                <select id="mode">
+                  <option value="">Step-by-step</option>
+                  <option value="auto">Automatic (/auto)</option>
+                  <option value="goal">Goal (/goal)</option>
+                </select>
+              </label>
+              <label id="max-rounds-wrap" class="hidden">Max
+                <input id="max-rounds" type="number" min="1" max="200" value="8" class="num-in">
+              </label>
+              <label>Planner
+                <select id="planner"></select>
+              </label>
+              <input id="planner-model" list="model-suggestions" placeholder="Planner model override">
+              <label>Builder
+                <select id="worker"></select>
+              </label>
+              <input id="worker-model" list="model-suggestions" placeholder="Builder model override">
+              <datalist id="model-suggestions"></datalist>
+            </div>
+            <div class="composer-row">
+              <input id="check-cmd" placeholder="Independent check command (optional, e.g. python -m pytest -q)">
+              <label class="toggle"><input type="checkbox" id="require-gate"> Require sealed rules</label>
+            </div>
+            <div id="detected-tests" class="chips hidden"></div>
+            <div class="prompt-row">
+              <input id="prompt-line" class="prompt-line" placeholder="Describe a task · /auto req · /goal req --check cmd · /approve · /revise note · /ask q · /steer note · /stop">
+              <button id="btn-prompt" class="primary">Send</button>
+              <button id="btn-steer" class="ghost">Steer</button>
+            </div>
+          </section>
+
+          <details id="activity-details" class="card compact">
+            <summary id="activity-summary">Step-by-step Activity Log (0)</summary>
+            <div id="activity-list" class="activity-list"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DIFF & SCOPE -->
+    <section id="panel-diff" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>Live Working-Tree Diff &amp; Reverted Undone Files</h2>
+          <button id="btn-diff" class="primary sm">Refresh Diff</button>
+        </div>
+        <div class="mini-tiles wide">
+          <div class="mini-tile ok"><strong id="diff-in-count">0</strong><span>In Scope</span></div>
+          <div class="mini-tile warn"><strong id="diff-un-count">0</strong><span>Unscoped</span></div>
+          <div class="mini-tile bad"><strong id="diff-undone-count">0</strong><span>Undone / Reverted</span></div>
+        </div>
+        <div id="diff-content"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SAFEGUARDS & TEETH -->
+    <section id="panel-safeguards" class="panel">
+      <div class="three-col">
+        <div class="card compact layer-card">
+          <h3>1 · Turn Policy</h3>
+          <p class="muted">Read-only planning turns refuse all edits. Write turns allow only approved plan files, look-only commands, and the locked check.</p>
+          <div id="sg-policy-stat" class="pill ok">Active</div>
+        </div>
+        <div class="card compact layer-card">
+          <h3>2 · PreToolUse Hook</h3>
+          <p class="muted">Fail-closed hook self-tested before starting <code>agy</code> or <code>claude</code>. Refuses out-of-scope edits before the tool executes.</p>
+          <div id="sg-hook-stat" class="pill ok">Fail-Closed</div>
+        </div>
+        <div class="card compact layer-card">
+          <h3>3 · Git Snapshot Undo</h3>
+          <p class="muted">Out-of-tree bare Git store captures the project before every turn and restores out-of-scope edits into <code>undone/</code>.</p>
+          <div id="sg-snap-stat" class="pill ok">Out-of-Tree</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Teeth Table — Executable Refusal Programs</h2>
+          <button id="btn-teeth" class="primary sm">Re-verify All 12 Teeth</button>
+        </div>
+        <table id="teeth-table">
+          <thead><tr><th>ID</th><th>Status</th><th>Rule</th><th>Refusing Program</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Recent Refusals &amp; Safeguard Events</h2>
+          <label class="toggle"><input type="checkbox" id="sg-only-bad"> Only Refused &amp; Undone</label>
+        </div>
+        <div id="sg-events-list" class="activity-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: RULES, DRAFTS & MCP -->
+    <section id="panel-rules" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>Current Task Sealed Rules (SHA-256 Authority)</h2>
+          <div class="btn-group">
+            <button id="btn-gate-prepare" class="sm">Prepare Gate</button>
+            <button id="btn-gate-attach" class="primary sm">Attach Gate</button>
+          </div>
+        </div>
+        <div id="gate-card-body" class="muted">No sealed gate prepared for the current task.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Draft / Preview / Monotone-Seal Workbench</h2>
+          <span id="editing-pin" class="meta-text"></span>
+        </div>
+        <div class="draft-form">
+          <div class="composer-row">
+            <select id="draft-kind">
+              <option value="law">law</option>
+              <option value="route">route</option>
+              <option value="pipeline">pipeline</option>
+              <option value="transition">transition</option>
+            </select>
+            <input id="draft-key" placeholder="Rule / key ID (e.g. L1)">
+            <button id="btn-draft-save" class="primary sm">Save Draft</button>
+          </div>
+          <div class="two-col">
+            <textarea id="draft-before" rows="3" placeholder='Before JSON (e.g. {"id":"L1","requires":["A"]})'></textarea>
+            <textarea id="draft-after" rows="3" placeholder='After JSON (e.g. {"id":"L1","requires":["A","B"]})'></textarea>
+          </div>
+        </div>
+        <div id="drafts-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Single-Server Sealed MCP (<code>eh</code>)</h2>
+          <button id="btn-mcp-refresh" class="sm">Refresh MCP</button>
+        </div>
+        <div class="composer-row">
+          <input id="mcp-probe-intent" placeholder="Probe intent (e.g. project.status, project.search)">
+          <input id="mcp-probe-payload" placeholder='Payload JSON (e.g. {"query":"def "})'>
+          <button id="btn-mcp-probe" class="primary sm">Probe Route</button>
+        </div>
+        <div id="mcp-probe-out" class="probe-out hidden"></div>
+        <div id="mcp-content"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: MEMORY & CONSULTANT -->
+    <section id="panel-memory" class="panel">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <h2>Tier 1 · Standing Notes (5-Line Cap)</h2>
+            <span id="keeper-meter" class="pill">0 / 5 lines</span>
+          </div>
+          <div class="composer-row">
+            <input id="mem-text" placeholder="Add standing note / instruction…">
+            <select id="mem-kind">
+              <option value="instruction">instruction (never)</option>
+              <option value="decision">decision (slow)</option>
+              <option value="lesson">lesson (slow)</option>
+              <option value="state">state (hours)</option>
+            </select>
+            <button id="btn-remember" class="primary sm">Remember</button>
+          </div>
+          <div id="standing-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Tier 2 · Hybrid BM25 + Cosine RRF Memory</h2>
+            <span class="pill ok">Zero-JVM SQLite</span>
+          </div>
+          <div class="composer-row">
+            <input id="mem-query" placeholder="Search project memory…">
+            <button id="btn-search" class="primary sm">Search</button>
+          </div>
+          <div id="mem-hits"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Local CPU Jev Decision Consultant</h2>
+          <span id="consultant-badge" class="pill">Checking…</span>
+        </div>
+        <div class="composer-row">
+          <select id="dec-catalog"></select>
+          <input id="dec-situation" placeholder="Describe situation for the consultant…">
+          <button id="btn-dec-policy" class="sm">Run Policy</button>
+          <button id="btn-dec-cpu" class="primary sm">Probe Local Qwen3-4B CPU</button>
+        </div>
+        <div id="dec-result"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: ACCOUNTS & AUDIT -->
+    <section id="panel-accounts" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>Subscription CLI Accounts (Zero API Keys)</h2>
+          <div class="btn-group">
+            <button id="btn-discover-models" class="sm">Discover Models</button>
+            <button id="btn-accounts" class="primary sm">Probe Accounts</button>
+          </div>
+        </div>
+        <div id="accounts-grid" class="accounts-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Tamper-Evident Hash-Chained Audit Ledger</h2>
+          <button id="btn-audit" class="primary sm">Verify Chain</button>
+        </div>
+        <div id="audit-banner" class="audit-banner">Checking integrity…</div>
+        <table id="audit-table">
+          <thead><tr><th>#</th><th>Time</th><th>Actor</th><th>Category</th><th>Detail</th><th>Hash</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/flow.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

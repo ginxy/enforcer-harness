@@ -1,10 +1,12 @@
-"""Tests never reach the real memory node, index their folders with lean-ctx or ask a reviewer model."""
+from __future__ import annotations
 
 import os
-import tempfile
+import sys
+from pathlib import Path
 
-os.environ["EH_MEMDB"] = "0"
-os.environ["EH_MEMDB_URL"] = "http://127.0.0.1:9"
-os.environ["EH_MEMDB_HOME"] = tempfile.mkdtemp(prefix="eh-memdb-test-")
-os.environ["EH_LEAN_SEARCH"] = "0"
+# Second-voice review is on for operators. Tests stay offline.
 os.environ["EHAR_REVIEWER"] = "off"
+
+SRC = Path(__file__).resolve().parents[1] / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
